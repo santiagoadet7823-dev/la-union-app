@@ -64,8 +64,8 @@ const lineas = (a: unknown) => (Array.isArray(a) ? a : []) as any[]
 
 // ── Textos fijos ─────────────────────────────────────────────────────────────────────────────────
 export const TEXTOS = {
-  fueraDeTema: 'Solo puedo consultar datos de La Unión: ventas, pedidos, clientes, precios, equipo, visitas y zonas. No puedo cambiar nada.',
-  ayuda: 'Hola. Podés preguntarme por escrito o por audio, por ejemplo:\n• ¿Cuánto vendimos hoy?\n• ¿Quién vendió más esta semana?\n• ¿En qué anda el pedido 687?\n• ¿Qué le vendimos a Supermercado Olé?\n• ¿A cuánto está el aceite Prado?\n• ¿Quién está en la calle?\n• ¿Qué clientes hace un mes que no compran?\n• ¿Cómo viene Juan este mes?\n• ¿Desde dónde toma los pedidos Juan?\n• ¿A qué hora arrancó cada vendedor hoy?\n• ¿Qué zona conviene pasar a WhatsApp?',
+  fueraDeTema: 'Solo puedo consultar datos de La Unión: ventas, pedidos, clientes, precios, equipo, visitas, reparto y zonas. No puedo cambiar nada.',
+  ayuda: 'Hola. Podés preguntarme por escrito o por audio, por ejemplo:\n• ¿Cuánto vendimos hoy?\n• ¿Quién vendió más esta semana?\n• ¿En qué anda el pedido 687?\n• ¿Qué le vendimos a Supermercado Olé?\n• ¿A cuánto está el aceite Prado?\n• ¿Quién está en la calle?\n• ¿Qué clientes hace un mes que no compran?\n• ¿Cómo viene Juan este mes?\n• ¿Desde dónde toma los pedidos Juan?\n• ¿A qué hora arrancó cada vendedor hoy?\n• ¿Cuántas entregas hizo cada repartidor hoy?\n• ¿Hubo incidentes graves en el reparto esta semana?\n• ¿Qué zona conviene pasar a WhatsApp?',
   stock: 'No tengo datos de stock: DisT-At no lleva existencias. Sí puedo decirte precios y ventas.',
   soloTextoOAudio: 'Por ahora solo entiendo mensajes de texto y audios.',
   audioLargo: 'El audio es muy largo. Mandame uno de menos de 2 minutos.',
@@ -74,7 +74,7 @@ export const TEXTOS = {
   errorConsulta: 'No pude leer ese dato en este momento. Probá de nuevo en unos minutos.',
   // Plan 48: el 11/11 a «yo no te pregunté por la venta» le volvió a mandar las ventas.
   disculpa: 'Perdón, me equivoqué. ¿Me lo preguntás de otra forma? Si es un dato que no tengo, te lo digo.',
-  ejemplos: '• ¿Cuánto vendimos hoy?\n• ¿Quién vendió más esta semana?\n• ¿En qué anda el pedido 687?\n• ¿A cuánto está el aceite Prado?\n• ¿Quién está en la calle?\n• ¿Cómo viene Juan este mes?\n• ¿Desde dónde toma los pedidos Juan?\n• ¿Qué zona conviene pasar a WhatsApp?',
+  ejemplos: '• ¿Cuánto vendimos hoy?\n• ¿Quién vendió más esta semana?\n• ¿En qué anda el pedido 687?\n• ¿A cuánto está el aceite Prado?\n• ¿Quién está en la calle?\n• ¿Cómo viene Juan este mes?\n• ¿Desde dónde toma los pedidos Juan?\n• ¿Hubo incidentes graves en el reparto esta semana?\n• ¿Qué zona conviene pasar a WhatsApp?',
   sinCupo: 'Se terminaron los mensajes gratis de este mes. Vuelvo a responder el 1.º del mes que viene.',
   precioServicio: 'El precio del servicio lo va a cotizar Santiago cuando termine este mes de prueba. Mientras tanto, lo podés usar gratis.',
 }
@@ -494,7 +494,6 @@ const NO_DISPONIBLE: Record<string, string> = {
   deudas: 'No tengo deudas, cuenta corriente ni cobranzas: eso lo lleva el sistema de facturación. Sí puedo decirte lo vendido y los pedidos de cada cliente.',
   ganancia: 'No tengo costos de mercadería, así que no puedo calcular ganancia ni margen. Sí puedo decirte cuánto se vendió y qué se vende más.',
   sueldos: 'No tengo sueldos ni comisiones. Sí puedo decirte cuánto vendió cada uno y cómo viene frente a sus semanas anteriores.',
-  entregas: 'Los repartidores todavía no marcan las entregas en la app, así que no tengo ese dato. Sí puedo decirte el estado de un pedido o quién está en la calle.',
   motivos: 'Los motivos de no compra todavía no se están cargando, así que no tengo ese dato. Sí puedo decirte cuántas visitas terminaron sin pedido, en "¿cómo viene…?".',
   otro: 'Ese dato no lo tengo en DisT-At. Puedo consultarte ventas, pedidos, clientes, precios, el equipo, las visitas y las zonas.',
 }
@@ -512,6 +511,76 @@ export function clientesSinComprar(d: any): Respuesta {
     texto: `${total} ${total === 1 ? 'cliente lleva' : 'clientes llevan'} más de ${d.dias} días sin comprar${total > 10 ? '; estos son los 10 que dejaron más recientemente' : ''}:\n${detalle}${notaNunca}`,
     voz: `${enPalabras(total)} ${total === 1 ? 'cliente lleva' : 'clientes llevan'} más de ${enPalabras(Number(d.dias))} días sin comprar. La lista está en el mensaje.`,
   }
+}
+
+// ── Plan 55: reparto (db/117) ────────────────────────────────────────────────────────────────────
+// Mismas etiquetas que `ETIQUETA_NOVEDAD` de web/src/features/repartidor/novedades.js: si cambia una, cambia la otra.
+const ETIQUETA_NOVEDAD: Record<string, string> = {
+  pago_mixto: 'Pagó parte en efectivo y parte por transferencia', diferencia_cobro: 'Pagó menos o no pagó',
+  producto_distinto: 'El producto no coincide con el pedido', devolucion: 'Devolvió mercadería',
+  rotura: 'Llegó algo roto o en mal estado', cambio_cliente: 'Cambio que pidió el cliente', otro: 'Otro',
+  no_entregado_cerrado: 'Comercio cerrado', no_entregado_ausente: 'No estaba el responsable',
+  no_entregado_rechazo: 'Rechazó el pedido', no_entregado_otro: 'Otro motivo', sin_comprobante: 'Sin foto del comprobante',
+}
+const etiquetaNovedad = (t: string) => ETIQUETA_NOVEDAD[t] ?? t
+const nPed = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
+
+export function entregasReparto(d: any, periodo: string, persona: string | null): Respuesta {
+  const rs = lineas(d?.repartidores)
+  if (!rs.length) return ambos(persona ? `${persona} no tiene pedidos para repartir ${periodo}.` : `Sin pedidos asignados a repartidores ${periodo}.`)
+  const extras = (r: any) => [
+    Number(r.no_entregados) ? `${r.no_entregados} no entregado${Number(r.no_entregados) === 1 ? '' : 's'}` : '',
+    Number(r.pendientes) ? `${r.pendientes} pendiente${Number(r.pendientes) === 1 ? '' : 's'}` : '',
+    Number(r.con_faltante) ? `${r.con_faltante} con faltante` : '',
+    Number(r.entregados) ? `${r.con_comprobante} con comprobante${Number(r.sin_comprobante) ? `, ${r.sin_comprobante} sin foto` : ''}` : '',
+  ].filter(Boolean)
+  // «uno» suelto (enPalabras da «un», que sirve delante de un sustantivo).
+  const suelto = (n: number) => (n === 1 ? 'uno' : enPalabras(n))
+  const nota = '\n_El día de cada pedido es el de la entrega; si no se entregó, la fecha de entrega pedida. Las entregas de antes de la foto obligatoria (diciembre) figuran sin foto._'
+  const sigue = '\nPara los problemas: "¿hubo incidentes graves esta semana?"'
+  if (persona && rs.length === 1) {
+    const r = rs[0]
+    const ex = extras(r)
+    return {
+      texto: `*${r.repartidor}* ${periodo}: entregó *${r.entregados}* de ${nPed(Number(r.asignados), 'pedido', 'pedidos')}.${ex.length ? `\n${ex.map((x) => `• ${x}`).join('\n')}` : ''}${sigue}${nota}`,
+      voz: `${r.repartidor} ${periodo}: entregó ${suelto(Number(r.entregados))} de ${nPed(Number(r.asignados), 'pedido', 'pedidos').replace(/^\d+/, enPalabras(Number(r.asignados)))}.`,
+    }
+  }
+  const tot = (k: string) => rs.reduce((s, r) => s + (Number(r[k]) || 0), 0)
+  const detalle = rs.map((r) => {
+    const ex = extras(r)
+    return `• *${r.repartidor}*: ${r.entregados} de ${r.asignados} entregados${ex.length ? ` · ${ex.join(' · ')}` : ''}`
+  }).join('\n')
+  const [e, a] = [tot('entregados'), tot('asignados')]
+  // El SQL ordena por entregados: el primero es quien más entregó (solo se dice si hay con quién comparar).
+  const primero = rs.length > 1 && Number(rs[0].entregados) ? ` ${nombreCorto(rs[0].repartidor)} es quien más entregó, con ${suelto(Number(rs[0].entregados))}.` : ''
+  return {
+    texto: `Reparto ${periodo}: *${e}* entregados de ${nPed(a, 'pedido', 'pedidos')}.\n${detalle}${sigue}${nota}`,
+    voz: `Reparto ${periodo}: ${suelto(e)} entregado${e === 1 ? '' : 's'} de ${suelto(a)}.${primero} El detalle está en el mensaje.`,
+  }
+}
+
+export function incidentesReparto(d: any, periodo: string, soloGraves: boolean, persona: string | null): Respuesta {
+  const total = Number(d?.total) || 0
+  const graves = Number(d?.graves) || 0
+  const de = persona ? ` de ${persona}` : ''
+  if (!total) return ambos(soloGraves ? `Sin incidentes graves en el reparto${de} ${periodo}.` : `Sin novedades del reparto${de} ${periodo}.`)
+  const lista = lineas(d.lista)
+  const detalle = lista.map((n) => {
+    const tipos = lineas(n.tipos).map(etiquetaNovedad).join(', ') || 'Observación'
+    const cobro = [n.efectivo != null ? `efectivo ${plata(n.efectivo)}` : '', n.transferencia != null ? `transferencia ${plata(n.transferencia)}` : ''].filter(Boolean).join(' + ')
+    const fotos = Number(n.fotos) ? ` · 📷 ${n.fotos}` : ''
+    const quien = persona ? '' : ` · ${nombreCorto(n.repartidor ?? '-')}`
+    return `${n.grave ? '⚠️' : '•'} ${n.fecha}${quien} · ${n.cliente || 'Sin cliente'}${n.pedido ? ` (pedido ${n.pedido})` : ''}: *${tipos}*${n.detalle ? ` — ${n.detalle}` : ''}${cobro ? ` · ${cobro}` : ''}${fotos}`
+  }).join('\n')
+  const mas = total > lista.length ? `\n…y ${total - lista.length} más: el detalle completo está en la app, Reportes → Reparto.` : ''
+  const cabeza = soloGraves
+    ? `${nPed(graves, 'incidente grave', 'incidentes graves')} en el reparto${de} ${periodo}:`
+    : `${nPed(total, 'novedad', 'novedades')} del reparto${de} ${periodo}${graves ? `, *${graves} grave${graves === 1 ? '' : 's'}* (⚠️)` : ', ninguna grave'}:`
+  const voz = soloGraves
+    ? `Hubo ${graves === 1 ? 'un incidente grave' : `${enPalabras(graves)} incidentes graves`} en el reparto${de} ${periodo}. El detalle está en el mensaje.`
+    : `Hubo ${total === 1 ? 'una novedad' : `${enPalabras(total)} novedades`} del reparto${de} ${periodo}${graves ? `, ${graves === 1 ? 'una grave' : `${enPalabras(graves)} graves`}` : ''}. El detalle está en el mensaje.`
+  return { texto: `${cabeza}\n${detalle}${mas}\n_Graves: rotura, rechazo, devolución, cobro de menos, producto distinto o sin foto del comprobante, o las que marcó el repartidor o el encargado._`, voz }
 }
 
 /** Plan 53: clientes que le tocaban al vendedor ese día (días de visita) y no se visitaron ni compraron. */

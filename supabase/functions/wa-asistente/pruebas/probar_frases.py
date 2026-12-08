@@ -25,7 +25,8 @@ MODELO = os.environ.get('OLLAMA_MODEL') or 'qwen3.5:4b'
 APRENDIDOS = json.loads(Path(os.environ['APRENDIDOS']).read_text(encoding='utf-8')) if os.environ.get('APRENDIDOS') else {}
 CON_CIFRAS = {'ventas_resumen', 'ventas_por_vendedor', 'ventas_por_categoria', 'productos_mas_vendidos',
               'buscar_pedido', 'pedidos_de_cliente', 'precio_producto', 'rendimiento_vendedor',
-              'control_visitas', 'analisis_zonas', 'clientes_sin_comprar', 'equipo_en_calle', 'avisos_equipo'}
+              'control_visitas', 'analisis_zonas', 'clientes_sin_comprar', 'equipo_en_calle', 'avisos_equipo',
+              'entregas_reparto', 'incidentes_reparto', 'clientes_sin_visitar', 'primer_pedido_dia'}
 
 # Copia de PIDE_CAMBIO (lib/aiService.ts): en producción esas frases ni llegan al modelo.
 PIDE_CAMBIO = re.compile(r'^(?:(?:che|dale|hola|por favor|porfa|podes|podrias|quiero|quisiera|necesito|hay que|me)[\s,]+)*(?:anul|borr|elimin|cancel|modific|cambi|agreg|asign|carg|cre)(?:a|ar|ame|alo|ala|alos|alas|arlo|arla)\b')

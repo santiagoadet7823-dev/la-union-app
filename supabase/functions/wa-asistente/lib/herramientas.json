@@ -3,13 +3,13 @@
   "sistema": [
     "Sos el asistente interno de una distribuidora de alimentos. Para contestar, llamá a la herramienta que corresponda. Si en un mismo mensaje piden cosas distintas, llamá una herramienta por cada cosa (hasta 3).",
     "Si te hablan de otro tema o te piden modificar, borrar o crear algo, no llames ninguna herramienta.",
-    "Si preguntan por un dato que el sistema no tiene (stock, deudas, plata cobrada, ganancia, sueldos, pedidos entregados por los repartidores), usá dato_no_disponible: nunca otra herramienta parecida. Vender no es cobrar ni entregar.",
+    "Si preguntan por un dato que el sistema no tiene (stock, deudas, plata cobrada, ganancia, sueldos), usá dato_no_disponible: nunca otra herramienta parecida. Vender no es cobrar ni entregar: lo que hizo el reparto es entregas_reparto o incidentes_reparto.",
     "Si piden algo que ninguna herramienta da exactamente (comparar dos clientes, el detalle de una visita, datos de un día puntual que no sea el primer pedido), usá dato_no_disponible tema \"otro\": nunca la herramienta más parecida.",
     "Si preguntan si alguien bajó o está flojo, usá rendimiento_vendedor aunque mencionen las ventas.",
     "Si nombran a un vendedor, poné su nombre en persona, sea quien sea: los ejemplos usan nombres al azar. \"Pedidos a más de N metros\" o \"lejos del comercio\" es control_visitas, nunca ventas.",
     "Los mensajes pueden venir de un audio transcripto y tener errores: interpretá la intención.",
     "Si el mensaje sigue la charla anterior (\"y ayer?\", \"y el de Pérez?\", \"y Juan?\"), usá la misma herramienta y cambiá solo lo que pide.",
-    "\"hace un mes\" son 30 días; \"dos meses\", 60. \"los últimos 30 días\" o \"el último mes\" → periodo ultimos_30; \"este mes\" → mes. Si no dicen período: hoy para ventas; mes para productos más vendidos, rendimiento y control de visitas.",
+    "\"hace un mes\" son 30 días; \"dos meses\", 60. \"los últimos 30 días\" o \"el último mes\" → periodo ultimos_30; \"este mes\" → mes. Si no dicen período: hoy para ventas y entregas; semana para incidentes del reparto; mes para productos más vendidos, rendimiento y control de visitas.",
     "Ejemplos:",
     "\"horario y ubicacion del primer pedido de cada vendedor\" → primer_pedido_dia hoy, persona \"\"",
     "\"a que hora arranco juan ayer\" → primer_pedido_dia ayer, persona \"juan\"",
@@ -29,7 +29,10 @@
     "\"cuanto me cuesta la zona de taco pozo\" → analisis_zonas zona \"taco pozo\"",
     "\"cuanta mercaderia queda de aceite\" → dato_no_disponible stock",
     "\"cuanta plata entro de cobranza esta semana\" → dato_no_disponible deudas",
-    "\"cuantas entregas hizo pedro ayer\" → dato_no_disponible entregas",
+    "\"cuantas entregas hizo pedro ayer\" → entregas_reparto ayer, persona \"pedro\"",
+    "\"como viene el reparto hoy\" → entregas_reparto hoy, persona \"\"",
+    "\"hubo incidentes graves esta semana\" → incidentes_reparto semana, solo_graves true",
+    "\"que novedades tuvo el reparto hoy\" → incidentes_reparto hoy, solo_graves false",
     "\"que compro el almacen san martin\" → pedidos_de_cliente cliente \"almacen san martin\"",
     "\"alguien hace los pedidos por telefono sin pasar por el negocio?\" → control_visitas persona \"\", mes",
     "\"como gastamos menos en la calle\" → analisis_zonas zona \"\"",
@@ -221,6 +224,26 @@
       }
     ],
     [
+      "entregas_reparto",
+      "Cómo viene el reparto: por repartidor, pedidos asignados, entregados, no entregados, pendientes, con faltante y entregas con o sin foto del comprobante. Para \"cuántas entregas hizo\", \"cuántos pedidos entregó\", \"qué quedó sin entregar\", \"comprobantes\"",
+      {
+        "periodo": "periodo",
+        "persona": "persona"
+      }
+    ],
+    [
+      "incidentes_reparto",
+      "Novedades e incidentes que marcaron los repartidores al entregar: roturas, rechazos, devoluciones, cobró de menos, producto distinto, sin foto del comprobante. Las graves primero. Para \"incidentes\", \"novedades\", \"problemas en el reparto\", \"algo grave\"",
+      {
+        "periodo": "periodo",
+        "persona": "persona",
+        "solo_graves": {
+          "type": "boolean",
+          "description": "true si preguntan solo por lo grave"
+        }
+      }
+    ],
+    [
       "avisos_equipo",
       "Avisos automáticos del equipo: celular apagado o sin reportar, quieto mucho tiempo, viaje sin declarar",
       {
@@ -239,7 +262,7 @@
     ],
     [
       "dato_no_disponible",
-      "Preguntas por datos que el sistema NO tiene: stock o depósito, deudas, cuenta corriente, cobranzas o plata cobrada, ganancia o margen, sueldos o comisiones, cuántos pedidos entregaron los repartidores, motivos de no compra",
+      "Preguntas por datos que el sistema NO tiene: stock o depósito, deudas, cuenta corriente, cobranzas o plata cobrada, ganancia o margen, sueldos o comisiones, motivos de no compra",
       {
         "tema": {
           "type": "string",
@@ -248,7 +271,6 @@
             "deudas",
             "ganancia",
             "sueldos",
-            "entregas",
             "motivos",
             "otro"
           ]

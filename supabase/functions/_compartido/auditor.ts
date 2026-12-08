@@ -245,7 +245,7 @@ export async function usoAsistente(db: any, empresa: string, ahora = new Date())
     for (const k of claves) m.set(k, (m.get(k) ?? 0) + 1)
     return [...m].sort((a, b) => b[1] - a[1])
   }
-  const nombre = new Map((usuarios ?? []).map((u: any) => [u.wa_id, String(u.perfiles?.nombre ?? 'otro').split(/s+/)[0]]))
+  const nombre = new Map((usuarios ?? []).map((u: any) => [u.wa_id, String(u.perfiles?.nombre ?? 'otro').split(/\s+/)[0]]))
   const porPersona = cuenta(consultas.map((m: any) => nombre.get(m.wa_id) ?? 'otro'))
   const temas = cuenta(consultas.flatMap((m: any) => String(m.consulta ?? 'ninguna').split(',').filter(Boolean)))
   const conDato = consultas.filter((m: any) => m.resultado === 'ok').length
@@ -274,10 +274,11 @@ const NOMBRE_CONSULTA: Record<string, string> = {
   productos_mas_vendidos: 'productos', primer_pedido_dia: 'primer pedido', buscar_pedido: 'pedidos', pedidos_de_cliente: 'clientes',
   precio_producto: 'precios', equipo_en_calle: 'equipo en la calle', clientes_sin_comprar: 'clientes sin comprar',
   rendimiento_vendedor: 'rendimiento', control_visitas: 'control de visitas', avisos_equipo: 'avisos', analisis_zonas: 'zonas',
+  clientes_sin_visitar: 'clientes sin visitar', entregas_reparto: 'entregas del reparto', incidentes_reparto: 'incidentes del reparto',
   dato_no_disponible: 'datos que no tenemos', ayuda: 'ayuda',
 }
 
-const recortarTexto = (t: unknown, n: number) => { const x = String(t ?? '').replace(/s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x }
+const recortarTexto = (t: unknown, n: number) => { const x = String(t ?? '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x }
 const NOMBRE_CAUSA: Record<string, string> = {
   herramienta_equivocada: 'la IA cree que eligió mal', falta_herramienta: 'ninguna consulta lo cubre', falta_dato: 'dato que no tenemos',
   transcripcion: 'audio mal transcripto', nombre_no_encontrado: 'nombre no encontrado', otro: 'dudosa',

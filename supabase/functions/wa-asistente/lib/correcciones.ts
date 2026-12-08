@@ -12,9 +12,12 @@ import type { Eleccion } from './aiService.ts'
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim()
 
 const CON_PERSONA = new Set(['ventas_por_vendedor', 'productos_mas_vendidos', 'primer_pedido_dia', 'rendimiento_vendedor',
-  'control_visitas', 'clientes_sin_visitar'])
+  'control_visitas', 'clientes_sin_visitar', 'entregas_reparto', 'incidentes_reparto'])
 const CON_PERIODO = new Set(['ventas_resumen', 'ventas_por_vendedor', 'ventas_por_categoria', 'productos_mas_vendidos',
-  'rendimiento_vendedor', 'control_visitas', 'avisos_equipo'])
+  'rendimiento_vendedor', 'control_visitas', 'avisos_equipo', 'entregas_reparto', 'incidentes_reparto'])
+
+// Plan 55: «hubo algo grave en el reparto» → solo las graves, aunque el modelo deje solo_graves en false.
+const RE_GRAVE = /\bgraves?\b|\bseri[oa]s?\b|\bimportantes?\b/
 
 const RE_LEJOS = /\b(a )?mas de \d+ ?(m|mt|mts|metro|metros)\b|\blejos del (comercio|negocio|cliente|local)\b/
 
@@ -95,7 +98,9 @@ export function corregir(texto: string, elecciones: Eleccion[], nombres: string[
   }
   const quien = personaEnTexto(texto, nombres)
   const rango = rangoLibre(texto, hoy)
+  const grave = RE_GRAVE.test(norm(texto))
   for (const e of out) {
+    if (grave && e.consulta === 'incidentes_reparto') e.argumentos.solo_graves = true
     if (quien && CON_PERSONA.has(e.consulta) && !String(e.argumentos.persona ?? '').trim()) e.argumentos.persona = quien
     if (rango && CON_PERIODO.has(e.consulta)) { e.argumentos._desde = rango.desde; e.argumentos._hasta = rango.hasta }
   }

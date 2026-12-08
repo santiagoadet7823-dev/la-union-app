@@ -51,7 +51,8 @@ export function rangoDe(periodo: Periodo, ahora = new Date()) {
 }
 
 // Plan 53: rango libre leído del texto («desde el 22 de noviembre hasta hoy»), lo pone correcciones.ts.
-const FECHA = /^d{4}-d{2}-d{2}$/
+// Plan 55: decía /^d{4}-d{2}-d{2}$/ (sin barras) y nunca coincidía: el rango libre no se aplicaba.
+const FECHA = /^\d{4}-\d{2}-\d{2}$/
 const ddmm = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}`
 export function rangoLibreDe(a: Record<string, unknown>) {
   const d = String(a._desde ?? ''), h = String(a._hasta ?? '')
@@ -223,6 +224,22 @@ async function ejecutarUna(db: any, empresa: string, perfil: string, consulta: s
       if ('respuesta' in quien) return quien.respuesta
       return R.clientesSinVisitar(await rpc(db, 'wa_clientes_sin_visitar', { p_empresa: empresa, p_fecha: rangoDe(d).desde, p_perfil: perfil, p_persona: quien.id }), NOMBRE_PERIODO[d], !!quien.id)
     }
+    // ── Plan 55: el reparto (db/117). Día de cada pedido = entrega, si no la fecha pedida, si no la toma. ──
+    case 'entregas_reparto': {
+      const quien = await persona(db, empresa, perfil, a.persona)
+      if ('respuesta' in quien) return quien.respuesta
+      return R.entregasReparto(await rpc(db, 'wa_entregas_reparto', { ...conRango, p_persona: quien.id }), nombre, quien.id ? quien.nombre ?? textoDe(a.persona) : null)
+    }
+    case 'incidentes_reparto': {
+      // Sin período, la semana: un solo día casi nunca tiene incidentes y «no hubo» no dice nada.
+      const p = PERIODOS.includes(a.periodo as Periodo) ? (a.periodo as Periodo) : 'semana'
+      const r = libre ?? rangoDe(p)
+      const quien = await persona(db, empresa, perfil, a.persona)
+      if ('respuesta' in quien) return quien.respuesta
+      const soloGraves = a.solo_graves === true || a.solo_graves === 'true'
+      const d = await rpc(db, 'wa_novedades_reparto', { p_empresa: empresa, p_desde: r.desde, p_hasta: r.hasta, p_perfil: perfil, p_persona: quien.id, p_solo_graves: soloGraves })
+      return R.incidentesReparto(d, libre?.nombre ?? NOMBRE_PERIODO[p], soloGraves, quien.id ? quien.nombre ?? textoDe(a.persona) : null)
+    }
     case 'avisos_equipo':
       return R.avisos(await rpc(db, 'wa_avisos', { p_empresa: empresa, p_desde: rango.desde, p_hasta: rango.hasta, p_perfil: perfil }), nombre)
     case 'analisis_zonas': {
@@ -234,9 +251,11 @@ async function ejecutarUna(db: any, empresa: string, perfil: string, consulta: s
       return { texto: R.TEXTOS.precioServicio, voz: R.TEXTOS.precioServicio }
     case 'dato_no_disponible':
     case 'consulta_stock': // nombre viejo, por si queda en el historial de una charla
+      // Plan 55: las entregas ya se tienen. Un «entregas» viejo del historial va a la consulta nueva.
+      if (a.tema === 'entregas') return ejecutarUna(db, empresa, perfil, 'entregas_reparto', { periodo: 'hoy' }, junto)
       return { ...R.datoNoDisponible(String(a.tema ?? 'stock')), tipo: 'dato_no_disponible' }
     case 'ayuda':
-      return { texto: R.TEXTOS.ayuda, voz: 'Hola. Preguntame por ventas, pedidos, clientes, precios o el equipo, por escrito o por audio.' }
+      return { texto: R.TEXTOS.ayuda, voz: 'Hola. Preguntame por ventas, pedidos, clientes, precios, el equipo o el reparto, por escrito o por audio.' }
     default:
       return { texto: R.TEXTOS.fueraDeTema, voz: R.TEXTOS.fueraDeTema }
   }

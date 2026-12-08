@@ -325,7 +325,7 @@
 },
 {
 "frase": "cuantos pedidos entrego el repartidor hoy",
-"consulta": "dato_no_disponible"
+"consulta": "entregas_reparto"
 },
 {
 "frase": "por que no compran los clientes",
@@ -486,5 +486,45 @@
 {
 "frase": "gabriel tevez esta flojo?",
 "consulta": "rendimiento_vendedor"
+},
+{
+"frase": "cuantas entregas hizo pedro ayer",
+"consulta": "entregas_reparto"
+},
+{
+"frase": "como viene el reparto hoy",
+"consulta": "entregas_reparto"
+},
+{
+"frase": "que pedidos quedaron sin entregar esta semana",
+"consulta": "entregas_reparto"
+},
+{
+"frase": "cuantas entregas sin foto del comprobante hubo este mes",
+"consulta": "entregas_reparto"
+},
+{
+"frase": "cuanto entrego el repartidor ramon la semana pasada",
+"consulta": "entregas_reparto"
+},
+{
+"frase": "hubo incidentes graves esta semana",
+"consulta": "incidentes_reparto"
+},
+{
+"frase": "que novedades tuvo el reparto hoy",
+"consulta": "incidentes_reparto"
+},
+{
+"frase": "algun problema grave en las entregas de ayer",
+"consulta": "incidentes_reparto"
+},
+{
+"frase": "hubo roturas o rechazos este mes",
+"consulta": "incidentes_reparto"
+},
+{
+"frase": "que incidentes tuvo ramon",
+"consulta": "incidentes_reparto"
 }
 ]

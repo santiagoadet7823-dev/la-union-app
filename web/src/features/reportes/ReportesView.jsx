@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { sx } from '../../lib/sx'
 import { fmtDuracion, fmtHora } from '../../lib/format'
 import { compararDia } from '../../lib/comparar'
@@ -15,6 +15,10 @@ import MapaRecorrido from './components/MapaRecorrido'
 import PedidosDelDia from './components/PedidosDelDia'
 import { usePedidosDelDia, usePrimerDiaConDatos } from './usePedidosDelDia'
 import { exportarExcel, imprimirInforme, montarImpresionInforme } from './exportarInforme'
+
+// Plan 55: lo que hace el repartidor (entregas, comprobantes, novedades). Carga diferida: la jornada
+// GPS es lo que se abre casi siempre.
+const RepartoView = lazy(() => import('./RepartoView'))
 
 /**
  * Informe de jornada: el día del equipo en una pantalla que se lee, se imprime y se exporta.
@@ -55,6 +59,7 @@ export default function ReportesView({
   const [paradaSel, setParadaSel] = useState(null)
   const [horarios, setHorarios] = useState({})
   const [errorExport, setErrorExport] = useState(null)
+  const [vista, setVista] = useState('jornada') // 'jornada' (GPS + pedidos tomados) | 'reparto' (plan 55)
 
   // 🚨 ALCANCE POR EMPRESA (regla 11 / 32). El informe NO filtra por su cuenta y no debe hacerlo:
   // sus datos llegan por `byUser` (useRecorridosDelDia, que aplica `.eq('id_empresa', …)`) y por
@@ -164,8 +169,31 @@ export default function ReportesView({
     }
   }
 
+  const selectorVista = (
+    <div className="lu-no-print" role="tablist" aria-label="Tipo de reporte" style={sx('display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--surface2);width:fit-content;max-width:100%')}>
+      {[['jornada', 'Jornada (GPS)'], ['reparto', 'Reparto']].map(([k, l]) => (
+        <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => setVista(k)}
+          style={{ ...sx('min-height:36px;padding:0 16px;border:none;border-radius:var(--r-pill);font-size:13px;font-weight:600;cursor:pointer'), background: vista === k ? 'var(--surface)' : 'transparent', color: vista === k ? 'var(--text)' : 'var(--muted)', boxShadow: vista === k ? 'var(--shadow-sm, 0 1px 2px rgba(0,0,0,.08))' : 'none' }}>
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (vista === 'reparto') {
+    return (
+      <div style={sx('padding:14px 14px 28px;max-width:900px;margin:0 auto;display:grid;gap:14px')}>
+        {selectorVista}
+        <Suspense fallback={<div style={sx('padding:20px;text-align:center;color:var(--muted)')}>Cargando…</div>}>
+          <RepartoView />
+        </Suspense>
+      </div>
+    )
+  }
+
   return (
     <div id="lu-informe" className="lu-imprimible" style={sx('padding:14px 14px 28px;max-width:900px;margin:0 auto;display:grid;gap:14px')}>
+      {selectorVista}
       <Controles
         fecha={fecha}
         onFecha={onFecha}

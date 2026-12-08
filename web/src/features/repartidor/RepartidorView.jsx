@@ -13,7 +13,8 @@ import { useEntregas, marcarEstado, guardarEntregado, MOTIVO_CHIPS, MOTIVO_POR_D
 import { obtenerRutaOptimaTSP } from '../../services/routing'
 import MapaEntregas from './MapaEntregas'
 import NovedadEntrega, { NOVEDAD_VACIA } from './NovedadEntrega'
-import { guardarNovedad, novedadVacia, reintentarFotos } from './novedades'
+import { comprobanteObligatorio, guardarComprobante, guardarNovedad, novedadVacia, reintentarFotos } from './novedades'
+import ComprobanteEntrega, { COMPROBANTE_VACIO, comprobanteListo } from './ComprobanteEntrega'
 import { distanciaMetros } from '../../services/geolocation/geofence'
 import { Route } from '../../components/icons'
 
@@ -92,6 +93,14 @@ export default function RepartidorView() {
   // Plan 53: la observación o novedad de la entrega y el motivo de "No pude entregar".
   const [novedad, setNovedad] = useState(NOVEDAD_VACIA)
   const [novedadNP, setNovedadNP] = useState(NOVEDAD_VACIA)
+  // Plan 55: foto del comprobante (obligatoria salvo que `app_config.comprobante_obligatorio` la apague)
+  // y la hoja para completar una entrega ya cerrada (comprobante u observación que llega después).
+  const [comprobante, setComprobante] = useState(COMPROBANTE_VACIO)
+  const [obligatorio, setObligatorio] = useState(true)
+  useEffect(() => { comprobanteObligatorio().then(setObligatorio).catch(() => {}) }, [])
+  const [extraId, setExtraId] = useState(null)
+  const [extraComp, setExtraComp] = useState(COMPROBANTE_VACIO)
+  const [extraNov, setExtraNov] = useState(NOVEDAD_VACIA)
   /**
    * El recorrido óptimo. `{ orden: {idPedido: posición}, km, min }` o null.
    *
@@ -126,6 +135,12 @@ export default function RepartidorView() {
     guardarNovedad(d, n, { idEmpresa: perfilAuth?.id_empresa, idRepartidor: perfilAuth?.id })
       .catch(() => showToast('No se pudo guardar la novedad: probá de nuevo'))
   }
+  function anotarComprobante(d, c) {
+    if (!c?.fotos?.length && !(c?.sinFoto && String(c.motivo || '').trim())) return
+    guardarComprobante(d, { fotos: c.fotos, sinFotoMotivo: c.fotos?.length ? '' : c.motivo },
+      { idEmpresa: perfilAuth?.id_empresa, idRepartidor: perfilAuth?.id })
+      .catch(() => showToast('No se pudo guardar el comprobante: probá de nuevo'))
+  }
 
   function showToast(msg) {
     clearTimeout(toastRef.current)
@@ -141,7 +156,7 @@ export default function RepartidorView() {
     // producto equivocado — delante del cliente y sin que nada se vea raro.
     const q = {}
     d.items.forEach((it) => { q[it.idLinea] = it.gen })
-    setQty(q); setMotivos({}); setHasInk(false); setStep('cant'); setNovedad(NOVEDAD_VACIA); setModal(d.id)
+    setQty(q); setMotivos({}); setHasInk(false); setStep('cant'); setNovedad(NOVEDAD_VACIA); setComprobante(COMPROBANTE_VACIO); setModal(d.id)
   }
 
   // --- signature pad ---
@@ -264,6 +279,18 @@ export default function RepartidorView() {
   const npRef = useRef(np)
   if (np) npRef.current = np
   const npView = np || npRef.current
+  const ex = deliveries.find((d) => d.id === extraId)
+  const exRef = useRef(ex)
+  if (ex) exRef.current = ex
+  const exView = ex || exRef.current
+  const compOk = !obligatorio || comprobanteListo(comprobante)
+  function guardarExtra() {
+    if (!ex) return
+    anotarComprobante(ex, extraComp)
+    anotarNovedad(ex, extraNov)
+    setExtraId(null)
+    showToast(`${ex.numero}: guardado`)
+  }
 
   function marcarEnCamino(d) {
     setStatus(d.id, 'en_camino')
@@ -504,6 +531,9 @@ export default function RepartidorView() {
                 </span>
                 {/* Un "No pude entregar" tocado sin querer, con guantes, no puede ser definitivo
                     desde la calle: vuelve a "en camino" y a la parada actual. */}
+                {d.status === 'entregado' && (
+                  <button type="button" aria-label="Agregar comprobante u observación" onClick={() => { setExtraComp(COMPROBANTE_VACIO); setExtraNov(NOVEDAD_VACIA); setExtraId(d.id) }} className="lu-press" style={sx('flex:none;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line2);background:transparent;font-size:12.5px;font-weight:600;color:var(--deep);cursor:pointer;line-height:1.15;max-width:120px')}>+ Comprobante u observación</button>
+                )}
                 {d.status === 'no_entregado' && (
                   <button type="button" onClick={() => { setElegidaId(d.id); marcarEnCamino(d) }} className="lu-press" style={sx('flex:none;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:transparent;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer')}>Reintentar</button>
                 )}
@@ -513,34 +543,43 @@ export default function RepartidorView() {
         )}
       </div>
 
-      {/* MODAL DE ENTREGA — wizard de 2 pasos (cantidades → firma).
-          `contained`: vive dentro del marco de teléfono en escritorio, sin portal. */}
+      {/* MODAL DE ENTREGA — wizard de 3 pasos (cantidades → comprobante → firma; el del medio es del
+          plan 55). `contained`: vive dentro del marco de teléfono en escritorio, sin portal. */}
       <Overlay
         open={!!md}
         onClose={() => setModal(null)}
         variant="sheet"
         contained
-        title={step === 'cant' ? 'Verificación de cantidades' : 'Firma de conformidad'}
+        title={step === 'cant' ? 'Verificación de cantidades' : step === 'comp' ? 'Comprobante de la entrega' : 'Firma de conformidad'}
         subtitle={mdView ? `${mdView.numero} · ${mdView.client}` : ''}
         aside={
           <div style={sx('display:flex;gap:4px;align-items:center;margin-top:6px')}>
-            <span style={sx('width:22px;height:4px;border-radius:var(--r-pill);background:var(--primary)')} />
-            <span style={{ ...sx('width:22px;height:4px;border-radius:var(--r-pill)'), background: step === 'firma' ? 'var(--primary)' : 'var(--line2)' }} />
+            {['cant', 'comp', 'firma'].map((p, i) => (
+              <span key={p} style={{ ...sx('width:22px;height:4px;border-radius:var(--r-pill)'), background: ['cant', 'comp', 'firma'].indexOf(step) >= i ? 'var(--primary)' : 'var(--line2)' }} />
+            ))}
           </div>
         }
         footer={step === 'cant' ? (
           <>
             <button type="button" onClick={() => setModal(null)} className="lu-press" style={sx('flex:none;min-height:56px;padding:0 16px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:var(--r-md);font-weight:600;font-size:var(--fs-md);color:var(--muted);cursor:pointer;background:transparent')}>Cancelar</button>
-            <button type="button" onClick={() => { setStep('firma'); setHasInk(false) }} className="lu-press" style={sx('flex:1;min-height:56px;display:grid;place-items:center;background:var(--primary);color:var(--on-primary);border-radius:var(--r-md);font-weight:600;font-size:16px;cursor:pointer;border:none')}>Continuar a firma</button>
+            <button type="button" onClick={() => setStep('comp')} className="lu-press" style={sx('flex:1;min-height:56px;display:grid;place-items:center;background:var(--primary);color:var(--on-primary);border-radius:var(--r-md);font-weight:600;font-size:16px;cursor:pointer;border:none')}>Continuar al comprobante</button>
+          </>
+        ) : step === 'comp' ? (
+          <>
+            <button type="button" onClick={() => setStep('cant')} className="lu-press" style={sx('flex:none;min-height:56px;padding:0 16px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:var(--r-md);font-weight:600;font-size:var(--fs-md);color:var(--muted);cursor:pointer;background:transparent')}>Atrás</button>
+            <button type="button" disabled={!compOk} onClick={() => { if (compOk) { setStep('firma'); setHasInk(false) } }} className="lu-press"
+              style={{ ...sx('flex:1;min-height:56px;display:grid;place-items:center;border-radius:var(--r-md);font-weight:600;font-size:16px;border:none'), background: compOk ? 'var(--primary)' : 'var(--surface2)', color: compOk ? 'var(--on-primary)' : 'var(--faint)', cursor: compOk ? 'pointer' : 'not-allowed' }}>
+              {compOk ? 'Continuar a firma' : 'Falta la foto'}
+            </button>
           </>
         ) : (
           <>
-            <button type="button" onClick={() => setStep('cant')} className="lu-press" style={sx('flex:none;min-height:56px;padding:0 16px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:var(--r-md);font-weight:600;font-size:var(--fs-md);color:var(--muted);cursor:pointer;background:transparent')}>Atrás</button>
+            <button type="button" onClick={() => setStep('comp')} className="lu-press" style={sx('flex:none;min-height:56px;padding:0 16px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:var(--r-md);font-weight:600;font-size:var(--fs-md);color:var(--muted);cursor:pointer;background:transparent')}>Atrás</button>
             <button
               type="button"
               className="lu-press"
               onClick={() => {
-                if (!hasInk || !md) return
+                if (!hasInk || !md || !compOk) return
                 // ⚠️ LA FIRMA TODAVÍA NO SUBE, y es deliberado. Guardarla exige tocar `firmas_ins`, que
                 // sigue siendo `to authenticated` SIN alcance por empresa (deuda conocida): tal como
                 // está, cualquiera de cualquier distribuidora podría pisar la firma de otra. Eso es una
@@ -561,6 +600,7 @@ export default function RepartidorView() {
                   .then(() => guardarEntregado(md, qty, motivos))
                   .catch(() => showToast('Se guardó local: sube al volver la señal'))
                 showToast(`${md.numero} entregado${faltantes > 0 ? ` · ${fmtCant(faltantes)} u. a reporte de faltante` : ' · completo'}`)
+                anotarComprobante(md, comprobante)
                 anotarNovedad(md, novedad)
               }}
               style={{ ...sx('flex:1;min-height:56px;display:grid;place-items:center;border-radius:var(--r-md);font-weight:600;font-size:16px;border:none'), background: hasInk ? 'var(--primary)' : 'var(--surface2)', color: hasInk ? 'var(--on-primary)' : 'var(--faint)', cursor: hasInk ? 'pointer' : 'not-allowed' }}
@@ -617,6 +657,10 @@ export default function RepartidorView() {
                   })}
                 </div>
               </>
+            )}
+
+            {mdView && step === 'comp' && (
+              <ComprobanteEntrega valor={comprobante} onCambio={setComprobante} obligatorio={obligatorio} />
             )}
 
             {mdView && step === 'firma' && (
@@ -686,6 +730,27 @@ export default function RepartidorView() {
           <div style={sx('margin-top:8px')}>Si te equivocaste, desde <b style={sx('color:var(--text)')}>Cerradas</b> lo podés volver a intentar.</div>
         </div>
         <NovedadEntrega valor={novedadNP} onCambio={setNovedadNP} modo="no_entregado" />
+      </Overlay>
+
+      {/* COMPLETAR UNA ENTREGA YA CERRADA (plan 55): el comprobante que llega después (una
+          transferencia) o una observación que se acordó tarde. Acá la foto no es obligatoria. */}
+      <Overlay
+        open={!!ex}
+        onClose={() => setExtraId(null)}
+        variant="sheet"
+        contained
+        title="Completar la entrega"
+        subtitle={exView ? `${exView.numero} · ${exView.client}` : ''}
+        footer={
+          <>
+            <button type="button" onClick={() => setExtraId(null)} className="lu-press" style={sx('flex:none;min-height:56px;padding:0 16px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:var(--r-md);font-weight:600;font-size:var(--fs-md);color:var(--muted);cursor:pointer;background:transparent')}>Volver</button>
+            <button type="button" disabled={!extraComp.fotos.length && novedadVacia(extraNov)} onClick={guardarExtra} className="lu-press"
+              style={{ ...sx('flex:1;min-height:56px;display:grid;place-items:center;border-radius:var(--r-md);font-weight:600;font-size:16px;border:none'), ...((extraComp.fotos.length || !novedadVacia(extraNov)) ? { background: 'var(--primary)', color: 'var(--on-primary)', cursor: 'pointer' } : { background: 'var(--surface2)', color: 'var(--faint)', cursor: 'not-allowed' }) }}>Guardar</button>
+          </>
+        }
+      >
+        <ComprobanteEntrega valor={extraComp} onCambio={setExtraComp} obligatorio={false} />
+        <NovedadEntrega valor={extraNov} onCambio={setExtraNov} />
       </Overlay>
 
       {deliveries.some((d) => d.lat != null) && !mapaAbierto && (

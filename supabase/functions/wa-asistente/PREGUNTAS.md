@@ -26,6 +26,8 @@ manda al modelo con las herramientas reales (`lib/herramientas.json`) y se compa
 | `rendimiento_vendedor` | `wa_rendimiento`: visitas y pedidos por día trabajado contra las 4 semanas anteriores. Si algo bajó, suma lo de `wa_control_visitas` | No acusa |
 | `control_visitas` | `wa_control_visitas`: GPS del pedido contra la ubicación del comercio (`pedidos.distancia_m`, error ≤ 30 m), punto repetido, km y horas (`actividad_diaria`) | Lo informa como **indicio**, nunca como hecho |
 | `avisos_equipo` | `wa_avisos` → `alertas_equipo` | — |
+| `entregas_reparto` | `wa_entregas_reparto`: por repartidor, asignados, entregados, no entregados, pendientes, con faltante y con o sin foto del comprobante (día = entrega, si no fecha de entrega, si no toma; plan 55) | No dice qué se cobró |
+| `incidentes_reparto` | `wa_novedades_reparto`: novedades de las entregas (rotura, rechazo, devolución, diferencia de cobro, producto distinto, sin foto), graves primero, hasta 15; `solo_graves` filtra (plan 55) | — |
 | `analisis_zonas` | `wa_zonas`: 30 días de visitas, pedidos y GPS, más los costos de `wa_parametros` | Sin costos cargados, no da pesos |
 | `dato_no_disponible` | Texto fijo por tema | No busca nada |
 | (ninguna) | Texto fijo "solo consulto" | No cambia datos ni habla de otros temas |
@@ -147,7 +149,7 @@ Columnas:
 | que margen deja la coca | dato_no_disponible | tema=ganancia |
 | cuanto cobra de sueldo juan | dato_no_disponible | tema=sueldos |
 | cuanto le toca de comision a agustin | dato_no_disponible | tema=sueldos |
-| cuantos pedidos entrego el repartidor hoy | dato_no_disponible | tema=entregas |
+| cuantos pedidos entrego el repartidor hoy | entregas_reparto | periodo=hoy |
 | por que no compran los clientes | dato_no_disponible | tema=motivos |
 | cuanto sale este servicio | precio_servicio | |
 | cuanto cuesta el asistente | precio_servicio | |
@@ -188,3 +190,13 @@ Columnas:
 | cuanto vendio nelson rojas esta semana | ventas_por_vendedor | periodo=semana; persona~nelson |
 | cuanto vendio orlando chavez ayer | ventas_por_vendedor | periodo=ayer; persona~orlando |
 | gabriel tevez esta flojo? | rendimiento_vendedor | persona~gabriel |
+| cuantas entregas hizo pedro ayer | entregas_reparto | periodo=ayer; persona~pedro |
+| como viene el reparto hoy | entregas_reparto | periodo=hoy |
+| que pedidos quedaron sin entregar esta semana | entregas_reparto | periodo=semana |
+| cuantas entregas sin foto del comprobante hubo este mes | entregas_reparto | periodo=mes |
+| cuanto entrego el repartidor ramon la semana pasada | entregas_reparto | periodo=semana_pasada; persona~ramon |
+| hubo incidentes graves esta semana | incidentes_reparto | periodo=semana; solo_graves=true |
+| que novedades tuvo el reparto hoy | incidentes_reparto | periodo=hoy |
+| algun problema grave en las entregas de ayer | incidentes_reparto | periodo=ayer; solo_graves=true |
+| hubo roturas o rechazos este mes | incidentes_reparto | periodo=mes |
+| que incidentes tuvo ramon | incidentes_reparto | persona~ramon |

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { sx } from '../../lib/sx'
-import { MAX_FOTOS, MOTIVOS_NO_ENTREGA, TIPOS_NOVEDAD } from './novedades'
+import { MAX_FOTOS, MOTIVOS_NO_ENTREGA, TIPOS_NOVEDAD, tipoGrave } from './novedades'
 
 /**
  * "OBSERVACIÓN O NOVEDAD" de la entrega (plan 53). Controlado: `valor` = { tipos, efectivo,
@@ -8,9 +8,12 @@ import { MAX_FOTOS, MOTIVOS_NO_ENTREGA, TIPOS_NOVEDAD } from './novedades'
  * novedad: no se le agrega trabajo a nadie); en "No pude entregar" va abierto y los chips son el motivo
  * (uno solo).
  *
+ * Plan 55: tilde "Es grave". Si el tipo ya es grave por sí solo (`TIPOS_GRAVES`), aparece marcado y
+ * fijo; el encargado o el admin lo pueden corregir después desde Reportes.
+ *
  * props: valor, onCambio, modo ('entrega' | 'no_entregado')
  */
-export const NOVEDAD_VACIA = { tipos: [], efectivo: '', transferencia: '', detalle: '', fotos: [] }
+export const NOVEDAD_VACIA = { tipos: [], efectivo: '', transferencia: '', detalle: '', fotos: [], grave: false }
 
 const chip = (on) => ({
   ...sx('display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:99px;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left'),
@@ -33,6 +36,8 @@ export default function NovedadEntrega({ valor, onCambio, modo = 'entrega' }) {
   const previas = useMemo(() => v.fotos.map((f) => URL.createObjectURL(f)), [v.fotos])
   useEffect(() => () => previas.forEach((u) => URL.revokeObjectURL(u)), [previas])
   const hay = v.tipos.length || v.detalle.trim() || v.fotos.length
+  const graveAuto = tipoGrave(v.tipos)
+  const graveFinal = graveAuto || !!v.grave
 
   if (!abierta) {
     return (
@@ -71,6 +76,18 @@ export default function NovedadEntrega({ valor, onCambio, modo = 'entrega' }) {
       <textarea value={v.detalle} onChange={(e) => set('detalle', e.target.value.slice(0, 1000))} rows={3}
         placeholder={noEntregado ? 'Detalle (opcional)' : 'Contá qué pasó: qué devolvió, qué llegó roto, qué cambió…'}
         style={{ ...campo, marginTop: 10, resize: 'vertical' }} />
+
+      {hay ? (
+        <label style={{
+          ...sx('display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px;padding:0 12px;border-radius:10px;cursor:pointer'),
+          border: `1px solid ${graveFinal ? 'var(--danger)' : 'var(--line2)'}`,
+          background: graveFinal ? 'var(--danger-tint)' : 'transparent',
+        }}>
+          <input type="checkbox" checked={graveFinal} disabled={graveAuto} onChange={(e) => set('grave', e.target.checked)}
+            style={sx('width:20px;height:20px;accent-color:var(--danger)')} />
+          <span style={sx('font-size:13px;font-weight:600')}>Es grave{graveAuto ? ' (por el tipo de novedad)' : ''}</span>
+        </label>
+      ) : null}
 
       <div style={sx('display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px')}>
         {previas.map((u, i) => (

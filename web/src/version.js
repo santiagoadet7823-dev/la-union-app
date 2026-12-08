@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.6'   // 26/11/2026: plan 54 — monitoreo de dispositivos: carteles de batería crítica y ahorro, ficha y Salud del parque (db/116)
+export const APP_VERSION = '1.46.7'   // 08/12/2026: plan 55 — reparto: comprobante obligatorio en cada entrega, novedades graves y Reportes → Reparto (db/117)
