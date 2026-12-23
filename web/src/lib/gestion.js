@@ -42,6 +42,10 @@ export const GESTION_ITEMS = [
   // Revisar y anular pedidos (db/45). El alcance real lo pone `pedidos_sel` en el servidor: el
   // encargado ve SOLO a su gente (`ids_a_mi_cargo()`), no toda la empresa. Esta tabla decide quién
   // ve la pantalla; la base decide qué hay adentro.
+  // Plan 56 (db/118): informes quincenales y mensuales generados en el servidor. Módulo PAGO por
+  // empresa: el ítem lo ven admin y encargado SIEMPRE; sin el módulo, adentro hay un cartel con
+  // WhatsApp (PaywallInformes). Que no puedan ver ni bajar nada lo garantiza la RLS, no esta tabla.
+  { key: 'informes', label: 'Informes', grupo: 'operacion', roles: ['encargado', 'admin', 'superadmin'] },
   { key: 'pedidos', label: 'Pedidos', grupo: 'operacion', roles: ['encargado', 'admin', 'superadmin'] },
   { key: 'clientes', label: 'Clientes', grupo: 'operacion', roles: ['encargado', 'admin', 'superadmin'] },
   { key: 'zonas', label: 'Zonas', grupo: 'operacion', roles: ['encargado', 'admin', 'superadmin'] },

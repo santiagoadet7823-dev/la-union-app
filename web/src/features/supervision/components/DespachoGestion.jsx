@@ -45,6 +45,7 @@ const SaludParqueView = lazy(() => import('../../admin/SaludParqueView'))
 const InvitarModal = lazy(() => import('../../../components/InvitarModal'))
 const RespaldoDatos = lazy(() => import('../../gestion/RespaldoDatos'))
 const PedidosView = lazy(() => import('../../pedidos/PedidosView'))
+const InformesView = lazy(() => import('../../informes/InformesView'))
 
 export function GestionCargando() {
   return (
@@ -72,6 +73,7 @@ export default function DespachoGestion({
       {/* El informe recibe `byUser` YA LIMPIO, el mismo objeto del que salen el trazo y los
           carteles: es lo que garantiza que sus km sean dígito por dígito los del mapa. */}
       {vista === 'reportes' && reportes && <ReportesView {...reportes} />}
+      {vista === 'informes' && <InformesView onToast={onToast} />}
       {vista === 'pedidos' && <PedidosView onToast={onToast} />}
       {vista === 'clientes' && <ClientesTab onToast={onToast} onNuevoCliente={onNuevoCliente} />}
       {vista === 'duplicados' && <RevisarDuplicados onToast={onToast} />}

@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.7'   // 08/12/2026: plan 55 — reparto: comprobante obligatorio en cada entrega, novedades graves y Reportes → Reparto (db/117)
+export const APP_VERSION = '1.46.8'   // 22/12/2026: plan 56 — menú Informes con paywall por empresa, pedir y bajar el PDF; Módulos en Empresas (db/118)

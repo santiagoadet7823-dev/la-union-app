@@ -5,6 +5,7 @@ import { invalidarTrackCache } from '../../services/tracking'
 import { useDevice } from '../../context/DeviceContext'
 import { CabeceraTabla } from './ui'
 import CategoriasRastreo from './CategoriasRastreo'
+import PanelModulos from '../informes/PanelModulos'
 import { TECHO_RECORRIDOS_DIAS } from './usuarios/modelo'
 import { Bell } from '../../components/icons'
 
@@ -328,6 +329,9 @@ export default function EmpresasView({ onToast }) {
 
       {/* Categorías de rastreo por usuario (Feature D) */}
       <CategoriasRastreo empresas={empresas} onToast={onToast} />
+
+      {/* Módulos pagos (plan 56, db/118): Informes por empresa + WhatsApp de ventas del cartel. */}
+      <PanelModulos empresas={empresas} onToast={onToast} />
 
       <div style={{ ...panel, minWidth: isMobile ? 0 : 720 }}>
         <div style={sx('font-family:var(--font-display);font-weight:600;font-size:17px')}>Empresas (distribuidoras)</div>
