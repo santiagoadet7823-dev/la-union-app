@@ -119,6 +119,14 @@ const esMayorOIgual = (a: string | null, b: string) => !!a && (a === b || esMayo
 
 Deno.serve(async (req) => {
   try {
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+    // Solo el cron (db/119): con `verify_jwt` alcanzaba la clave `anon`, que es pública.
+    const { data: valido } = await supabase.rpc('cron_token_valido', { p_token: req.headers.get('x-cron-token') ?? '' })
+    if (valido !== true) return new Response('no autorizado', { status: 401 })
+
     const q = new URL(req.url).searchParams
     const forzar = q.get('forzar') === '1'
     const repetir = q.get('repetir') === '1'
@@ -132,10 +140,6 @@ Deno.serve(async (req) => {
     if (!sa.client_email || !sa.private_key || !sa.project_id) {
       return new Response('Falta FCM_SERVICE_ACCOUNT', { status: 500 })
     }
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    )
 
     // La versión sale de app_config, NO de un parámetro: así el aviso nunca puede anunciar algo
     // distinto de lo que los teléfonos van a bajar cuando toquen el cartel.

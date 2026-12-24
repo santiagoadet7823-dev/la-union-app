@@ -214,6 +214,9 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
+    // Solo el cron (db/119): con `verify_jwt` alcanzaba la clave `anon`, que es pública.
+    const { data: valido } = await supabase.rpc('cron_token_valido', { p_token: req.headers.get('x-cron-token') ?? '' })
+    if (valido !== true) return json({ error: 'no-autorizado' }, 401)
 
     // ---- 1) Umbrales. Viven en app_config, al lado de la ventana de rastreo.
     const { data: cfg } = await supabase

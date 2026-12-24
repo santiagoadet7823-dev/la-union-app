@@ -64,8 +64,16 @@ async function getAccessToken(sa: any): Promise<string> {
   return json.access_token
 }
 
-Deno.serve(async () => {
+Deno.serve(async (req) => {
   try {
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+    // Solo el cron (db/119): con `verify_jwt` alcanzaba la clave `anon`, que es pública.
+    const { data: valido } = await supabase.rpc('cron_token_valido', { p_token: req.headers.get('x-cron-token') ?? '' })
+    if (valido !== true) return new Response('no autorizado', { status: 401 })
+
     // Fuera del horario de trabajo no despertamos a nadie (batería). El cron igual corre 24 h.
     if (!dentroDeVentana()) {
       return new Response(JSON.stringify({ enviados: 0, fallidos: 0, total: 0, motivo: 'fuera de ventana' }), {
@@ -77,10 +85,6 @@ Deno.serve(async () => {
     if (!sa.client_email || !sa.private_key || !sa.project_id) {
       return new Response('Falta FCM_SERVICE_ACCOUNT', { status: 500 })
     }
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-    )
 
     // Móviles con token cuyo último latido fue hace menos de 7 DÍAS.
     //

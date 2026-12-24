@@ -120,6 +120,9 @@ Deno.serve(async (req) => {
   try {
     const probar = new URL(req.url).searchParams.get('probar') === '1'
     const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    // Solo el cron (db/119): con `verify_jwt` alcanzaba la clave `anon`, que es pública.
+    const { data: valido } = await supabase.rpc('cron_token_valido', { p_token: req.headers.get('x-cron-token') ?? '' })
+    if (valido !== true) return json({ error: 'no-autorizado' }, 401)
 
     const { data: filas, error: errVig } = await supabase.rpc('vigilancia_monitoreo')
     if (errVig) return json({ error: 'vigilancia_monitoreo: ' + errVig.message }, 500)
