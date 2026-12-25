@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.9'   // 24/12/2026: el superadmin recibe solo los avisos de la empresa que mira y la campanita sigue al selector (db/121)
+export const APP_VERSION = '1.46.10'   // 25/12/2026: el mapa escapa los textos y valida los colores que vienen de la base
