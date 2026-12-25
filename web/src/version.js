@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.8'   // 22/12/2026: plan 56 — menú Informes con paywall por empresa, pedir y bajar el PDF; Módulos en Empresas (db/118)
+export const APP_VERSION = '1.46.9'   // 24/12/2026: el superadmin recibe solo los avisos de la empresa que mira y la campanita sigue al selector (db/121)
