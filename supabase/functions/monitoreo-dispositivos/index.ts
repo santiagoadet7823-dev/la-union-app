@@ -6,7 +6,8 @@
 //   · al TELÉFONO (R1): batería crítica o ahorro prendido, solo dentro de su ventana de rastreo y
 //     con un recordatorio cada 30 min mientras siga abierta. Llega con la app cerrada.
 //   · al SUPERADMIN (R2): se apagó por batería, sin señal en horario o entró en batería crítica.
-//     Una vez por incidente (`aviso_admin_ts`).
+//     Una vez por incidente (`aviso_admin_ts`), y solo si está mirando la empresa de ese teléfono (db/121).
+//     Si nadie la mira, el incidente se sella igual: queda en el panel y no se avisa más tarde.
 // Solo cuentan teléfonos con APK piloto (>= 1.46.1): `vigilancia_monitoreo` ya los filtra.
 //
 // El antirrebote es el índice único parcial `dispositivo_alertas_abierta_uidx (id_usuario, tipo)
@@ -46,6 +47,13 @@ interface Fila {
   bateria_critica: boolean
   apagado_bateria: boolean
   sin_senal: boolean
+}
+
+/** Una fila de `alcance_avisos_superadmin()` (db/121). */
+interface Alcance {
+  id_usuario: string
+  todas: boolean
+  id_empresa: string | null
 }
 
 interface Alerta {
@@ -216,16 +224,22 @@ Deno.serve(async (req) => {
 
     let pushAdmin = 0
     if (paraAdmin.length) {
-      const { data: supers } = await supabase.from('perfiles').select('id').eq('rol', 'superadmin').eq('activo', true)
-      const idsSuper = (supers || []).map((s: Record<string, unknown>) => s.id as string)
+      const { data: alcData, error: errAlc } = await supabase.rpc('alcance_avisos_superadmin')
+      if (errAlc) return json({ error: 'alcance_avisos_superadmin: ' + errAlc.message, abiertas: nuevas }, 500)
+      const alcances = new Map(((alcData || []) as Alcance[]).map((s) => [s.id_usuario, s]))
+      const idsSuper = [...alcances.keys()]
       const { data: dispSuper } = idsSuper.length
         ? await supabase.from('estado_dispositivo').select('id_usuario, fcm_token, app_version')
           .in('id_usuario', idsSuper).not('fcm_token', 'is', null)
         : { data: [] as Record<string, string>[] }
-      const destinos = (dispSuper || []) as Record<string, string>[]
+      const conTelefono = (dispSuper || []) as Record<string, string>[]
       for (const a of paraAdmin) {
         const f = porId.get(a.id_usuario)!
         const t = textoAdmin(a.tipo, f)
+        const destinos = conTelefono.filter((d) => {
+          const alc = alcances.get(d.id_usuario)
+          return !!alc && (alc.todas || alc.id_empresa === f.id_empresa)
+        })
         let alguno = false
         for (const d of destinos) {
           const r = await enviarPush({

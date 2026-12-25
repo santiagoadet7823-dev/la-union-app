@@ -46,8 +46,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { enviarPush, getAccessToken } from './fcm.ts'
 
-// Quién recibe avisos. El `superadmin` los recibe de TODAS las empresas: es quien opera el SaaS,
-// no un supervisor de un tenant.
+// Quién recibe avisos. El `superadmin` los recibe de la empresa que está MIRANDO en su teléfono, o de
+// todas si eligió "Todas las empresas" (db/121). Hasta el 24/12/2026 recibía siempre los de todas.
 //
 // 🩸 `'propietario'` estaba acá y era un rol MUERTO: se eliminó en `db/31` el 10/08/2026. No hacía
 // daño (ningún perfil lo tiene) pero es exactamente el tipo de lista que hace creer que un rol
@@ -98,6 +98,13 @@ interface FilaTransporte {
   tramo_id: string | null
   tramo_desde: string | null
   sospecha: boolean
+}
+
+/** Una fila de `alcance_avisos_superadmin()` (db/121). */
+interface Alcance {
+  id_usuario: string
+  todas: boolean
+  id_empresa: string | null
 }
 
 const TIPO_TRANSPORTE = 'transporte_sin_declarar'
@@ -284,6 +291,11 @@ Deno.serve(async (req) => {
       .select('id_usuario, fcm_token, app_version')
       .not('fcm_token', 'is', null)
     const dispDe = new Map((disp || []).map((d: Record<string, any>) => [d.id_usuario, d]))
+    // Si esto falla, el superadmin queda sin alcance: es preferible perder un aviso a mandarle los de
+    // otra empresa.
+    const { data: alcances, error: errAlc } = await supabase.rpc('alcance_avisos_superadmin')
+    if (errAlc) console.error('alcance_avisos_superadmin: ' + errAlc.message)
+    const alcanceDe = new Map(((alcances || []) as Alcance[]).map((a) => [a.id_usuario, a]))
     const destinos = (perfiles || [])
       .filter((f: Record<string, any>) => f.activo && [...ROLES_SUPERVISOR, 'superadmin'].includes(f.rol))
       .map((f: Record<string, any>) => {
@@ -293,7 +305,7 @@ Deno.serve(async (req) => {
           empresa: f.id_empresa as string,
           rol: f.rol as string,
           nivel: Number(f.nivel ?? 0),
-          global: f.rol === 'superadmin',
+          alcance: alcanceDe.get(f.id as string) || null,
           token: (d?.fcm_token as string) || null,
           // Ver VER_CANAL: a un APK viejo NO se le manda channel_id o se queda mudo.
           canal: versionOk(d?.app_version ?? null, VER_CANAL) ? CANAL_AVISOS : null,
@@ -305,7 +317,7 @@ Deno.serve(async (req) => {
     /**
      * ¿El destino `d` tiene a `sujeto` a su cargo? Es `ids_a_mi_cargo()` (`db/40`) dado vuelta,
      * regla por regla:
-     *   · superadmin → todos, de todas las empresas
+     *   · superadmin → la empresa que está mirando, o todas si eligió "Todas las empresas"
      *   · admin      → toda su empresa
      *   · encargado  → su empresa Y `nivel(sujeto) < greatest(nivel(encargado), 1)`
      *
@@ -317,7 +329,7 @@ Deno.serve(async (req) => {
      */
     const aCargo = (d: Destino, sujeto: string, empresaSujeto: string) => {
       if (d.id === sujeto) return false
-      if (d.global) return true
+      if (d.rol === 'superadmin') return !!d.alcance && (d.alcance.todas || d.alcance.id_empresa === empresaSujeto)
       if (d.empresa !== empresaSujeto) return false
       if (d.rol === 'admin') return true
       if (d.rol !== 'encargado') return false

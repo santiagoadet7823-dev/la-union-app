@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext'
 import { supabase, hasSupabase } from '../services/supabase'
 import { invalidarTrackCache } from '../services/tracking'
 import { invalidarPerfilesEquipo } from '../hooks/usePerfilesEquipo'
+import { olvidarEmpresaMirada, publicarEmpresaMirada } from '../services/empresaMirada'
 
 /**
  * Empresa que se está MIRANDO. Fase 7 de PLAN_SAAS.md §3.
@@ -103,6 +104,14 @@ export function TenantProvider({ children }) {
     invalidarPerfilesEquipo()  // Map por empresa con TTL de 60 s: sin esto, un minuto de nombres viejos
     invalidarTrackCache()      // ventana de rastreo cacheada 4 min
   }, [esSuper, claveScope])
+
+  // Los avisos push siguen a la empresa mirada en el teléfono (db/121). También corre al arrancar, así
+  // el servidor queda igual que el selector aunque la elección anterior no se haya podido mandar.
+  useEffect(() => {
+    if (!esSuper || !user?.id || !activa) return
+    publicarEmpresaMirada(user.id, activa === TODAS ? null : activa)
+    return olvidarEmpresaMirada
+  }, [esSuper, user?.id, activa])
 
   // Al cerrar sesión se olvida el scope: si no, el próximo que entre en este dispositivo abriría
   // mirando la empresa que estaba viendo el anterior.

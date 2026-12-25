@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase, hasSupabase } from '../services/supabase'
 import { useAuth } from '../context/AuthContext'
+import { useTenant, TODAS } from '../context/TenantContext'
 
 /**
  * Incidentes abiertos del equipo (`alertas_equipo`): quién dejó de reportar y quién lleva demasiado
@@ -16,35 +17,42 @@ import { useAuth } from '../context/AuthContext'
  * el superadmin la policy NO filtra nada (ve todos los tenants por diseño) y sin el filtro se le
  * mezclarían los incidentes de todas las empresas en la misma campanita.
  *
- * @param {{idEmpresa?: string|null}} opts  `idEmpresa` explícito para las pantallas con selector de
- *   empresa (TenantContext). Si no se pasa, usa la empresa de identidad del usuario.
+ * La empresa sale de `useTenant()` (es lectura, regla 32): la campanita sigue al selector igual que el
+ * mapa y que los push (db/121). Hasta el 24/12/2026 quedaba fija en la empresa propia del superadmin.
  */
 const REFRESH_MS = 60000
 
-export default function useAlertasEquipo({ idEmpresa: scope } = {}) {
-  const { idEmpresa: idPropio, user, rol } = useAuth()
-  const idEmpresa = scope !== undefined ? scope : idPropio
+export default function useAlertasEquipo() {
+  const { user, rol } = useAuth()
+  const { idEmpresaActiva } = useTenant()
   // Solo los roles que supervisan tienen policy de lectura. Sin esta guarda, un vendedor dispararía
   // una consulta cada minuto que RLS le devuelve vacía siempre.
   const puedeVer = rol === 'admin' || rol === 'encargado' || rol === 'superadmin'
   const [alertas, setAlertas] = useState([])
   const [error, setError] = useState(null)
+  // La empresa elegida AHORA, para descartar una respuesta que salió antes del cambio de empresa.
+  const elegida = useRef(idEmpresaActiva)
+  elegida.current = idEmpresaActiva
 
   const recargar = useCallback(async () => {
-    if (!hasSupabase || !puedeVer) return
-    // scope === null significa "todas las empresas" (superadmin). Ahí no se filtra.
+    // `null` es "todavía no cargó", no "todas": sin esta guarda el superadmin vería un instante los
+    // avisos de todas las empresas.
+    if (!hasSupabase || !puedeVer || !idEmpresaActiva) return
     let q = supabase
       .from('alertas_equipo')
       .select('id, id_empresa, id_usuario, tipo, desde, minutos, motivo, lat, lng, vista_por')
       .is('resuelta_ts', null)
       .order('desde', { ascending: true })
-    if (idEmpresa) q = q.eq('id_empresa', idEmpresa)
+    if (idEmpresaActiva !== TODAS) q = q.eq('id_empresa', idEmpresaActiva)
     const { data, error: err } = await q
+    if (elegida.current !== idEmpresaActiva) return
     if (err) { setError(err); return }
     setError(null)
     setAlertas(data || [])
-  }, [idEmpresa, puedeVer])
+  }, [idEmpresaActiva, puedeVer])
 
+  // Al cambiar de empresa se vacía antes de pedir: sin señal quedarían a la vista los de la anterior.
+  useEffect(() => { setAlertas([]) }, [idEmpresaActiva])
   useEffect(() => { recargar() }, [recargar])
   useEffect(() => {
     if (!puedeVer) return
