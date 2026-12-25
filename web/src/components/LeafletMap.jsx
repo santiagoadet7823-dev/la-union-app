@@ -113,9 +113,10 @@ function tintaSobre(hex) {
 function pinIcon(color, label, labelColor, selected) {
   const size = selected ? 26 : 22
   const ring = selected ? '#7CB8C9' : '#ffffff'
+  const fondo = colorSeguro(color, '#7CB8C9')
   return L.divIcon({
     className: 'lu-pin',
-    html: `<div style="width:${size}px;height:${size}px;border-radius:50% 50% 50% 3px;background:${color};border:2px solid ${ring};box-shadow:0 1px 5px rgba(0,0,0,.35);display:grid;place-items:center;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:${labelColor || tintaSobre(color)}">${label || ''}</div>`,
+    html: `<div style="width:${size}px;height:${size}px;border-radius:50% 50% 50% 3px;background:${fondo};border:2px solid ${ring};box-shadow:0 1px 5px rgba(0,0,0,.35);display:grid;place-items:center;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;color:${colorSeguro(labelColor, tintaSobre(fondo))}">${esc(label || '')}</div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
   })
@@ -154,15 +155,15 @@ const Z_ATENUADO = -1000000
  * efecto de carteles: la atenuación de una píldora no es la de un trazo.
  */
 function dwellIcon({ label, sub, extra, color, k = 1, orden = null, atenuado = false }) {
-  const c = color || '#7CB8C9'
+  const c = colorSeguro(color, '#7CB8C9')
   const px = (n) => n * k
   // `sub` va en un segundo renglón, más chico y translúcido. En una sola línea la píldora se iba a
   // ~180 px: como el ancho lo fija el texto (nowrap + iconSize [0,0]), apilar es lo que la mantiene
   // angosta. El radio baja de 99 a 9 cuando hay más de una línea — una píldora de dos renglones con
   // borde 99 parece un huevo.
   const renglones = [
-    sub && `<div style="font-size:${px(8.5)}px;font-weight:500;opacity:.82;letter-spacing:.02em">${sub}</div>`,
-    extra && `<div style="font-size:${px(8.5)}px;font-weight:500;opacity:.7;letter-spacing:.02em">${extra}</div>`,
+    sub && `<div style="font-size:${px(8.5)}px;font-weight:500;opacity:.82;letter-spacing:.02em">${esc(sub)}</div>`,
+    extra && `<div style="font-size:${px(8.5)}px;font-weight:500;opacity:.7;letter-spacing:.02em">${esc(extra)}</div>`,
   ].filter(Boolean).join('')
   const apilado = !!renglones
   // El disco del número. `flex:none` para que no se ovale cuando el texto de al lado es largo.
@@ -176,7 +177,7 @@ function dwellIcon({ label, sub, extra, color, k = 1, orden = null, atenuado = f
     // la polilínea que tenga debajo —que no es clickeable— y NO a los pines en vivo, que viven en
     // markerPane (z 600) por encima de este pane (450). Atenuado vuelve a `none`: un cartel de
     // fondo no puede robarle el toque al de la persona que se está revisando.
-    html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:${atenuado ? 'none' : 'auto'};cursor:${atenuado ? 'default' : 'pointer'};display:flex;align-items:center;gap:${px(4)}px;text-align:center;opacity:${atenuado ? 0.32 : 1};background:${c};color:${tintaSobre(c)};border:${px(1.5)}px solid rgba(255,255,255,.9);border-radius:${apilado ? px(9) : 99}px;padding:${apilado ? `${px(3)}px ${px(7)}px ${px(3)}px ${padIzq}px` : `${px(2)}px ${px(7)}px ${px(2)}px ${padIzq}px`};box-shadow:${atenuado ? 'none' : '0 1px 5px rgba(0,0,0,.35)'};font-family:'IBM Plex Mono',monospace;font-size:${px(10)}px;font-weight:600;line-height:1.35">${badge}<div>${label || ''}${renglones}</div></div>`,
+    html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:${atenuado ? 'none' : 'auto'};cursor:${atenuado ? 'default' : 'pointer'};display:flex;align-items:center;gap:${px(4)}px;text-align:center;opacity:${atenuado ? 0.32 : 1};background:${c};color:${tintaSobre(c)};border:${px(1.5)}px solid rgba(255,255,255,.9);border-radius:${apilado ? px(9) : 99}px;padding:${apilado ? `${px(3)}px ${px(7)}px ${px(3)}px ${padIzq}px` : `${px(2)}px ${px(7)}px ${px(2)}px ${padIzq}px`};box-shadow:${atenuado ? 'none' : '0 1px 5px rgba(0,0,0,.35)'};font-family:'IBM Plex Mono',monospace;font-size:${px(10)}px;font-weight:600;line-height:1.35">${badge}<div>${esc(label || '')}${renglones}</div></div>`,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
   })
@@ -187,6 +188,13 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ))
+}
+
+// Los colores también vienen de la base (`zonas.color`, `perfiles.color_trazo`) y van dentro de
+// `style="..."`, donde una comilla cierra el atributo. Solo pasan las formas de color conocidas.
+function colorSeguro(c, porDefecto) {
+  const s = typeof c === 'string' ? c.trim() : ''
+  return /^(#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(rgb|hsl)a?\([\d.,%\s/]+\)|var\(--[\w-]+\)|[a-z]+)$/i.test(s) ? s : porDefecto
 }
 
 // Frescura de la última posición según su antigüedad. El vendedor con la app cerrada
@@ -217,9 +225,10 @@ function bubbleIcon(opts) {
   const { foto, iniciales, color, nombre, ts, selected } = opts
   const D = selected ? 48 : 42            // diámetro del avatar
   const fr = frescura(ts)
+  const fondo = colorSeguro(color, '#39638A')
   const contenido = foto
     ? `<img src="${esc(foto)}" style="width:100%;height:100%;object-fit:cover;display:block" />`
-    : `<div style="width:100%;height:100%;display:grid;place-items:center;background:${color || '#39638A'};color:${tintaSobre(color || '#39638A')};font-family:'IBM Plex Mono',monospace;font-size:${selected ? 15 : 13}px;font-weight:700">${esc(iniciales || '')}</div>`
+    : `<div style="width:100%;height:100%;display:grid;place-items:center;background:${fondo};color:${tintaSobre(fondo)};font-family:'IBM Plex Mono',monospace;font-size:${selected ? 15 : 13}px;font-weight:700">${esc(iniciales || '')}</div>`
   const label = nombre
     ? `<div style="margin-bottom:3px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(46,58,68,.82);color:#fff;font-family:Inter,sans-serif;font-size:11px;line-height:14px;font-weight:600;padding:1px 7px;border-radius:99px">${esc(nombre)}</div>`
     : ''
@@ -378,7 +387,7 @@ function depotIcon(theme) {
  * fuente y en IBM Plex Mono no queda centrado ni del tamaño que se pide.
  */
 function hitoIcon({ hora, color, glifo, atenuado = false }) {
-  const c = color || '#7CB8C9'
+  const c = colorSeguro(color, '#7CB8C9')
   return L.divIcon({
     className: 'lu-hito',
     html: `<div style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;white-space:nowrap;pointer-events:none;opacity:${atenuado ? 0.32 : 1};background:#fff;color:#2E3A44;border:2px solid ${c};border-radius:99px;padding:2px 7px 2px 3px;box-shadow:${atenuado ? 'none' : '0 2px 8px rgba(0,0,0,.45)'};font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;line-height:1.35"><span style="display:grid;place-items:center;flex:none;width:14px;height:14px;border-radius:50%;background:${c};color:${tintaSobre(c)};font-size:7px;line-height:1">${glifo}</span>${esc(hora || '')}</div>`,
@@ -486,9 +495,10 @@ function pinComercioIcon({ color, glifo, hueco, sel, stroke, tintaGlifo = '#F6F4
   // para no cometer.
   const w = sel ? 30 : hueco ? 19 : 25
   const h = Math.round(w * 1.207)
-  const fondo = hueco ? 'transparent' : color
-  const borde = hueco ? color : (sel ? '#7CB8C9' : stroke)
-  const tinta = hueco ? color : tintaGlifo
+  const c = colorSeguro(color, '#7E939C')
+  const fondo = hueco ? 'transparent' : c
+  const borde = hueco ? c : (sel ? '#7CB8C9' : stroke)
+  const tinta = hueco ? c : tintaGlifo
   const grosor = hueco ? 2 : sel ? 2.5 : 1.5
   return L.divIcon({
     className: 'lu-pin-comercio',
@@ -1405,7 +1415,8 @@ export default function LeafletMap({
           : L.circleMarker([cl.lat, cl.lng], { radius: cl.radio || clientRadius, color: cl.stroke || stroke, weight: cl.peso || 1, fillColor: color, fillOpacity: cl.hueco ? 0.25 : 0.95 })
         // Con handler, el tooltip sobra: el toque abre algo más rico que un globito, y en un
         // teléfono el tooltip aparecería junto con el toque y taparía justo lo que se abrió.
-        if (tip && !tocable) mk.bindTooltip(tip, { direction: 'top', offset: [0, m === 'circulo' ? -4 : -26] })
+        // Escapado: Leaflet mete el string del tooltip con innerHTML.
+        if (tip && !tocable) mk.bindTooltip(esc(tip), { direction: 'top', offset: [0, m === 'circulo' ? -4 : -26] })
         if (tocable) mk.on('click', (e) => { L.DomEvent.stopPropagation(e); clientClickRef.current?.(i) })
         mk.addTo(layer)
       })
