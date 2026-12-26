@@ -27,10 +27,12 @@ const json = (b: unknown, status = 200) =>
 
 const CANT_CODIGOS = 10
 
+// 80 bits al azar: 20 hex en grupos de 5 ("a1b2c-d3e4f-01234-56789"). Con esa entropía no hay forma de
+// recorrer el espacio desde el hash, así que alcanza SHA-256 sin sal.
 function generarCodigo(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(5))
-  return Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 10)
-    .replace(/^(.{5})(.{5})$/, '$1-$2')
+  const bytes = crypto.getRandomValues(new Uint8Array(10))
+  const hex = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('')
+  return hex.match(/.{5}/g)!.join('-')
 }
 async function hashCodigo(c: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c))

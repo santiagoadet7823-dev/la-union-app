@@ -9,6 +9,7 @@ import { estadoOta } from '../../services/ota'
 import { apilarAtras } from '../../services/atras'
 import { isNative } from '../../services/platform'
 import { esRastreado, etiquetaRol } from '../../lib/roles'
+import { supabase } from '../../services/supabase'
 import { App as CapApp } from '@capacitor/app'
 import Overlay from '../../components/Overlay'
 import SelectorTema from '../../components/SelectorTema'
@@ -36,7 +37,8 @@ import CambiarContrasenaModal from './CambiarContrasenaModal'
  *   - Modo: "Ir a mi jornada" (solo el encargado, si quien monta pasa `onIrAJornada`).
  *   - Mi trabajo: lo propio del rol que quien monta pase en `propios` (el vendedor: Mis pedidos,
  *     Mi tablero) y `extra` (la tarjeta de Preparar catálogo).
- *   - Cuenta: Mi perfil · Cambiar contraseña (todos) · Compartir ubicación (solo rastreados).
+ *   - Cuenta: Mi perfil · Cambiar contraseña (todos) · Verificación en dos pasos (admin y superadmin) ·
+ *     Compartir ubicación (solo rastreados).
  *   - Preferencias: Tema (SelectorTema completo) · Vista Celular/PC (solo en la WEB).
  *   - Cerrar sesión, aparte y al final, en --danger.
  * "Soporte" no se dibuja: no hay un destino real todavía (brief §3.12).
@@ -138,7 +140,7 @@ function PopoverCuenta({ open, onClose, children }) {
 }
 
 function CuerpoCuenta({ abierto, onCerrar, onIrAJornada, propios, extra, onPerfil, onPass }) {
-  const { perfil, user, rol, signOut } = useAuth()
+  const { perfil, user, rol, signOut, mfaSiguiente, abrirMfaVoluntario } = useAuth()
   const { isMobile, setMode } = useDevice()
   const { puedeCambiarScope } = useTenant()
   const { preferencia } = useTheme()
@@ -170,6 +172,20 @@ function CuerpoCuenta({ abierto, onCerrar, onIrAJornada, propios, extra, onPerfi
     CapApp.getInfo().then((i) => { if (vivo && i?.version) setApkVer(i.version) }).catch(() => {})
     return () => { vivo = false }
   }, [])
+
+  // Verificación en dos pasos (plan 57). Lo que diga el servidor manda: la sesión cacheada no se entera
+  // de un factor activado o reseteado desde otro dispositivo. Sin red queda lo que dice la sesión.
+  const puedeMfa = rol === 'admin' || rol === 'superadmin'
+  const [conFactor, setConFactor] = useState(null)
+  useEffect(() => {
+    if (!abierto || !puedeMfa) return undefined
+    let vivo = true
+    supabase?.auth.mfa.listFactors()
+      .then(({ data }) => { if (vivo && data) setConFactor(data.totp.length > 0) })
+      .catch(() => {})
+    return () => { vivo = false }
+  }, [abierto, puedeMfa, mfaSiguiente])
+  const mfaActivada = conFactor ?? mfaSiguiente === 'aal2'
 
   const nombre = perfil?.nombre || identidadVisible(user?.email) || 'Usuario'
   const iniciales = nombre.split(' ').map((w) => w[0]).filter(Boolean).join('').slice(0, 2).toUpperCase() || '?'
@@ -234,6 +250,16 @@ function CuerpoCuenta({ abierto, onCerrar, onIrAJornada, propios, extra, onPerfi
         {/* Lo ven TODOS los roles: cada uno cambia SU contraseña (a las dos supervisiones les
             faltaba, informe 06 D2). */}
         <FilaLista icono={Lock} etiqueta="Cambiar contraseña" onClick={onPass} />
+        {/* Activada, la fila solo informa: desactivar no se ofrece. */}
+        {puedeMfa && (
+          <FilaLista
+            icono={Smartphone}
+            etiqueta="Verificación en dos pasos"
+            detalle="Un código de tu app al entrar"
+            valor={mfaActivada ? 'Activada' : 'Activar'}
+            onClick={mfaActivada ? undefined : () => { onCerrar?.(); abrirMfaVoluntario() }}
+          />
+        )}
         {/* Compartir la propia ubicación con otra empresa. Va acá y no en un menú de gestión porque
             es una decisión sobre MIS datos, no sobre los del equipo: la toma cada uno sobre sí mismo
             y la puede cortar en el mismo lugar donde la prendió. Solo para los roles que la app

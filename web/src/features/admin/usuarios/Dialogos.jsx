@@ -321,7 +321,7 @@ export function AltaUsuario({ estado, onClose, ctx, onAgregar, emailsExistentes,
   const usuario = f.usuario.trim().toLowerCase()
   const errUsuario = usuario && !USUARIO_RE.test(usuario) ? 'Solo minúsculas, números, puntos, guiones y guión bajo (3 a 30 caracteres).' : usuario && usuariosExistentes.has(usuario) ? 'Ese usuario ya tiene cuenta.' : null
   const identidadOk = f.modo === 'email' ? (email && !errEmail) : (usuario && !errUsuario)
-  const listo = f.nombre.trim() && identidadOk && f.rol && f.id_empresa && f.password.length >= 6
+  const listo = f.nombre.trim() && identidadOk && f.rol && f.id_empresa && f.password.length >= 8
 
   function agregar() {
     if (!listo) return
@@ -372,7 +372,7 @@ export function AltaUsuario({ estado, onClose, ctx, onAgregar, emailsExistentes,
           <div style={sx('flex:1;min-width:180px')}>
             <div style={sx('font-size:11px;font-weight:600;color:var(--muted)')}>Contraseña inicial</div>
             <input value={f.password} onChange={(ev) => set({ password: ev.target.value })} autoComplete="new-password" className="lu-input" style={{ ...inp, ...mono, height: 38, marginTop: 4, fontWeight: 600, background: 'var(--surface)' }} />
-            <div style={sx('font-size:11px;color:var(--muted);margin-top:4px')}>{f.password.length < 6 ? 'Mínimo 6 caracteres.' : 'Se la pasás vos; la puede cambiar después desde su cuenta.'}</div>
+            <div style={sx('font-size:11px;color:var(--muted);margin-top:4px')}>{f.password.length < 8 ? 'Mínimo 8 caracteres.' : 'Se la pasás vos; la puede cambiar después desde su cuenta.'}</div>
           </div>
           <button type="button" onClick={() => set({ password: generarPassword() })} className="lu-press" style={sx('min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;font-size:12px;font-weight:600;color:var(--text)')}>Generar otra</button>
         </div>

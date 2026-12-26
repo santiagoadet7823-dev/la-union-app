@@ -71,6 +71,12 @@ Deno.serve(async (req) => {
     const esSuper = perfil.rol === 'superadmin'
     if (!esSuper && perfil.rol !== 'admin') return json({ error: 'sin-permiso' }, 403)
 
+    // Segundo factor (db/124): quien lo activó (y siempre el superadmin) tiene que haberlo verificado en
+    // esta sesión. Si no se puede preguntar, se rechaza.
+    const { data: falta, error: errFalta } = await asUser.rpc('falta_segundo_factor')
+    if (errFalta || typeof falta !== 'boolean') return json({ error: 'no-se-pudo-verificar-segundo-factor' }, 500)
+    if (falta) return json({ error: 'requiere-aal2' }, 403)
+
     // 2) Validación del payload.
     const body = await req.json().catch(() => ({}))
     const usuarioRaw = body.usuario != null ? String(body.usuario).trim().toLowerCase() : ''
@@ -95,7 +101,7 @@ Deno.serve(async (req) => {
       email = emailRaw
     }
 
-    if (password.length < 6) return json({ error: 'password-corta' }, 400) // mínimo de Supabase
+    if (password.length < 8) return json({ error: 'password-corta' }, 400)
     if (numero != null && !Number.isFinite(numero)) return json({ error: 'codigo-invalido' }, 400)
 
     // La empresa la MANDA el server, no el front: un admin no puede crear fuera de la suya.

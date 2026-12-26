@@ -72,6 +72,12 @@ Deno.serve(async (req) => {
     if (!yo || !yo.activo) return json({ error: 'sin-perfil' }, 403)
     if (yo.rol !== 'superadmin') return json({ error: 'sin-permiso' }, 403)
 
+    // Segundo factor (db/124): quien lo activó (y siempre el superadmin) tiene que haberlo verificado en
+    // esta sesión. Si no se puede preguntar, se rechaza.
+    const { data: falta, error: errFalta } = await asUser.rpc('falta_segundo_factor')
+    if (errFalta || typeof falta !== 'boolean') return json({ error: 'no-se-pudo-verificar-segundo-factor' }, 500)
+    if (falta) return json({ error: 'requiere-aal2' }, 403)
+
     // 2) Payload.
     const body = await req.json().catch(() => ({}))
     const items = Array.isArray(body.items) ? body.items : []

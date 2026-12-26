@@ -1,37 +1,38 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { sx } from '../../lib/sx'
 import { supabase } from '../../services/supabase'
+import { apilarAtras } from '../../services/atras'
 import { useAuth } from '../../context/AuthContext'
 import Isotipo from '../../components/Isotipo'
 
 /**
- * ACTIVAR 2FA (TOTP) — bloquea el Gate entero. 29/09/2026 (db/80, Tarea 2.2, fase 1).
+ * ACTIVAR 2FA (TOTP). 29/09/2026 (db/80, Tarea 2.2, fase 1); modo voluntario el 25/12/2026 (plan 57).
  *
- * La ve quien está en `aal1` sin ningún factor (`nextLevel === 'aal1'`, tabla oficial de Supabase:
- * https://supabase.com/docs/guides/auth/auth-mfa#add-a-challenge-step-to-login) — primera vez que
- * entra desde que 2FA es obligatoria, o después de recuperar por código (mfa-recuperar borra el
- * factor viejo entero). No tiene forma de "más tarde": la 2FA es obligatoria para todos los roles.
+ * Dos modos:
+ *   - OBLIGATORIO (sin props): bloquea el Gate entero. La ve quien está en `aal1` sin ningún factor
+ *     (`nextLevel === 'aal1'`, tabla oficial de Supabase:
+ *     https://supabase.com/docs/guides/auth/auth-mfa#add-a-challenge-step-to-login) con
+ *     `app_config.mfa_obligatoria` prendido. No tiene forma de "más tarde".
+ *   - VOLUNTARIO (`voluntario`): se abre desde Mi cuenta (admin y superadmin), por encima de la app y con
+ *     "Ahora no". Existe porque el servidor exige el factor para el superadmin (db/124) y sin esto la única
+ *     forma de activarlo era prender el interruptor, que se lo exige a todo el equipo.
  *
  * Flujo: enroll → challenge+verify (pasa a aal2 sola) → generar y mostrar los 10 códigos de
- * recuperación UNA vez (mfa-codigos) → confirmar que se anotaron → listo, el Gate deja pasar.
+ * recuperación UNA vez (mfa-codigos) → confirmar que se anotaron → listo.
  *
  * 🩸 EN LA APK, el autenticador está en el MISMO teléfono (brief original: "veo un problema cuando
  * a los samsung se le cierra la sesión le va a pedir la verificación"). Por eso, además del QR para
  * quien lo escanee con otro teléfono, hay un botón que abre `uri` directo (`otpauth://…`): si hay
  * una app autenticadora instalada, Android la ofrece sin tener que fotografiar la propia pantalla.
  *
- * ⚠️ LÍMITE CONOCIDO (revisión del 29/09/2026): cada vez que este componente monta llama a
- * `enroll()` de nuevo sin revisar si ya había un factor sin verificar de un intento anterior
- * (por ejemplo, recargar la página a mitad del QR). Quedan factores "huérfanos" sin verificar en
- * el servidor — no otorgan acceso ni afectan el `aal` de nadie, así que no es un problema de
- * seguridad, pero sí clutter. No se limpia automáticamente acá porque no está confirmado que
- * `unenroll()` funcione en aal1 sobre un factor sin verificar (la documentación de Supabase solo
- * confirma que hace falta aal2 para el caso de gestión post-activación). Si se vuelve un problema
- * real, revisarlo desde el panel de Supabase (Authentication → Users → factors) o con una limpieza
- * periódica server-side de factores `unverified` viejos.
+ * 🩸 UN INTENTO CORTADO A MITAD DEL QR (recargar, "Ahora no", la app cerrada) deja un factor SIN
+ * VERIFICAR en el servidor. Auth rechaza el siguiente `enroll` por nombre repetido
+ * (`mfa_factor_name_conflict`) hasta que ese vence, y cada uno cuenta para el tope de 10. Por eso, antes
+ * de pedir uno nuevo, se borran los sin verificar (en `aal1` se puede: todavía no protegen nada).
  */
-export default function MfaActivar() {
-  const { refetchMfa, signOut } = useAuth()
+export default function MfaActivar({ voluntario = false, onSalir }) {
+  const { refetchMfa, signOut, rol } = useAuth()
   const [paso, setPaso] = useState('cargando') // 'cargando' | 'enroll' | 'codigos' | 'error'
   const [factorId, setFactorId] = useState('')
   const [qr, setQr] = useState('')
@@ -41,16 +42,33 @@ export default function MfaActivar() {
   const [verificando, setVerificando] = useState(false)
   const [error, setError] = useState('')
   const [codigosRecuperacion, setCodigosRecuperacion] = useState([])
+  const [generando, setGenerando] = useState(false)
+  const [fallos, setFallos] = useState(0) // intentos fallidos de generar los códigos
   const [anotado, setAnotado] = useState(false)
+  const empezado = useRef(false)
+  const panelRef = useRef(null)
+
+  function fallar(mensaje) {
+    setError(enCastellano(mensaje))
+    setPaso('error')
+  }
 
   async function intentarEnroll() {
-    setPaso('cargando')
-    const { data, error: errEnroll } = await supabase.auth.mfa.enroll({ factorType: 'totp', issuer: 'DisT-At' })
-    if (errEnroll || !data) {
-      setError(errEnroll?.message || 'No se pudo empezar la activación.')
-      setPaso('error')
+    setPaso('cargando'); setError(''); setCodigo('')
+    const { data: lista, error: errLista } = await supabase.auth.mfa.listFactors()
+    if (errLista) { fallar(errLista.message); return }
+    if (lista.totp.length) {
+      // Ya hay uno verificado (activado desde otro dispositivo): con la sesión refrescada, el Gate pide el código.
+      await supabase.auth.refreshSession()
+      await refetchMfa()
+      onSalir?.()
       return
     }
+    for (const f of lista.all) {
+      if (f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id })
+    }
+    const { data, error: errEnroll } = await supabase.auth.mfa.enroll({ factorType: 'totp', issuer: 'DisT-At' })
+    if (errEnroll || !data) { fallar(errEnroll?.message || 'No se pudo empezar la activación.'); return }
     setFactorId(data.id)
     setQr(data.totp.qr_code)
     setSecret(data.totp.secret)
@@ -58,18 +76,39 @@ export default function MfaActivar() {
     setPaso('enroll')
   }
 
-  useEffect(() => { intentarEnroll() }, [])
+  // La guarda es por StrictMode, que corre el efecto dos veces: dos `enroll` a la vez chocan entre sí.
+  useEffect(() => {
+    if (empezado.current) return
+    empezado.current = true
+    intentarEnroll()
+  }, [])
+
+  async function generarCodigos() {
+    setGenerando(true)
+    const { data, error: errCod } = await supabase.functions.invoke('mfa-codigos')
+    const lista = !errCod && data?.ok ? data.codigos : []
+    setCodigosRecuperacion(lista)
+    if (!lista.length) setFallos((n) => n + 1)
+    setGenerando(false)
+    setPaso('codigos')
+  }
 
   async function verificar(e) {
     e.preventDefault()
     if (verificando || codigo.trim().length < 6) return
     setVerificando(true); setError('')
     const { data: challenge, error: errChallenge } = await supabase.auth.mfa.challenge({ factorId })
-    if (errChallenge) { setError(errChallenge.message); setVerificando(false); return }
+    if (errChallenge) {
+      setVerificando(false)
+      // El factor ya no está (venció, o se empezó otra activación en otro dispositivo).
+      if (/not found/i.test(errChallenge.message)) fallar('Ese código QR venció. Tocá Reintentar para generar uno nuevo.')
+      else setError(enCastellano(errChallenge.message))
+      return
+    }
     const { error: errVerify } = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code: codigo.trim() })
     if (errVerify) {
       setVerificando(false)
-      setError(/invalid|expired/i.test(errVerify.message) ? 'El código no es válido o ya venció. Probá con el siguiente que muestre la app.' : errVerify.message)
+      setError(/invalid|expired/i.test(errVerify.message) ? 'El código no es válido o ya venció. Probá con el siguiente que muestre la app.' : enCastellano(errVerify.message))
       return
     }
     // 🩸 NO se llama a `refetchMfa()` acá todavía (bug encontrado en revisión, 29/09/2026): el
@@ -79,58 +118,94 @@ export default function MfaActivar() {
     // refetch, que solo lee la sesión ya cacheada). El resultado real era que el paso 'codigos'
     // quedaba inalcanzable: el usuario pasaba derecho a la app y perdía sus códigos para siempre.
     // Por eso `refetchMfa` se llama recién en el botón "Continuar" de la pantalla de códigos.
-    const { data: cod, error: errCod } = await supabase.functions.invoke('mfa-codigos')
+    // Si los códigos fallan, la 2FA igual quedó activa: el paso 'codigos' lo dice y deja reintentar.
+    await generarCodigos()
     setVerificando(false)
-    if (errCod || !cod?.ok) {
-      // La 2FA YA quedó activa server-side (lo que importa para la seguridad) aunque el contexto
-      // todavía no se enteró — no trabar acá por un fallo en un paso secundario.
-      setPaso('codigos'); setCodigosRecuperacion([]); return
+  }
+
+  async function continuar() {
+    await refetchMfa()
+    onSalir?.()
+  }
+
+  // "Ahora no" no existe con la 2FA ya activada (se perderían los códigos) ni mientras se verifica
+  // (borraría el factor que se está activando).
+  const puedeSalir = voluntario && paso !== 'codigos' && !verificando
+  function salir() {
+    if (paso === 'enroll' && factorId) supabase.auth.mfa.unenroll({ factorId }).catch(() => {})
+    onSalir?.()
+  }
+
+  // Modo voluntario: la app sigue montada abajo, así que se la deja `inert` (ni foco ni clics), y el
+  // Escape y el ATRÁS de Android (regla 26) hacen lo mismo que "Ahora no". Con los códigos a la vista
+  // no hacen nada.
+  const salirRef = useRef(null)
+  salirRef.current = puedeSalir ? salir : null
+  useEffect(() => {
+    if (!voluntario) return undefined
+    const onKey = (e) => { if (e.key === 'Escape') salirRef.current?.() }
+    window.addEventListener('keydown', onKey)
+    const desapilar = apilarAtras(() => salirRef.current?.())
+    const raiz = document.getElementById('root')
+    raiz?.setAttribute('inert', '')
+    panelRef.current?.focus()
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      desapilar()
+      raiz?.removeAttribute('inert')
     }
-    setCodigosRecuperacion(cod.codigos)
-    setPaso('codigos')
-  }
+  }, [voluntario])
 
-  if (paso === 'cargando') {
-    return (
-      <div style={sx('min-height:100vh;display:grid;place-items:center;background:var(--bg-app)')}>
-        <span className="lu-spin" style={{ width: 32, height: 32, borderRadius: 999, border: '3px solid var(--line)', borderTopColor: 'var(--primary)' }} />
-      </div>
-    )
-  }
+  const ahoraNo = puedeSalir && (
+    <button type="button" onClick={salir}
+      style={sx('min-height:44px;margin-top:6px;background:transparent;border:none;font-size:var(--fs-sm);color:var(--muted);cursor:pointer;font-family:inherit')}>
+      Ahora no
+    </button>
+  )
+  const conCodigos = codigosRecuperacion.length > 0
 
-  return (
-    <div style={sx('min-height:100vh;display:flex;flex-direction:column;background:var(--bg-app);color:var(--text);padding:24px 20px;box-sizing:border-box')}>
+  const pantalla = (
+    <div style={{ ...sx('display:flex;flex-direction:column;background:var(--bg-app);color:var(--text);padding:24px 20px;box-sizing:border-box'), minHeight: voluntario ? '100%' : '100vh' }}>
       <div style={sx('width:100%;max-width:420px;margin:0 auto;display:flex;flex-direction:column;flex:1')}>
         <div style={{ ...sx('display:flex;flex-direction:column;align-items:center;margin-top:16px'), '--gy': '10px' }}>
           <div style={sx('width:64px;height:64px;border-radius:18px;background:#0C0C0C;display:grid;place-items:center;border:1px solid var(--line)')}>
             <Isotipo size={44} />
           </div>
           <div style={sx('font-family:var(--font-display);font-weight:600;font-size:var(--fs-xl);letter-spacing:.03em;text-align:center')}>
-            Activá la verificación en dos pasos
+            {paso === 'codigos' ? 'Verificación activada' : 'Activá la verificación en dos pasos'}
           </div>
           {paso === 'enroll' && (
             <div style={sx('font-size:var(--fs-md);color:var(--muted);text-align:center;line-height:1.5')}>
-              Es obligatoria para todas las cuentas. Escaneá el código con tu app autenticadora
-              (Google Authenticator, Authy, etc.) o abrila directo si está en este mismo teléfono.
+              {voluntario
+                ? 'Al entrar vas a necesitar, además de la contraseña, un código de tu app autenticadora (Google Authenticator, Authy u otra). Escaneá el QR, o abrila directo si está en este teléfono. Activarla cierra tus sesiones en otros dispositivos.'
+                : 'Es obligatoria para todas las cuentas. Escaneá el código con tu app autenticadora (Google Authenticator, Authy, etc.) o abrila directo si está en este mismo teléfono.'}
             </div>
           )}
         </div>
 
+        {paso === 'cargando' && (
+          <div role="status" aria-label="Preparando el código" style={sx('display:flex;flex-direction:column;align-items:center;margin-top:40px')}>
+            <span className="lu-spin" style={{ width: 32, height: 32, borderRadius: 999, border: '3px solid var(--line)', borderTopColor: 'var(--primary)' }} />
+            {ahoraNo}
+          </div>
+        )}
+
         {paso === 'error' && (
           <div style={sx('margin-top:24px;display:flex;flex-direction:column')}>
-            <div style={sx('padding:14px;border-radius:var(--r-lg);background:var(--danger-tint);border:1px solid var(--danger);font-size:var(--fs-sm);color:var(--text);line-height:1.5')}>
+            <div role="alert" style={sx('padding:14px;border-radius:var(--r-lg);background:var(--danger-tint);border:1px solid var(--danger);font-size:var(--fs-sm);color:var(--text);line-height:1.5')}>
               {error}
             </div>
             {/* Sin esto, un fallo transitorio (red, rate-limit) dejaba a la persona completamente
                 varada: no había ningún botón en esta pantalla, ni siquiera para cerrar sesión. */}
-            <button onClick={intentarEnroll} className="lu-press"
-              style={{ ...sx('display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:14px;border-radius:var(--r-md);background:var(--primary);color:var(--on-primary);border:none;font-size:var(--fs-md);font-weight:700;cursor:pointer') }}>
+            <button onClick={intentarEnroll} className="lu-press" style={{ ...principal, minHeight: 52, marginTop: 14, fontSize: 'var(--fs-md)' }}>
               Reintentar
             </button>
-            <button onClick={() => signOut({ motivo: 'mfa-activar' })}
-              style={sx('min-height:44px;margin-top:6px;background:transparent;border:none;font-size:var(--fs-sm);color:var(--muted);cursor:pointer')}>
-              Cerrar sesión
-            </button>
+            {voluntario ? ahoraNo : (
+              <button onClick={() => signOut({ motivo: 'mfa-activar' })}
+                style={sx('min-height:44px;margin-top:6px;background:transparent;border:none;font-size:var(--fs-sm);color:var(--muted);cursor:pointer')}>
+                Cerrar sesión
+              </button>
+            )}
           </div>
         )}
 
@@ -142,7 +217,7 @@ export default function MfaActivar() {
             </div>
 
             <a href={uri} className="lu-press"
-              style={{ ...sx('display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:16px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line2);color:var(--text);font-size:var(--fs-md);font-weight:600;text-decoration:none'), '--gx': '8px' }}>
+              style={{ ...sx('display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;min-height:52px;margin-top:16px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line2);color:var(--text);font-size:var(--fs-md);font-weight:600;text-decoration:none'), '--gx': '8px' }}>
               Abrir en la app autenticadora
             </a>
 
@@ -162,39 +237,57 @@ export default function MfaActivar() {
                 value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} disabled={verificando}
                 className="lu-input" style={{ ...campo, textAlign: 'center', letterSpacing: '0.3em', fontSize: 'var(--fs-xl)' }}
               />
-              {error && <div style={sx('font-size:var(--fs-sm);color:var(--danger);line-height:1.5')}>{error}</div>}
+              {error && <div role="alert" style={sx('font-size:var(--fs-sm);color:var(--danger);line-height:1.5')}>{error}</div>}
               <button type="submit" disabled={verificando || codigo.trim().length < 6} className="lu-press"
-                style={{ ...sx('display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;border-radius:var(--r-md);background:var(--primary);color:var(--on-primary);border:none;font-size:var(--fs-lg);font-weight:700'), '--gx': '10px', cursor: verificando ? 'wait' : 'pointer', opacity: codigo.trim().length < 6 ? 0.6 : 1 }}>
+                style={{ ...principal, '--gx': '10px', cursor: verificando ? 'wait' : 'pointer', opacity: codigo.trim().length < 6 ? 0.6 : 1 }}>
                 {verificando && <span className="lu-spin" style={{ width: 20, height: 20, borderRadius: 999, border: '2.5px solid rgba(0,0,0,.18)', borderTopColor: 'var(--on-primary)' }} />}
                 <span>{verificando ? 'Verificando…' : 'Verificar y activar'}</span>
               </button>
+              {ahoraNo}
             </form>
           </>
         )}
 
-        {paso === 'codigos' && (
+        {paso === 'codigos' && conCodigos && (
           <div className="lu-rise" style={sx('margin-top:20px;display:flex;flex-direction:column')}>
             <div style={sx('font-size:var(--fs-md);font-weight:600')}>Guardá tus códigos de recuperación</div>
             <div style={sx('font-size:var(--fs-sm);color:var(--muted);line-height:1.5;margin-top:4px')}>
-              {codigosRecuperacion.length
-                ? 'Sirven para entrar si perdés el teléfono con la app autenticadora. Cada uno se usa una sola vez. Se muestran ahora y no de nuevo — anotalos en un lugar seguro.'
-                : 'La verificación ya quedó activa, aunque no se pudieron generar los códigos de recuperación por un problema de conexión. Si más adelante perdés el teléfono, pedile a un administrador que te resetee la verificación desde el menú Usuarios.'}
+              Sirven para entrar si perdés el teléfono con la app autenticadora. Cada uno se usa una sola vez y se
+              muestran solo ahora: anotalos en un lugar seguro.
             </div>
-            {codigosRecuperacion.length > 0 && (
-              <div style={sx('margin-top:14px;padding:14px;border-radius:var(--r-lg);background:var(--surface2);border:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:8px;font-family:var(--font-mono);font-size:var(--fs-sm)')}>
-                {codigosRecuperacion.map((c) => <div key={c}>{c}</div>)}
-              </div>
-            )}
-            {codigosRecuperacion.length > 0 && (
-              <label style={{ ...sx('display:flex;align-items:center;cursor:pointer;margin-top:16px'), '--gx': '10px' }}>
-                <input type="checkbox" checked={anotado} onChange={(e) => setAnotado(e.target.checked)}
-                  style={{ width: 22, height: 22, accentColor: 'var(--primary)', cursor: 'pointer' }} />
-                <span style={sx('font-size:var(--fs-sm);color:var(--muted)')}>Ya los anoté o los guardé</span>
-              </label>
-            )}
-            <button onClick={refetchMfa} disabled={codigosRecuperacion.length > 0 && !anotado} className="lu-press"
-              style={{ ...sx('display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:16px;border-radius:var(--r-md);background:var(--primary);color:var(--on-primary);border:none;font-size:var(--fs-lg);font-weight:700'), cursor: (codigosRecuperacion.length > 0 && !anotado) ? 'not-allowed' : 'pointer', opacity: (codigosRecuperacion.length > 0 && !anotado) ? 0.6 : 1 }}>
+            {/* Una columna si no entran dos: el código tiene 23 caracteres y no se parte al medio. */}
+            <div style={sx('margin-top:14px;padding:14px;border-radius:var(--r-lg);background:var(--surface2);border:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 24ch), 1fr));gap:8px;font-family:var(--font-mono);font-size:var(--fs-sm)')}>
+              {codigosRecuperacion.map((c) => <div key={c} style={sx('overflow-wrap:anywhere;user-select:all')}>{c}</div>)}
+            </div>
+            <label style={{ ...sx('display:flex;align-items:center;cursor:pointer;margin-top:16px;min-height:44px'), '--gx': '10px' }}>
+              <input type="checkbox" checked={anotado} onChange={(e) => setAnotado(e.target.checked)}
+                style={{ width: 22, height: 22, accentColor: 'var(--primary)', cursor: 'pointer' }} />
+              <span style={sx('font-size:var(--fs-sm);color:var(--muted)')}>Ya los anoté o los guardé</span>
+            </label>
+            <button onClick={continuar} disabled={!anotado} className="lu-press"
+              style={{ ...principal, marginTop: 16, cursor: anotado ? 'pointer' : 'not-allowed', opacity: anotado ? 1 : 0.6 }}>
               Continuar
+            </button>
+          </div>
+        )}
+
+        {paso === 'codigos' && !conCodigos && (
+          <div className="lu-rise" style={sx('margin-top:20px;display:flex;flex-direction:column')}>
+            <div role="alert" style={sx('padding:14px;border-radius:var(--r-lg);background:var(--danger-tint);border:1px solid var(--danger);font-size:var(--fs-sm);color:var(--text);line-height:1.5')}>
+              <div style={sx('font-size:var(--fs-md);font-weight:700;margin-bottom:4px')}>No se generaron los códigos de recuperación</div>
+              La verificación ya está activa. Sin códigos, si perdés el teléfono no podés entrar por tu cuenta:{' '}
+              {rol === 'superadmin'
+                ? 'solo otro superadmin, o alguien con acceso al servidor, puede resetear la verificación.'
+                : 'un administrador tiene que resetear la verificación desde Usuarios.'}
+              {fallos > 1 && <div style={sx('margin-top:8px;font-weight:600')}>Volvió a fallar. Revisá la conexión antes de probar otra vez.</div>}
+            </div>
+            <button onClick={generarCodigos} disabled={generando} className="lu-press"
+              style={{ ...principal, marginTop: 14, cursor: generando ? 'wait' : 'pointer' }}>
+              {generando ? 'Generando…' : 'Generar los códigos'}
+            </button>
+            <button type="button" onClick={continuar} disabled={generando}
+              style={sx('min-height:44px;margin-top:6px;background:transparent;border:none;font-size:var(--fs-sm);color:var(--muted);cursor:pointer;font-family:inherit')}>
+              Continuar sin códigos
             </button>
           </div>
         )}
@@ -203,6 +296,26 @@ export default function MfaActivar() {
       </div>
     </div>
   )
+
+  if (!voluntario) return pantalla
+  return createPortal(
+    <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Activar la verificación en dos pasos"
+      style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 'var(--z-modal)', overflowY: 'auto', overscrollBehavior: 'contain', background: 'var(--bg-app)', boxSizing: 'border-box', paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)', outline: 'none' }}>
+      {pantalla}
+    </div>,
+    document.body,
+  )
+}
+
+/** Los errores de Auth llegan en inglés; el de red es el que se ve de verdad. */
+function enCastellano(mensaje) {
+  return /fetch|network/i.test(mensaje || '') ? 'No hay conexión. Probá de nuevo cuando vuelva.' : mensaje
+}
+
+const principal = {
+  display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 56,
+  borderRadius: 'var(--r-md)', background: 'var(--primary)', color: 'var(--on-primary)', border: 'none',
+  fontSize: 'var(--fs-lg)', fontWeight: 700, cursor: 'pointer',
 }
 
 const campo = {

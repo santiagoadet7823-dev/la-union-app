@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     const codigo = String(body.codigo || '').trim().toUpperCase().replace(/\s+/g, '')
 
     if (!USUARIO_RE.test(usuario)) return json({ error: 'usuario-invalido' }, 400)
-    if (password.length < 6) return json({ error: 'password-corta' }, 400) // mínimo de Supabase
+    if (password.length < 8) return json({ error: 'password-corta' }, 400)
     // Sin admin creando la cuenta, el nombre es lo único que permite identificar a quién
     // aprobar/asignar en la cola de pendientes — a diferencia de crear-usuario, acá NO es opcional.
     if (!nombre) return json({ error: 'falta-nombre' }, 400)

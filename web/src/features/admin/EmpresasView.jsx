@@ -76,7 +76,7 @@ export default function EmpresasView({ onToast }) {
       .eq('id', true)
     setSavingTrack(false)
     invalidarTrackCache()
-    onToast?.(error ? 'Error: ' + error.message : 'Horario de rastreo guardado')
+    onToast?.(error ? 'Error: ' + (error.message === 'requiere-aal2' ? error.hint : error.message) : 'Horario de rastreo guardado')
   }
 
   async function guardarAlertas() {
@@ -102,7 +102,7 @@ export default function EmpresasView({ onToast }) {
       .eq('id', true)
     setAlertas((a) => ({ ...a, silencio, quieto, transporteKm, transporteMin }))
     setSavingAlertas(false)
-    onToast?.(error ? 'Error: ' + error.message : 'Avisos guardados')
+    onToast?.(error ? 'Error: ' + (error.message === 'requiere-aal2' ? error.hint : error.message) : 'Avisos guardados')
   }
 
   const cargar = useCallback(async () => {

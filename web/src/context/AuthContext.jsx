@@ -341,6 +341,9 @@ export function AuthProvider({ children }) {
   const [mfaNivel, setMfaNivel] = useState(null)
   const [mfaSiguiente, setMfaSiguiente] = useState(null)
   const [mfaError, setMfaError] = useState(false)
+  // Activación VOLUNTARIA (Mi cuenta). El estado vive acá y no en el menú para que girar el teléfono o
+  // cambiar de panel no desmonte la pantalla en medio del QR o de los códigos.
+  const [mfaVoluntario, setMfaVoluntario] = useState(false)
   const cargarMfa = useCallback(async () => {
     if (!hasSupabase) return
     setMfaError(false)
@@ -356,7 +359,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     if (session?.user?.id) cargarMfa()
-    else { setMfaNivel(null); setMfaSiguiente(null); setMfaError(false) }
+    else { setMfaNivel(null); setMfaSiguiente(null); setMfaError(false); setMfaVoluntario(false) }
   }, [session?.user?.id, authEpoch, cargarMfa])
 
   // ---- Aceptación de la política de privacidad (29/09/2026, Tarea 2.3, db/81) ----
@@ -835,6 +838,9 @@ export function AuthProvider({ children }) {
     mfaSiguiente,
     mfaError,
     refetchMfa: cargarMfa,
+    mfaVoluntario,
+    abrirMfaVoluntario: () => setMfaVoluntario(true),
+    cerrarMfaVoluntario: () => setMfaVoluntario(false),
     politicaPendiente,
     politicaUrl,
     politicaError,

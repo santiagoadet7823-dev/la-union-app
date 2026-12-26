@@ -139,7 +139,7 @@ const MSG = {
   'usuario-invalido': 'el usuario tiene que ser minúsculas, números, puntos, guiones o guión bajo (3 a 30 caracteres)',
   'usuario-o-email': 'elegí usuario o email, no los dos',
   'falta-usuario-o-email': 'falta el usuario o el email',
-  'password-corta': 'la contraseña tiene menos de 6 caracteres',
+  'password-corta': 'la contraseña tiene menos de 8 caracteres',
   'email-ya-existe': 'el email ya existe',
   'usuario-ya-existe': 'ese usuario ya existe',
   'rol-no-permitido': 'no podés asignar ese rol',
@@ -152,6 +152,7 @@ const MSG = {
   'sin-perfil': 'tu cuenta no está habilitada para esto',
   'payload-invalido': 'pedido inválido',
   'requiere-aal2': 'para esto hace falta que vos mismo hayas verificado tu 2FA en esta sesión',
+  'no-se-pudo-verificar-segundo-factor': 'no se pudo comprobar tu verificación en dos pasos, probá de nuevo',
   'no-se-pudo-completar': 'no se pudo completar del todo — probá de nuevo en un momento',
 }
 

@@ -33,7 +33,7 @@ export default function CambiarContrasenaModal({ onClose, onToast }) {
   const [error, setError] = useState(null)
   const [abierto, setAbierto] = useState(true)
 
-  const listo = actual.length >= 1 && nueva.length >= 6 && nueva === repetir && !saving
+  const listo = actual.length >= 1 && nueva.length >= 8 && nueva === repetir && !saving
 
   async function guardar() {
     if (!listo) return
@@ -42,7 +42,7 @@ export default function CambiarContrasenaModal({ onClose, onToast }) {
     const { error: errAuth } = await supabase.auth.updateUser({ password: nueva })
     setSaving(false)
     if (errAuth) {
-      setError(/weak|short|at least/i.test(errAuth.message) ? 'La contraseña es muy corta (mínimo 6 caracteres).' : errAuth.message)
+      setError(/weak|short|at least/i.test(errAuth.message) ? 'La contraseña es muy corta (mínimo 8 caracteres).' : errAuth.message)
       return
     }
     onToast?.('Contraseña cambiada')

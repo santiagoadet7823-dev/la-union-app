@@ -24,7 +24,7 @@ export default function CambioContrasenaObligatorio() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
-  const listo = nueva.length >= 6 && nueva === repetir && !saving
+  const listo = nueva.length >= 8 && nueva === repetir && !saving
 
   async function guardar(e) {
     e.preventDefault()
@@ -34,7 +34,7 @@ export default function CambioContrasenaObligatorio() {
     const { error: errAuth } = await supabase.auth.updateUser({ password: nueva })
     if (errAuth) {
       setSaving(false)
-      setError(/weak|short|at least/i.test(errAuth.message) ? 'La contraseña es muy corta (mínimo 6 caracteres).' : errAuth.message)
+      setError(/weak|short|at least/i.test(errAuth.message) ? 'La contraseña es muy corta (mínimo 8 caracteres).' : errAuth.message)
       return
     }
     // Si esto falla, la contraseña YA se cambió (lo que importa) y el Gate seguiría bloqueando

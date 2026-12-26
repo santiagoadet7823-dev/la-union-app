@@ -42,14 +42,14 @@ Deno.serve(async (req) => {
     if (!uid) return json({ error: 'no-auth' }, 401)
 
     const body = await req.json().catch(() => ({}))
-    // Los códigos de `mfa-codigos` son 10 hex en minúscula con un guion en el medio ("a1b2c-d3e4f").
+    // Los códigos de `mfa-codigos` son 20 hex en minúscula en grupos de 5 ("a1b2c-d3e4f-01234-56789").
     // Se normaliza lo que tipea la persona (mayúsculas, sin guion, espacios, otro separador) antes de
     // hashear. Largo fuera de rango => inválido sin gastar un hash ni una consulta.
     const crudo = String(body.codigo || '')
     if (!crudo.trim()) return json({ error: 'falta-codigo' }, 400)
     const hex = crudo.slice(0, 64).toLowerCase().replace(/[^0-9a-f]/g, '')
-    if (hex.length !== 10) return json({ error: 'codigo-invalido' }, 403)
-    const codigo = `${hex.slice(0, 5)}-${hex.slice(5)}`
+    if (hex.length !== 20) return json({ error: 'codigo-invalido' }, 403)
+    const codigo = hex.match(/.{5}/g)!.join('-')
 
     const admin = createClient(SB_URL, SERVICE, { auth: { autoRefreshToken: false, persistSession: false } })
 

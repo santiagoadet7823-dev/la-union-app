@@ -287,7 +287,7 @@ function AuthedApp() {
 }
 
 function Gate() {
-  const { loading, session, aprobado, perfil, perfilLoading, perfilError, refetchPerfil, mfaNivel, mfaSiguiente, mfaError, refetchMfa, mfaObligatoria, sesionDegradada, politicaPendiente, politicaError, refetchPolitica } = useAuth()
+  const { loading, session, aprobado, perfil, perfilLoading, perfilError, refetchPerfil, mfaNivel, mfaSiguiente, mfaError, refetchMfa, mfaObligatoria, mfaVoluntario, cerrarMfaVoluntario, sesionDegradada, politicaPendiente, politicaError, refetchPolitica } = useAuth()
   /**
    * MODO VIDRIERA — la tablet del cliente. Va ACÁ, antes de todo lo demás, porque **la tablet no se
    * loguea nunca**: no toca Supabase, no tiene sesión ni perfil ni empresa, y todo lo que muestra se
@@ -354,13 +354,17 @@ function Gate() {
   // sigue leyendo `useAuth()`, no `useTenant()` — regla 11, y el comentario de TenantContext.jsx
   // explica por qué romper eso es irreversible.
   return (
-    <TenantProvider>
-      <CatalogProvider>
-        <GpsProvider>
-          <AuthedApp />
-        </GpsProvider>
-      </CatalogProvider>
-    </TenantProvider>
+    <>
+      <TenantProvider>
+        <CatalogProvider>
+          <GpsProvider>
+            <AuthedApp />
+          </GpsProvider>
+        </CatalogProvider>
+      </TenantProvider>
+      {/* 2FA pedida desde Mi cuenta: va por encima y fuera del árbol, sin desmontar la app (el GPS sigue). */}
+      {mfaVoluntario && <MfaActivar voluntario onSalir={cerrarMfaVoluntario} />}
+    </>
   )
 }
 

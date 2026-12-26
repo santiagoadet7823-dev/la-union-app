@@ -121,8 +121,8 @@ export default function MfaVerificar() {
 
       <Overlay open={hoja === 'recuperar'} onClose={() => setHoja(null)} variant="sheet" title="Código de recuperación">
         <div style={sx('font-size:var(--fs-sm);color:var(--muted);line-height:1.55')}>
-          Usá uno de los 10 códigos que guardaste al activar la verificación. Se gasta al usarlo, y
-          esto también borra el factor viejo: vas a tener que activar uno nuevo enseguida.
+          Usá uno de los 10 códigos que guardaste al activar la verificación. Se gasta al usarlo y
+          borra la verificación vieja: apenas entres, activá una nueva desde Mi cuenta.
         </div>
         <input type="text" placeholder="Código de recuperación" aria-label="Código de recuperación" autoFocus
           value={codigoRecuperacion} onChange={(e) => setCodigoRecuperacion(e.target.value)}

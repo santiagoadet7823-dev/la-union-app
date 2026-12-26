@@ -65,7 +65,7 @@ export default function PanelModulos({ empresas = [], onToast }) {
     const { error } = await supabase.from('app_config').update({ whatsapp_ventas: limpio || null, updated_at: new Date().toISOString() }).eq('id', true)
     setGuardandoWa(false)
     if (!error) setWa(limpio)
-    onToast?.(error ? 'Error: ' + error.message : 'WhatsApp de ventas guardado')
+    onToast?.(error ? 'Error: ' + (error.message === 'requiere-aal2' ? error.hint : error.message) : 'WhatsApp de ventas guardado')
   }
 
   async function activar(emp, prueba) {

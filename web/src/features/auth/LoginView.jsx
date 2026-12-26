@@ -81,7 +81,7 @@ function clasificar(mensaje) {
 const MSG_REGISTRO = {
   'usuario-invalido': 'el usuario tiene que ser minúsculas, números, puntos, guiones o guión bajo (3 a 30 caracteres)',
   'usuario-ya-existe': 'ese usuario ya existe, elegí otro',
-  'password-corta': 'la contraseña tiene que tener al menos 6 caracteres',
+  'password-corta': 'la contraseña tiene que tener al menos 8 caracteres',
   'falta-nombre': 'falta tu nombre',
   'falta-codigo': 'falta el código de invitación',
   'codigo-invalido-o-usado': 'ese código no es válido, ya se usó, o venció — pedile uno nuevo a tu administrador',
@@ -138,7 +138,7 @@ export default function LoginView({ onTablet }) {
     const nombre = regNombre.trim()
     if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) { setRegError(traducirRegistro('usuario-invalido')); return }
     if (!nombre) { setRegError(traducirRegistro('falta-nombre')); return }
-    if (regPassword.length < 6) { setRegError(traducirRegistro('password-corta')); return }
+    if (regPassword.length < 8) { setRegError(traducirRegistro('password-corta')); return }
     if (regPassword !== regPassword2) { setRegError('las dos contraseñas no coinciden'); return }
     if (!regCodigo.trim()) { setRegError('falta el código de invitación'); return }
     setRegEnviando(true); setRegError('')
@@ -542,11 +542,11 @@ export default function LoginView({ onTablet }) {
             />
           </Campo>
           {/* Medidor de reglas (brief v2, módulo 1-c): las MISMAS dos reglas que valida
-              `registrarme` (≥ 6 caracteres y coincidencia), a la vista mientras se escribe en vez
+              `registrarme` (≥ 8 caracteres y coincidencia), a la vista mientras se escribe en vez
               de enterarse al tocar "Crear cuenta". Solo informa: el botón no se bloquea, la
               validación de siempre sigue siendo la que decide y la que muestra el error. */}
           <Reglas reglas={[
-            { ok: regPassword.length >= 6, texto: 'Al menos 6 caracteres' },
+            { ok: regPassword.length >= 8, texto: 'Al menos 8 caracteres' },
             { ok: regPassword.length > 0 && regPassword === regPassword2, texto: 'Las dos contraseñas coinciden' },
           ]} />
           <Campo etiqueta="Código de invitación" id="lu-reg-codigo">
