@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.10'   // 25/12/2026: el mapa escapa los textos y valida los colores que vienen de la base
+export const APP_VERSION = '1.46.11'   // 26/12/2026: verificación en dos pasos en Mi cuenta y aviso de demasiados intentos
