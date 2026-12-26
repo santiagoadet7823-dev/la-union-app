@@ -25,6 +25,7 @@ import ReintentarEnvio from './ReintentarEnvio'
 // Reglas de la base con nombre propio (`raise exception`), dichas en palabras.
 const EN_PALABRAS = [
   ['zona-ajena', 'Esa zona es de otro vendedor: el cliente no se cambió de zona.'],
+  ['cliente-ajeno', 'Ese cliente es de otro vendedor: no se cambió de zona.'],
   ['rastreo-de-alta-no-editable', 'Quién creó el cliente y cuándo no se pueden cambiar.'],
   ['pedido-ya-exportado', 'El pedido ya se había descargado al sistema de gestión: esta corrección no se aplicó. Lo que faltaba va en un ticket nuevo; lo demás se corrige en el sistema de gestión.'],
 ]
