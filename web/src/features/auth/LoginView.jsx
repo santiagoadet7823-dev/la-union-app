@@ -71,6 +71,8 @@ function clasificar(mensaje) {
   if (['12500', '8', '12502'].includes(codigo)) return 'google'
   if (/failed to fetch|networkerror|load failed|network request failed|sin conexión|^timeout \d+ms$|: timeout \d+ms/i.test(m)) return 'red'
   if (/invalid login|incorrect|contraseña incorrect/i.test(m)) return 'pass'
+  // Auth corta por CONEXIÓN, no por cuenta (G-02): le puede tocar a quien no se equivocó nunca.
+  if (/rate limit/i.test(m)) return 'limite'
   return 'otro'
 }
 
@@ -249,7 +251,7 @@ export default function LoginView({ onTablet }) {
           </div>
         )}
 
-        {(tipoError === 'pass' || tipoError === 'otro' || tipoError === 'google') && (
+        {(tipoError === 'pass' || tipoError === 'otro' || tipoError === 'google' || tipoError === 'limite') && (
           <div className="lu-rise" style={sx('margin-top:18px;padding:14px;border-radius:var(--r-lg);background:var(--danger-tint);border:1px solid var(--danger)')}>
             <div style={{ ...sx('display:flex;align-items:flex-start'), '--gx': '12px' }}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" strokeWidth="1.8" strokeLinecap="round" style={{ flex: 'none', marginTop: 1 }}><circle cx="12" cy="12" r="9.2" /><path d="M12 7.5v5.2M12 16.3h.01" /></svg>
@@ -257,6 +259,7 @@ export default function LoginView({ onTablet }) {
                 <div style={sx('font-size:var(--fs-md);font-weight:600;line-height:1.35')}>
                   {tipoError === 'pass' ? 'La contraseña no es correcta'
                     : tipoError === 'google' ? 'Google no respondió en este teléfono'
+                    : tipoError === 'limite' ? 'Demasiados intentos seguidos'
                     : 'No pudimos entrar'}
                 </div>
                 <div style={sx('font-size:var(--fs-sm);color:var(--muted);line-height:1.5;margin-top:3px')}>
@@ -264,6 +267,8 @@ export default function LoginView({ onTablet }) {
                     ? 'Probá de nuevo con el ojito activado para verla mientras escribís.'
                     : tipoError === 'google'
                       ? 'No es tu cuenta ni tu contraseña: es Google en este teléfono. Entrá con tu email y contraseña. Si querés seguir con Google, actualizá "Servicios de Google Play" en Play Store y reiniciá el teléfono.'
+                      : tipoError === 'limite'
+                      ? 'Se probó entrar muchas veces desde esta conexión. Esperá unos minutos y volvé a intentar. Si estás con WiFi, probá con los datos del teléfono.'
                       : 'Volvé a intentar. Si sigue pasando, mostrale el detalle a quien te da soporte.'}
                 </div>
               </div>
