@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { sx } from '../../lib/sx'
+import { esLimiteDeIntentos, TEXTO_LIMITE } from '../../lib/limiteIntentos'
 import { supabase } from '../../services/supabase'
 import { apilarAtras } from '../../services/atras'
 import { useAuth } from '../../context/AuthContext'
@@ -309,6 +310,7 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
 
 /** Los errores de Auth llegan en inglés; el de red es el que se ve de verdad. */
 function enCastellano(mensaje) {
+  if (esLimiteDeIntentos(mensaje)) return TEXTO_LIMITE
   return /fetch|network/i.test(mensaje || '') ? 'No hay conexión. Probá de nuevo cuando vuelva.' : mensaje
 }
 

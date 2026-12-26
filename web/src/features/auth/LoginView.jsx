@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { sx } from '../../lib/sx'
+import { esLimiteDeIntentos, TEXTO_LIMITE } from '../../lib/limiteIntentos'
 import { useAuth, leerUltimoIngreso, quiereRecordar, setRecordarUsuario, identidadVisible } from '../../context/AuthContext'
 import { APP_VERSION } from '../../version'
 import { initials } from '../../lib/format'
@@ -72,7 +73,7 @@ function clasificar(mensaje) {
   if (/failed to fetch|networkerror|load failed|network request failed|sin conexión|^timeout \d+ms$|: timeout \d+ms/i.test(m)) return 'red'
   if (/invalid login|incorrect|contraseña incorrect/i.test(m)) return 'pass'
   // Auth corta por CONEXIÓN, no por cuenta (G-02): le puede tocar a quien no se equivocó nunca.
-  if (/rate limit/i.test(m)) return 'limite'
+  if (esLimiteDeIntentos(m)) return 'limite'
   return 'otro'
 }
 
@@ -87,6 +88,8 @@ const MSG_REGISTRO = {
   'falta-nombre': 'falta tu nombre',
   'falta-codigo': 'falta el código de invitación',
   'codigo-invalido-o-usado': 'ese código no es válido, ya se usó, o venció — pedile uno nuevo a tu administrador',
+  // Llega del ingreso automático que sigue al alta: a esa altura la cuenta ya está creada.
+  over_request_rate_limit: 'Tu cuenta se creó, pero hubo demasiados intentos desde esta conexión. Esperá unos minutos y entrá con tu usuario y contraseña.',
 }
 const traducirRegistro = (code) => MSG_REGISTRO[code] || 'no se pudo crear la cuenta. Probá de nuevo.'
 
@@ -116,6 +119,7 @@ export default function LoginView({ onTablet }) {
   // desde el ingreso. Visto en la galería de capturas con clics reales.
   const cerrarHoja = (nombre) => setHoja((h) => (h === nombre ? null : h))
   const [mailRecuperar, setMailRecuperar] = useState('')
+  const [mailError, setMailError] = useState('')
   const [enviando, setEnviando] = useState(false)
 
   // ---- Registro propio (sin admin de por medio, db/78 segunda tanda) ----
@@ -187,9 +191,12 @@ export default function LoginView({ onTablet }) {
     // resetear-contrasena, desde el menú Usuarios).
     if (!destino.includes('@')) { setHoja('sin-email'); return }
     if (enviando) return
-    setEnviando(true)
-    await enviarEnlaceContrasena(destino)
+    setEnviando(true); setMailError('')
+    const { error } = await enviarEnlaceContrasena(destino)
     setEnviando(false)
+    // El límite por conexión no depende de la cuenta: decirlo no delata nada, y callarlo dejaba a la
+    // persona esperando un correo que nunca salió.
+    if (esLimiteDeIntentos(error)) { setMailError(TEXTO_LIMITE); return }
     // Se muestra siempre la misma confirmación, haya o no cuenta con ese email: responder
     // distinto dejaría averiguar quién tiene cuenta en el sistema.
     setHoja('enlace')
@@ -439,9 +446,10 @@ export default function LoginView({ onTablet }) {
         <div style={{ marginTop: 16 }}>
           <Campo etiqueta="Tu email" id="lu-recuperar-mail">
             <input id="lu-recuperar-mail" type="email" inputMode="email" autoComplete="email" placeholder="tu@email.com" autoFocus
-              value={mailRecuperar} onChange={(e) => setMailRecuperar(e.target.value)}
+              value={mailRecuperar} onChange={(e) => { setMailRecuperar(e.target.value); setMailError('') }}
               className="lu-input" style={campo} />
           </Campo>
+          {mailError && <div role="alert" style={sx('font-size:var(--fs-sm);color:var(--danger);line-height:1.5;margin-top:8px')}>{mailError}</div>}
         </div>
         <button onClick={pedirEnlace} disabled={enviando || !mailRecuperar.trim()} className="lu-press"
           style={{ ...sx('display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:12px;border-radius:var(--r-md);background:var(--primary);color:var(--on-primary);border:none;font-size:var(--fs-lg);font-weight:700'), cursor: enviando ? 'wait' : 'pointer', opacity: mailRecuperar.trim() ? 1 : 0.6 }}>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { sx } from '../../lib/sx'
+import { esLimiteDeIntentos, TEXTO_LIMITE } from '../../lib/limiteIntentos'
 import { supabase } from '../../services/supabase'
 import { useAuth, identidadVisible } from '../../context/AuthContext'
 import Isotipo from '../../components/Isotipo'
@@ -34,7 +35,7 @@ export default function CambioContrasenaObligatorio() {
     const { error: errAuth } = await supabase.auth.updateUser({ password: nueva })
     if (errAuth) {
       setSaving(false)
-      setError(/weak|short|at least/i.test(errAuth.message) ? 'La contraseña es muy corta (mínimo 8 caracteres).' : errAuth.message)
+      setError(esLimiteDeIntentos(errAuth) ? TEXTO_LIMITE : /weak|short|at least/i.test(errAuth.message) ? 'La contraseña es muy corta (mínimo 8 caracteres).' : errAuth.message)
       return
     }
     // Si esto falla, la contraseña YA se cambió (lo que importa) y el Gate seguiría bloqueando

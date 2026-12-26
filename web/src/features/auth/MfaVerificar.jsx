@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { sx } from '../../lib/sx'
+import { esLimiteDeIntentos, TEXTO_LIMITE } from '../../lib/limiteIntentos'
 import { supabase } from '../../services/supabase'
 import { useAuth } from '../../context/AuthContext'
 import Isotipo from '../../components/Isotipo'
@@ -40,11 +41,11 @@ export default function MfaVerificar() {
       return
     }
     const { data: challenge, error: errChallenge } = await supabase.auth.mfa.challenge({ factorId: factor.id })
-    if (errChallenge) { setError(errChallenge.message); setVerificando(false); return }
+    if (errChallenge) { setError(esLimiteDeIntentos(errChallenge) ? TEXTO_LIMITE : errChallenge.message); setVerificando(false); return }
     const { error: errVerify } = await supabase.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code: codigo.trim() })
     setVerificando(false)
     if (errVerify) {
-      setError(/invalid|expired/i.test(errVerify.message) ? 'El código no es válido o ya venció. Probá con el siguiente que muestre la app.' : errVerify.message)
+      setError(esLimiteDeIntentos(errVerify) ? TEXTO_LIMITE : /invalid|expired/i.test(errVerify.message) ? 'El código no es válido o ya venció. Probá con el siguiente que muestre la app.' : errVerify.message)
       return
     }
     await refetchMfa()

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { sx } from '../../lib/sx'
+import { esLimiteDeIntentos, TEXTO_LIMITE } from '../../lib/limiteIntentos'
 import { supabase } from '../../services/supabase'
 import Overlay from '../../components/Overlay'
 import { Field, inputStyle } from '../../components/form'
@@ -42,7 +43,7 @@ export default function CambiarContrasenaModal({ onClose, onToast }) {
     const { error: errAuth } = await supabase.auth.updateUser({ password: nueva })
     setSaving(false)
     if (errAuth) {
-      setError(/weak|short|at least/i.test(errAuth.message) ? 'La contraseña es muy corta (mínimo 8 caracteres).' : errAuth.message)
+      setError(esLimiteDeIntentos(errAuth) ? TEXTO_LIMITE : /weak|short|at least/i.test(errAuth.message) ? 'La contraseña es muy corta (mínimo 8 caracteres).' : errAuth.message)
       return
     }
     onToast?.('Contraseña cambiada')
