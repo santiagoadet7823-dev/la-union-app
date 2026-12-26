@@ -28,6 +28,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { ALIAS, filaAImportar, mapearEncabezados, parsearTexto, resolverEscalasDelArchivo } from './lib/planillaProductos.js'
 import { normalizar } from './lib/texto.js'
+import { leerCuerpo } from '../_compartido/cuerpo.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -40,6 +41,8 @@ const json = (b: unknown, status = 200) =>
 // Tope por request. La lista real son ~530 filas; 5.000 deja margen de sobra y ataja un archivo
 // mal armado antes de que llegue a la base.
 const MAX_FILAS = 5000
+// Tope del cuerpo (G-15, plan 57): el archivo real pesa hasta 61 KB.
+const MAX_BYTES = 2 * 1024 * 1024
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -71,7 +74,9 @@ Deno.serve(async (req) => {
     /* Se lee como BYTES y se decodifica aparte (25/10/2026, db/90): la copia del bucket tiene que
      * ser el archivo que mandó el ERP, no lo que quedó después de pasarlo a texto. El decodificado
      * es el mismo UTF-8 que hacía `req.text()`, así que el parseo no cambia. */
-    const bytes = new Uint8Array(await req.arrayBuffer())
+    // `null` = se pasó del tope. Sigue como cuerpo vacío para validar la llave del encabezado y dejar el rechazo.
+    const leido = await leerCuerpo(req, MAX_BYTES)
+    const bytes = leido ?? new Uint8Array(0)
     const crudo = new TextDecoder().decode(bytes)
     const tipo = (req.headers.get('content-type') || '').toLowerCase()
     const esJson = tipo.includes('application/json')
@@ -209,7 +214,7 @@ Deno.serve(async (req) => {
           id_usuario: tk.id_usuario,
           ip,
           agente,
-          bytes: bytes.length,
+          bytes: leido ? bytes.length : null,
           separador: separadorDetectado,
           encabezado: encabezadoCrudo,
           columnas_ok: columnasOk,
@@ -220,11 +225,14 @@ Deno.serve(async (req) => {
           version_agente: versionAgente,
           modificado_origen: modificadoOrigen,
           sha256_cliente: sha256Cliente,
-          sha256_servidor: sha256Servidor,
+          sha256_servidor: leido ? sha256Servidor : null,
           archivo,
         })
       } catch (_) { /* un diagnóstico que rompe el envío es peor que no tenerlo */ }
     }
+
+    // Demasiado grande (G-15): no se leyó entero ni se guardó, queda solo la fila del rechazo.
+    if (!leido) return await registrarRechazo('archivo-muy-grande', { max_bytes: MAX_BYTES }, 413)
 
     /* 🔴 ARCHIVO CORTADO (db/90). Si el agente declaró el hash de lo que mandó y no es el de lo que
      * llegó, el cuerpo se perdió en el camino. No se importa: con `lista_completa` prendida, un

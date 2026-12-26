@@ -1,4 +1,5 @@
 // resetear-contrasena — un admin/superadmin le pone una contraseña nueva a otra cuenta.
+// A la cuenta de un admin solo la toca el superadmin (plan 57, G-10).
 // 29/09/2026 (db/78).
 //
 // Por qué hace falta: es la respuesta a "¿cómo recupera la contraseña alguien sin email?" (las
@@ -88,9 +89,15 @@ Deno.serve(async (req) => {
     if (objetivo.sistema) return json({ error: 'perfil-de-sistema' }, 400)
     // Mismo límite que el trigger perfiles_guarda_cambios (db/77): un admin no toca a un superadmin.
     if (objetivo.rol === 'superadmin' && yo.rol !== 'superadmin') return json({ error: 'sin-permiso-superadmin' }, 403)
+    // G-10: con una clave nueva, un admin podría entrar como el otro.
+    if (objetivo.rol === 'admin' && yo.rol !== 'superadmin') return json({ error: 'solo-superadmin' }, 403)
 
     // 4) Reseteo con service_role.
-    const admin = createClient(SB_URL, SERVICE, { auth: { autoRefreshToken: false, persistSession: false } })
+    // `x-actor`: deja dicho en la base quién hizo el cambio (db/126). Es el uid ya verificado.
+    const admin = createClient(SB_URL, SERVICE, {
+      global: { headers: { 'x-actor': uid } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
     const nuevaPassword = generarPassword()
     const { error: errPass } = await admin.auth.admin.updateUserById(id, { password: nuevaPassword })
     if (errPass) return json({ error: errPass.message }, 500)

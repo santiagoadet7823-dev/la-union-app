@@ -83,7 +83,11 @@ Deno.serve(async (req) => {
     const items = Array.isArray(body.items) ? body.items : []
     if (!items.length || items.length > 50) return json({ error: 'payload-invalido' }, 400)
 
-    const admin = createClient(SB_URL, SERVICE, { auth: { autoRefreshToken: false, persistSession: false } })
+    // `x-actor`: la base registra quién hizo la baja (db/126). Es el uid ya verificado, no un dato del pedido.
+    const admin = createClient(SB_URL, SERVICE, {
+      global: { headers: { 'x-actor': uid } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
     const resultados: Array<Record<string, unknown>> = []
 
     for (const it of items) {

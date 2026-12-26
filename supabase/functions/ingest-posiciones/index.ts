@@ -20,6 +20,8 @@ const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
 const MAX_PUNTOS = 500          // tope por request: el servicio nativo agrupa; más que esto es abuso
+const MAX_INTEGER = 2147483647  // tope de una columna `integer` de Postgres
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
 /* 🩸 TELEMETRÍA QUE NO DEPENDE DEL WEBVIEW (1.13.3, 11/08/2026).
@@ -74,15 +76,31 @@ Deno.serve(async (req) => {
     if (puntos.length > MAX_PUNTOS) return json({ error: 'demasiados-puntos', max: MAX_PUNTOS }, 413)
 
     // 1) Validar el token → identidad. El cliente NO decide id_usuario/id_empresa: salen de acá.
-    const { data: tk } = await admin
+    // La columna es `uuid`: con cualquier otra cosa la base contesta un error y no «sin filas».
+    if (!UUID_RE.test(token)) return json({ error: 'token-invalido' }, 401)
+    const { data: tk, error: errTk } = await admin
       .from('ingesta_tokens')
-      .select('id_usuario, id_empresa, revocado')
+      .select('id_usuario, id_empresa, revocado, proposito')
       .eq('token', token)
       .maybeSingle()
+    // 🩸 Una consulta que FALLA no dice nada de la llave: 500, nunca 401. El teléfono conserva la cola
+    // en los dos casos, pero el motivo que queda registrado tiene que ser el verdadero.
+    if (errTk) {
+      console.error('ingest-posiciones: llave', errTk.message)
+      return json({ error: 'consulta-llave' }, 500)
+    }
     if (!tk || tk.revocado) return json({ error: 'token-invalido' }, 401)
+    // Cada llave sirve para un solo canal (db/48): la de precios o la de pedidos no carga posiciones.
+    if (tk.proposito !== 'gps') return json({ error: 'token-sin-permiso-de-gps' }, 401)
 
     // rol para la columna posiciones.rol (display). Del perfil, no del cliente.
-    const { data: perfil } = await admin.from('perfiles').select('rol').eq('id', tk.id_usuario).maybeSingle()
+    const { data: perfil, error: errPerfil } = await admin
+      .from('perfiles').select('rol, activo').eq('id', tk.id_usuario).maybeSingle()
+    if (errPerfil) {
+      console.error('ingest-posiciones: perfil', errPerfil.message)
+      return json({ error: 'consulta-perfil' }, 500)
+    }
+    if (perfil && perfil.activo === false) return json({ error: 'cuenta-inactiva' }, 401)
     const rol = perfil?.rol ?? null
 
     // 2) Mapear y validar cada punto. Se descartan los inválidos en silencio (no cortar todo por uno).
@@ -112,18 +130,27 @@ Deno.serve(async (req) => {
     // ingesta: perder un diagnóstico es molesto, perder puntos es irreversible.
     const tel = body?.tel
     if (tel && typeof tel === 'object') {
-      const fila: Record<string, unknown> = {
-        id_usuario: tk.id_usuario, id_empresa: tk.id_empresa,
-        telemetria_ts: new Date().toISOString(),
-      }
-      for (const k of CAMPOS_TEL) {
-        const v = num((tel as Record<string, unknown>)[k])
-        // null = "el servicio todavía no lo sabe" y se OMITE, nunca se escribe: mandar null pisaría
-        // el último valor bueno. Es la lección del token FCM (10/08), aplicada acá por adelantado.
-        if (v !== null && v >= 0) fila[k] = Math.round(v)
-      }
-      if (Object.keys(fila).length > 3) {
-        await admin.from('estado_dispositivo').upsert(fila, { onConflict: 'id_usuario' })
+      try {
+        const fila: Record<string, unknown> = {
+          id_usuario: tk.id_usuario, id_empresa: tk.id_empresa,
+          telemetria_ts: new Date().toISOString(),
+        }
+        for (const k of CAMPOS_TEL) {
+          const v = num((tel as Record<string, unknown>)[k])
+          // null = "el servicio todavía no lo sabe" y se OMITE, nunca se escribe: mandar null pisaría
+          // el último valor bueno. Es la lección del token FCM (10/08), aplicada acá por adelantado.
+          // En la tabla son `integer`, salvo los `_ms` (`bigint`): un número que no entra haría fallar
+          // la fila entera, así que ese campo se omite.
+          const tope = k.endsWith('_ms') ? Number.MAX_SAFE_INTEGER : MAX_INTEGER
+          if (v !== null && v >= 0 && v <= tope) fila[k] = Math.round(v)
+        }
+        if (Object.keys(fila).length > 3) {
+          // supabase-js no lanza: el fallo vuelve en `error` y, sin esto, no quedaría ningún rastro.
+          const { error: errTel } = await admin.from('estado_dispositivo').upsert(fila, { onConflict: 'id_usuario' })
+          if (errTel) console.error('ingest-posiciones: telemetria', errTel.message)
+        }
+      } catch (e) {
+        console.error('ingest-posiciones: telemetria', String((e as Error)?.message || e))
       }
     }
 

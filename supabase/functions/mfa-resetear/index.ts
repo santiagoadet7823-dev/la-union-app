@@ -69,6 +69,8 @@ Deno.serve(async (req) => {
     if (yo.rol !== 'superadmin' && objetivo.id_empresa !== yo.id_empresa) return json({ error: 'no-existe-o-sin-permiso' }, 404)
     if (objetivo.sistema) return json({ error: 'perfil-de-sistema' }, 400)
     if (objetivo.rol === 'superadmin' && yo.rol !== 'superadmin') return json({ error: 'sin-permiso-superadmin' }, 403)
+    // G-10: a otro admin solo lo toca el superadmin.
+    if (objetivo.rol === 'admin' && yo.rol !== 'superadmin') return json({ error: 'solo-superadmin' }, 403)
 
     const admin = createClient(SB_URL, SERVICE, { auth: { autoRefreshToken: false, persistSession: false } })
 

@@ -1,4 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { leerCuerpo } from '../_compartido/cuerpo.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -9,6 +10,8 @@ const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
 const MAX_FILAS = 20000
+// Tope del cuerpo (G-15, plan 57).
+const MAX_BYTES = 5 * 1024 * 1024
 const CAMPO = { id_ms: 0, cliente: 3, referencia: 13, renglon: 16, codigo: 17, cantidad: 18, precio: 20, comprobante: 26 }
 const MIN_CAMPOS = 21
 
@@ -44,7 +47,9 @@ Deno.serve(async (req) => {
     if (!tk || tk.revocado) return json({ error: 'token-invalido' }, 401)
     if (tk.proposito !== 'pedidos') return json({ error: 'token-sin-permiso-de-pedidos', canal_del_token: tk.proposito }, 401)
 
-    const bytes = new Uint8Array(await req.arrayBuffer())
+    // `null` = se pasó del tope: sigue como cuerpo vacío, así no se guarda, y se rechaza más abajo.
+    const leido = await leerCuerpo(req, MAX_BYTES)
+    const bytes = leido ?? new Uint8Array(0)
     const cabecera = (n: string, max = 500) => {
       const v = req.headers.get(n)
       if (!v) return null
@@ -71,9 +76,9 @@ Deno.serve(async (req) => {
       equipo: cabecera('x-equipo', 100),
       version_agente: cabecera('x-agente-version', 50),
       ruta_origen: cabecera('x-archivo-origen'),
-      bytes: bytes.length,
+      bytes: leido ? bytes.length : null,
       sha256_cliente: sha256Cliente,
-      sha256_servidor: sha256Servidor,
+      sha256_servidor: leido ? sha256Servidor : null,
       archivo,
     }
 
@@ -87,6 +92,7 @@ Deno.serve(async (req) => {
       return json({ error: motivo, ...extra }, status)
     }
 
+    if (!leido) return await rechazar('archivo-muy-grande', 413, { max_bytes: MAX_BYTES })
     if (!bytes.length) return await rechazar('archivo-vacio', 400)
     if (sha256Cliente && sha256Cliente !== sha256Servidor) {
       return await rechazar('archivo-incompleto', 400, { bytes_recibidos: bytes.length, sha256_recibido: sha256Servidor })

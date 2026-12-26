@@ -11,8 +11,9 @@ import { ROLES_RASTREADOS, esRastreado } from '../../../lib/roles'
 
 // 🩸 Acá vivió `propietario` hasta el 08/08/2026 (db/31): el alta revienta contra el CHECK de la
 // base si alguien lo vuelve a poner. `marketing` (db/38) sí existe y NO se rastrea.
-export const ROLES_ADMIN = ['vendedor', 'repartidor', 'encargado', 'marketing', 'admin']
-export const ROLES_SUPER = [...ROLES_ADMIN, 'superadmin']
+// A los admins los maneja solo el superadmin (plan 57, G-10): un admin no crea ni nombra a otro.
+export const ROLES_ADMIN = ['vendedor', 'repartidor', 'encargado', 'marketing']
+export const ROLES_SUPER = [...ROLES_ADMIN, 'admin', 'superadmin']
 // Fuente única en `lib/roles.js` (se re-exporta abajo): ver el comentario de ese archivo.
 // Roles que editan el catálogo por lo que son: ofrecerles el permiso extra sugeriría que hoy no pueden.
 export const ROLES_EDITAN_CATALOGO = ['admin', 'encargado', 'superadmin', 'marketing']

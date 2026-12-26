@@ -7,6 +7,7 @@ import { CabeceraTabla } from './ui'
 import CategoriasRastreo from './CategoriasRastreo'
 import PanelModulos from '../informes/PanelModulos'
 import { TECHO_RECORRIDOS_DIAS } from './usuarios/modelo'
+import { ConfirmarAccion } from './usuarios/Dialogos'
 import { Bell } from '../../components/icons'
 
 /**
@@ -38,6 +39,7 @@ export default function EmpresasView({ onToast }) {
   const [savingBase, setSavingBase] = useState(null) // id de la empresa que se está guardando
   const [telEdit, setTelEdit] = useState({})         // teléfono de soporte por empresa (editable)
   const [savingTel, setSavingTel] = useState(null)
+  const [apagar, setApagar] = useState(null)         // empresa que espera la confirmación para desactivarse
   // Estado del plan de Supabase (Feature F). RPC estado_plan (SECURITY DEFINER, solo superadmin).
   const [plan, setPlan] = useState(null)
 
@@ -364,7 +366,7 @@ export default function EmpresasView({ onToast }) {
                     </span>
                   </span>
                   <span style={sx('text-align:right')}>
-                    <button onClick={() => toggle(e)} style={{ ...sx('padding:7px 13px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer'), border: `1px solid ${e.activo ? 'var(--danger)' : 'var(--success)'}`, background: 'transparent', color: e.activo ? 'var(--danger)' : 'var(--success)' }}>
+                    <button onClick={() => (e.activo ? setApagar(e) : toggle(e))} style={{ ...sx('padding:7px 13px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer'), border: `1px solid ${e.activo ? 'var(--danger)' : 'var(--success)'}`, background: 'transparent', color: e.activo ? 'var(--danger)' : 'var(--success)' }}>
                       {e.activo ? 'Desactivar' : 'Activar'}
                     </button>
                   </span>
@@ -411,6 +413,12 @@ export default function EmpresasView({ onToast }) {
           </>
         )}
       </div>
+
+      {/* Desactivar corta el acceso de toda la empresa (db/125): se confirma. Activar no pregunta. */}
+      <ConfirmarAccion
+        pedido={apagar ? { titulo: `Desactivar ${apagar.nombre}`, texto: 'Se corta el acceso de toda la empresa: las cuentas, el GPS de los teléfonos y el ERP (precios y pedidos). No se borra nada: al activarla de nuevo vuelve todo.', etiqueta: 'Desactivar empresa' } : null}
+        onClose={() => setApagar(null)}
+        onConfirmar={() => { if (apagar) toggle(apagar); setApagar(null) }} />
     </div>
   )
 }

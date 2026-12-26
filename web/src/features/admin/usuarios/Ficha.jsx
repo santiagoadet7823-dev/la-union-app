@@ -39,6 +39,9 @@ export function permisosSobre(i, v) {
   const p = i.p
   const propia = p.id === v.uid
   const objetivoSuper = p.rol === 'superadmin'
+  // Otro admin, visto por un admin (plan 57, G-10): rol, acceso, permisos y contraseña son del superadmin.
+  // El código ERP, las zonas y los horarios se siguen editando.
+  const otroAdmin = v.esAdmin && !propia && p.rol === 'admin'
   const intocable = v.soloLectura || (v.esAdmin && objetivoSuper) || i.nuevo
   const algo = !intocable && !i.del
   const ultimoSuper = objetivoSuper && v.superadminsActivos <= 1
@@ -47,29 +50,30 @@ export function permisosSobre(i, v) {
     if (propia && v.esSuper && ultimoSuper) bloqueo = 'No podés desactivar ni eliminar tu propia cuenta. Además es el último superadmin: para eliminarla, primero otra persona tiene que ser superadmin.'
     else if (propia) bloqueo = `No podés desactivar tu propia cuenta. Pedíselo a otro ${v.esSuper ? 'superadmin' : 'admin'} o al soporte de DisT-At.`
     else if (ultimoSuper && v.esSuper) bloqueo = 'Es el último superadmin del sistema. Asigná el rol a otra persona antes de eliminarlo.'
+    else if (otroAdmin) bloqueo = 'La cuenta de un admin la maneja solo un superadmin.'
   }
   const puedeEliminar = v.esSuper && !propia && !ultimoSuper && !v.movil
   return {
     algo,
-    rol: algo && !propia,
+    rol: algo && !propia && !otroAdmin,
     empresa: algo && v.esSuper,
     horarios: algo,
     erp: algo,
-    catalogo: algo,
+    catalogo: algo && !otroAdmin,
     tecnico: algo && v.esSuper,
     coberturas: !v.soloLectura,
     irAZonas: true,
     peligro: !intocable && (!!bloqueo || !propia),
     bloqueo,
-    desactivar: !intocable && !propia && !esPendiente(p) && !i.del,
+    desactivar: !intocable && !propia && !otroAdmin && !esPendiente(p) && !i.del,
     eliminar: !intocable && puedeEliminar,
     // Resetear contraseña (db/78): mismas condiciones que desactivar — no tiene sentido para la
     // propia cuenta (ahí es "Cambiar contraseña" en Mi cuenta), ni para un pendiente sin rol
     // todavía, ni para alguien ya marcado para eliminar en el borrador.
-    resetearPass: !intocable && !propia && !esPendiente(p) && !i.del,
+    resetearPass: !intocable && !propia && !otroAdmin && !esPendiente(p) && !i.del,
     // Resetear 2FA (db/80, Tarea 2.2): mismas condiciones. La propia cuenta se recupera sola con
     // un código de recuperación (MfaVerificar) o reemplazando el factor ya autenticada.
-    resetearMfa: !intocable && !propia && !esPendiente(p) && !i.del,
+    resetearMfa: !intocable && !propia && !otroAdmin && !esPendiente(p) && !i.del,
   }
 }
 

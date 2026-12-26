@@ -7,7 +7,7 @@
 // patrón de doble cliente (asUser + admin) que snap-recorridos.
 //
 // Reglas de escalada (se validan en el servidor, no se confía en el front):
-//   - admin: solo crea en SU empresa y solo roles operativos (no superadmin).
+//   - admin: solo crea en SU empresa y solo roles operativos (ni admin ni superadmin, G-10).
 //   - superadmin: elige empresa y cualquier rol.
 // El alta es SIN confirmación de mail (email_confirm:true): el gate real de esta
 // app no es el mail, es la aprobación (rol + activo), que acá ya queda seteada.
@@ -45,8 +45,9 @@ const json = (b: unknown, status = 200) =>
 // de desplegar esta versión, justamente para no caer en ese 500 opaco. Va en ROLES_ADMIN y no solo
 // en ROLES_SUPER porque no escala privilegios: es un rol MENOS poderoso que el de quien lo crea
 // (una sola pantalla, el catálogo; ni recorridos, ni cartera, ni usuarios).
-const ROLES_ADMIN = ['vendedor', 'repartidor', 'encargado', 'marketing', 'admin']
-const ROLES_SUPER = [...ROLES_ADMIN, 'superadmin']
+// Desde el plan 57 (G-10) a los admins los maneja solo el superadmin.
+const ROLES_ADMIN = ['vendedor', 'repartidor', 'encargado', 'marketing']
+const ROLES_SUPER = [...ROLES_ADMIN, 'admin', 'superadmin']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // Mismo formato que valida el CHECK de la base (db/78): minúsculas, sin espacios ni `@`.
 const USUARIO_RE = /^[a-z0-9._-]{3,30}$/
@@ -108,12 +109,16 @@ Deno.serve(async (req) => {
     const idEmpresa = esSuper ? (body.id_empresa || perfil.id_empresa) : perfil.id_empresa
     if (!idEmpresa) return json({ error: 'sin-empresa' }, 400)
 
-    // El rol permitido depende de quién crea: un admin NO puede fabricar un superadmin.
+    // El rol permitido depende de quién crea: un admin NO puede fabricar otro admin ni un superadmin.
     const rolesPermitidos = esSuper ? ROLES_SUPER : ROLES_ADMIN
     if (!rolesPermitidos.includes(rol)) return json({ error: 'rol-no-permitido' }, 403)
 
     // 3) Alta con service_role. email_confirm:true = usable ya (sin mail de confirmación).
-    const admin = createClient(SB_URL, SERVICE, { auth: { autoRefreshToken: false, persistSession: false } })
+    // `x-actor`: la base registra quién hizo el alta (db/126). Es el uid ya verificado, no un dato del pedido.
+    const admin = createClient(SB_URL, SERVICE, {
+      global: { headers: { 'x-actor': uid } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
     const { data: creado, error: errCrear } = await admin.auth.admin.createUser({
       email,
       password,
