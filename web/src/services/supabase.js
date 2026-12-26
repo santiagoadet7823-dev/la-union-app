@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { Capacitor } from '@capacitor/core'
 import { persistence } from './persistence'
 import { cuentaAjena, leerCuentaActiva, avisarSesionAjena } from './cuentaActiva'
+import { anotarSesionDeRecuperacion } from '../lib/recuperacion'
 
 /**
  * Cliente único de Supabase (backend de producción: datos, realtime, auth, storage).
@@ -183,5 +184,12 @@ export const supabase = hasSupabase
       global: { fetch: fetchConTimeout },
     })
   : null
+
+// Recuperar la contraseña (V-04): el código, o el enlace del correo abierto en la web o en el APK. Se anota
+// acá, apenas se crea el cliente, porque en la web el canje del enlace puede terminar antes de que
+// AuthContext empiece a escuchar. Solo storage: el callback corre dentro del candado de auth-js.
+supabase?.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY' && session?.user?.id) anotarSesionDeRecuperacion(session.user.id, session.user.email)
+})
 
 export default supabase

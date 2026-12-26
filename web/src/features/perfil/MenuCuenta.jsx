@@ -19,6 +19,7 @@ import { GrupoLista, FilaLista } from '../../components/ui'
 import { Contraste, Lock, LogOut, Mapa, Monitor, Pin, Profile, Smartphone } from '../../components/icons'
 import MiPerfilModal from './MiPerfilModal'
 import CambiarContrasenaModal from './CambiarContrasenaModal'
+import CodigosRecuperacionModal from './CodigosRecuperacionModal'
 
 /**
  * MENÚ DE CUENTA ÚNICO (01/10/2026, bloque C4 del rediseño). Brief v2 §3.12, informe 06 D2/D5 y
@@ -38,7 +39,7 @@ import CambiarContrasenaModal from './CambiarContrasenaModal'
  *   - Mi trabajo: lo propio del rol que quien monta pase en `propios` (el vendedor: Mis pedidos,
  *     Mi tablero) y `extra` (la tarjeta de Preparar catálogo).
  *   - Cuenta: Mi perfil · Cambiar contraseña (todos) · Verificación en dos pasos (admin y superadmin) ·
- *     Compartir ubicación (solo rastreados).
+ *     Códigos de recuperación (quien ya la tiene activada) · Compartir ubicación (solo rastreados).
  *   - Preferencias: Tema (SelectorTema completo) · Vista Celular/PC (solo en la WEB).
  *   - Cerrar sesión, aparte y al final, en --danger.
  * "Soporte" no se dibuja: no hay un destino real todavía (brief §3.12).
@@ -73,6 +74,7 @@ const ETIQUETA_TEMA = { light: 'Claro', dark: 'Oscuro', auto: 'Automático' }
 export default function MenuCuenta({ open, onClose, onToast, presentacion = 'hoja', onIrAJornada = null, propios = null, extra = null }) {
   const [perfilOpen, setPerfilOpen] = useState(false)
   const [passOpen, setPassOpen] = useState(false)
+  const [codigosOpen, setCodigosOpen] = useState(false)
 
   const cuerpo = (
     <CuerpoCuenta
@@ -83,6 +85,7 @@ export default function MenuCuenta({ open, onClose, onToast, presentacion = 'hoj
       extra={extra}
       onPerfil={() => { onClose?.(); setPerfilOpen(true) }}
       onPass={() => { onClose?.(); setPassOpen(true) }}
+      onCodigos={() => { onClose?.(); setCodigosOpen(true) }}
     />
   )
 
@@ -97,6 +100,7 @@ export default function MenuCuenta({ open, onClose, onToast, presentacion = 'hoj
         )}
       {perfilOpen && <MiPerfilModal onClose={() => setPerfilOpen(false)} onToast={onToast} />}
       {passOpen && <CambiarContrasenaModal onClose={() => setPassOpen(false)} onToast={onToast} />}
+      {codigosOpen && <CodigosRecuperacionModal onClose={() => setCodigosOpen(false)} />}
     </>
   )
 }
@@ -139,7 +143,7 @@ function PopoverCuenta({ open, onClose, children }) {
   )
 }
 
-function CuerpoCuenta({ abierto, onCerrar, onIrAJornada, propios, extra, onPerfil, onPass }) {
+function CuerpoCuenta({ abierto, onCerrar, onIrAJornada, propios, extra, onPerfil, onPass, onCodigos }) {
   const { perfil, user, rol, signOut, mfaSiguiente, abrirMfaVoluntario } = useAuth()
   const { isMobile, setMode } = useDevice()
   const { puedeCambiarScope } = useTenant()
@@ -258,6 +262,15 @@ function CuerpoCuenta({ abierto, onCerrar, onIrAJornada, propios, extra, onPerfi
             detalle="Un código de tu app al entrar"
             valor={mfaActivada ? 'Activada' : 'Activar'}
             onClick={mfaActivada ? undefined : () => { onCerrar?.(); abrirMfaVoluntario() }}
+          />
+        )}
+        {mfaActivada && (
+          <FilaLista
+            icono={Lock}
+            etiqueta="Códigos de recuperación"
+            detalle="Para entrar si perdés el teléfono"
+            valor="Generar"
+            onClick={onCodigos}
           />
         )}
         {/* Compartir la propia ubicación con otra empresa. Va acá y no en un menú de gestión porque

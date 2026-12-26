@@ -9,6 +9,8 @@ import CambioContrasenaObligatorio from '../features/auth/CambioContrasenaObliga
 import MfaActivar from '../features/auth/MfaActivar'
 import MfaVerificar from '../features/auth/MfaVerificar'
 import AceptarPolitica from '../features/auth/AceptarPolitica'
+import ContrasenaNueva from '../features/auth/ContrasenaNueva'
+import EmpresaApagadaView from '../features/auth/EmpresaApagadaView'
 import { supabase } from '../services/supabase'
 import Escritorio from './Escritorio'
 
@@ -78,10 +80,19 @@ function PuertaCrm() {
 
 function Gate() {
   const { loading, session, aprobado, perfil, perfilLoading, perfilError, refetchPerfil, mfaNivel, mfaSiguiente,
-    mfaError, refetchMfa, mfaObligatoria, politicaPendiente, politicaError, refetchPolitica } = useAuth()
+    mfaError, refetchMfa, mfaObligatoria, politicaPendiente, politicaError, refetchPolitica,
+    claveNuevaPendiente, empresaApagada, sesionDegradada } = useAuth()
 
   if (loading) return <Esperando texto="DisT-At" />
   if (!session) return <LoginView />
+  // Recuperar la contraseña (V-04): antes que el perfil y el rol, porque una cuenta pendiente también
+  // puede cambiarla. Con segundo factor, primero el código: Auth pide `aal2` para cambiar la contraseña.
+  // Con la sesión del espejo (sin red) no se exige: no se puede guardar.
+  if (claveNuevaPendiente && !sesionDegradada) {
+    if (mfaNivel === null) return <Esperando texto="tu verificación" error={mfaError} onRetry={refetchMfa} />
+    if (mfaSiguiente === 'aal2' && mfaNivel !== 'aal2') return <MfaVerificar paraRecuperar />
+    return <ContrasenaNueva />
+  }
   if (!perfil && (perfilLoading || perfilError)) return <Esperando texto="tu perfil" error={perfilError} onRetry={refetchPerfil} />
   if (!aprobado) return <PendienteView />
   if (perfil?.debe_cambiar_contrasena) return <CambioContrasenaObligatorio />
@@ -91,6 +102,7 @@ function Gate() {
     if (mfaObligatoria) return <MfaActivar />
   }
   if (mfaSiguiente === 'aal2' && mfaNivel !== 'aal2') return <MfaVerificar />
+  if (empresaApagada) return <EmpresaApagadaView />
   if (politicaPendiente === null) return <Esperando texto="tu estado de aceptación" error={politicaError} onRetry={refetchPolitica} />
   if (politicaPendiente) return <AceptarPolitica />
   return <PuertaCrm />

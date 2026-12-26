@@ -6,6 +6,8 @@ import { supabase } from '../../services/supabase'
 import { apilarAtras } from '../../services/atras'
 import { useAuth } from '../../context/AuthContext'
 import Isotipo from '../../components/Isotipo'
+import { decidirActivacion } from '../../lib/mfaActivacion'
+import CodigosRecuperacion from './CodigosRecuperacion'
 
 /**
  * ACTIVAR 2FA (TOTP). 29/09/2026 (db/80, Tarea 2.2, fase 1); modo voluntario el 25/12/2026 (plan 57).
@@ -31,10 +33,21 @@ import Isotipo from '../../components/Isotipo'
  * VERIFICAR en el servidor. Auth rechaza el siguiente `enroll` por nombre repetido
  * (`mfa_factor_name_conflict`) hasta que ese vence, y cada uno cuenta para el tope de 10. Por eso, antes
  * de pedir uno nuevo, se borran los sin verificar (en `aal1` se puede: todavía no protegen nada).
+ *
+ * 🩸 SALVO QUE SEA RECIENTE (26/12/2026). En la APK, salir a la app autenticadora reinicia DisT-At; al
+ * volver, borrar ese factor y generar otro QR dejaba inservible el código que la persona acababa de
+ * cargar ("El código no es válido o ya venció", sin salida). Ahora un factor sin verificar creado hace
+ * poco se RETOMA: se pide el código, sin QR (`lib/mfaActivacion.js`). No se guarda nada en el equipo:
+ * ni la clave ni la `uri`; alcanza con el id que devuelve `listFactors`.
+ *
+ * "Ahora no" borra el factor solo si su QR está en pantalla. Uno retomado no se toca: la persona ya
+ * lo tiene en su app autenticadora, sin verificar no protege ni bloquea nada, y si vuelve a tiempo lo
+ * termina. Si no vuelve, se borra solo al empezar la próxima activación.
  */
 export default function MfaActivar({ voluntario = false, onSalir }) {
   const { refetchMfa, signOut, rol } = useAuth()
-  const [paso, setPaso] = useState('cargando') // 'cargando' | 'enroll' | 'codigos' | 'error'
+  const [paso, setPaso] = useState('cargando') // 'cargando' | 'enroll' | 'retomar' | 'codigos' | 'error'
+  const [aviso, setAviso] = useState('') // sobre el QR nuevo, cuando reemplaza a uno anterior
   const [factorId, setFactorId] = useState('')
   const [qr, setQr] = useState('')
   const [secret, setSecret] = useState('')
@@ -45,7 +58,6 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
   const [codigosRecuperacion, setCodigosRecuperacion] = useState([])
   const [generando, setGenerando] = useState(false)
   const [fallos, setFallos] = useState(0) // intentos fallidos de generar los códigos
-  const [anotado, setAnotado] = useState(false)
   const empezado = useRef(false)
   const panelRef = useRef(null)
 
@@ -54,15 +66,22 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
     setPaso('error')
   }
 
-  async function intentarEnroll() {
-    setPaso('cargando'); setError(''); setCodigo('')
+  /** `empezarDeNuevo` salta el retomar: borra los sin verificar y genera otro QR. */
+  async function abrir({ empezarDeNuevo = false, aviso: nuevoAviso = '' } = {}) {
+    setPaso('cargando'); setError(''); setCodigo(''); setAviso(nuevoAviso)
     const { data: lista, error: errLista } = await supabase.auth.mfa.listFactors()
     if (errLista) { fallar(errLista.message); return }
-    if (lista.totp.length) {
+    const decision = decidirActivacion(lista.all)
+    if (decision.accion === 'verificado') {
       // Ya hay uno verificado (activado desde otro dispositivo): con la sesión refrescada, el Gate pide el código.
       await supabase.auth.refreshSession()
       await refetchMfa()
       onSalir?.()
+      return
+    }
+    if (decision.accion === 'retomar' && !empezarDeNuevo) {
+      setFactorId(decision.factorId)
+      setPaso('retomar')
       return
     }
     for (const f of lista.all) {
@@ -81,7 +100,7 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
   useEffect(() => {
     if (empezado.current) return
     empezado.current = true
-    intentarEnroll()
+    abrir()
   }, [])
 
   async function generarCodigos() {
@@ -102,8 +121,9 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
     if (errChallenge) {
       setVerificando(false)
       // El factor ya no está (venció, o se empezó otra activación en otro dispositivo).
-      if (/not found/i.test(errChallenge.message)) fallar('Ese código QR venció. Tocá Reintentar para generar uno nuevo.')
-      else setError(enCastellano(errChallenge.message))
+      if (!/not found/i.test(errChallenge.message)) setError(enCastellano(errChallenge.message))
+      else if (paso === 'retomar') abrir({ empezarDeNuevo: true, aviso: 'El intento anterior venció, así que este es un QR nuevo.' })
+      else fallar('Ese código QR venció. Tocá Reintentar para generar uno nuevo.')
       return
     }
     const { error: errVerify } = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code: codigo.trim() })
@@ -165,6 +185,24 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
   )
   const conCodigos = codigosRecuperacion.length > 0
 
+  const formCodigo = (
+    <form onSubmit={verificar} className="lu-rise" style={{ ...sx('display:flex;flex-direction:column;margin-top:20px'), '--gy': '10px' }}>
+      <input
+        type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="Código de 6 dígitos"
+        aria-label="Código de 6 dígitos" autoFocus maxLength={6}
+        value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} disabled={verificando}
+        className="lu-input" style={{ ...campo, textAlign: 'center', letterSpacing: '0.3em', fontSize: 'var(--fs-xl)' }}
+      />
+      {error && <div role="alert" style={sx('font-size:var(--fs-sm);color:var(--danger);line-height:1.5')}>{error}</div>}
+      <button type="submit" disabled={verificando || codigo.trim().length < 6} className="lu-press"
+        style={{ ...principal, '--gx': '10px', cursor: verificando ? 'wait' : 'pointer', opacity: codigo.trim().length < 6 ? 0.6 : 1 }}>
+        {verificando && <span className="lu-spin" style={{ width: 20, height: 20, borderRadius: 999, border: '2.5px solid rgba(0,0,0,.18)', borderTopColor: 'var(--on-primary)' }} />}
+        <span>{verificando ? 'Verificando…' : 'Verificar y activar'}</span>
+      </button>
+      {ahoraNo}
+    </form>
+  )
+
   const pantalla = (
     <div style={{ ...sx('display:flex;flex-direction:column;background:var(--bg-app);color:var(--text);padding:24px 20px;box-sizing:border-box'), minHeight: voluntario ? '100%' : '100vh' }}>
       <div style={sx('width:100%;max-width:420px;margin:0 auto;display:flex;flex-direction:column;flex:1')}>
@@ -173,8 +211,14 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
             <Isotipo size={44} />
           </div>
           <div style={sx('font-family:var(--font-display);font-weight:600;font-size:var(--fs-xl);letter-spacing:.03em;text-align:center')}>
-            {paso === 'codigos' ? 'Verificación activada' : 'Activá la verificación en dos pasos'}
+            {paso === 'codigos' ? 'Verificación activada' : paso === 'retomar' ? 'Terminá de activar la verificación' : 'Activá la verificación en dos pasos'}
           </div>
+          {paso === 'retomar' && (
+            <div style={sx('font-size:var(--fs-md);color:var(--muted);text-align:center;line-height:1.5')}>
+              Si ya agregaste DisT-At a tu app autenticadora, escribí el código que muestra ahora.
+              {voluntario ? ' Activarla cierra tus sesiones en otros dispositivos.' : ''}
+            </div>
+          )}
           {paso === 'enroll' && (
             <div style={sx('font-size:var(--fs-md);color:var(--muted);text-align:center;line-height:1.5')}>
               {voluntario
@@ -198,7 +242,7 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
             </div>
             {/* Sin esto, un fallo transitorio (red, rate-limit) dejaba a la persona completamente
                 varada: no había ningún botón en esta pantalla, ni siquiera para cerrar sesión. */}
-            <button onClick={intentarEnroll} className="lu-press" style={{ ...principal, minHeight: 52, marginTop: 14, fontSize: 'var(--fs-md)' }}>
+            <button onClick={() => abrir()} className="lu-press" style={{ ...principal, minHeight: 52, marginTop: 14, fontSize: 'var(--fs-md)' }}>
               Reintentar
             </button>
             {voluntario ? ahoraNo : (
@@ -210,8 +254,30 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
           </div>
         )}
 
+        {paso === 'retomar' && (
+          <>
+            {formCodigo}
+            <div style={sx('margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column')}>
+              <div style={sx('font-size:var(--fs-sm);color:var(--muted);line-height:1.5')}>
+                ¿No la agregaste, o el código no entra? Empezá de nuevo con otro QR. Antes, borrá de tu app
+                autenticadora la entrada anterior de DisT-At.
+              </div>
+              <button type="button" disabled={verificando} className="lu-press"
+                onClick={() => abrir({ empezarDeNuevo: true, aviso: 'Este es un QR nuevo. La entrada anterior de DisT-At ya no sirve: borrala de tu app autenticadora.' })}
+                style={{ ...sx('min-height:48px;margin-top:10px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line2);color:var(--text);font-size:var(--fs-md);font-weight:600;cursor:pointer;font-family:inherit') }}>
+                Empezar de nuevo
+              </button>
+            </div>
+          </>
+        )}
+
         {paso === 'enroll' && (
           <>
+            {aviso && (
+              <div role="status" style={sx('margin-top:18px;padding:12px 14px;border-radius:var(--r-lg);background:var(--warning-tint);border:1px solid var(--warning);font-size:var(--fs-sm);color:var(--text);line-height:1.5')}>
+                {aviso}
+              </div>
+            )}
             <div style={sx('display:flex;justify-content:center;margin-top:20px')}>
               <img src={qr} alt="Código QR de activación" width={200} height={200}
                 style={{ borderRadius: 12, background: '#fff', padding: 10 }} />
@@ -231,44 +297,13 @@ export default function MfaActivar({ voluntario = false, onSalir }) {
               </div>
             </details>
 
-            <form onSubmit={verificar} className="lu-rise" style={{ ...sx('display:flex;flex-direction:column;margin-top:20px'), '--gy': '10px' }}>
-              <input
-                type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="Código de 6 dígitos"
-                aria-label="Código de 6 dígitos" autoFocus maxLength={6}
-                value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} disabled={verificando}
-                className="lu-input" style={{ ...campo, textAlign: 'center', letterSpacing: '0.3em', fontSize: 'var(--fs-xl)' }}
-              />
-              {error && <div role="alert" style={sx('font-size:var(--fs-sm);color:var(--danger);line-height:1.5')}>{error}</div>}
-              <button type="submit" disabled={verificando || codigo.trim().length < 6} className="lu-press"
-                style={{ ...principal, '--gx': '10px', cursor: verificando ? 'wait' : 'pointer', opacity: codigo.trim().length < 6 ? 0.6 : 1 }}>
-                {verificando && <span className="lu-spin" style={{ width: 20, height: 20, borderRadius: 999, border: '2.5px solid rgba(0,0,0,.18)', borderTopColor: 'var(--on-primary)' }} />}
-                <span>{verificando ? 'Verificando…' : 'Verificar y activar'}</span>
-              </button>
-              {ahoraNo}
-            </form>
+            {formCodigo}
           </>
         )}
 
         {paso === 'codigos' && conCodigos && (
-          <div className="lu-rise" style={sx('margin-top:20px;display:flex;flex-direction:column')}>
-            <div style={sx('font-size:var(--fs-md);font-weight:600')}>Guardá tus códigos de recuperación</div>
-            <div style={sx('font-size:var(--fs-sm);color:var(--muted);line-height:1.5;margin-top:4px')}>
-              Sirven para entrar si perdés el teléfono con la app autenticadora. Cada uno se usa una sola vez y se
-              muestran solo ahora: anotalos en un lugar seguro.
-            </div>
-            {/* Una columna si no entran dos: el código tiene 23 caracteres y no se parte al medio. */}
-            <div style={sx('margin-top:14px;padding:14px;border-radius:var(--r-lg);background:var(--surface2);border:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 24ch), 1fr));gap:8px;font-family:var(--font-mono);font-size:var(--fs-sm)')}>
-              {codigosRecuperacion.map((c) => <div key={c} style={sx('overflow-wrap:anywhere;user-select:all')}>{c}</div>)}
-            </div>
-            <label style={{ ...sx('display:flex;align-items:center;cursor:pointer;margin-top:16px;min-height:44px'), '--gx': '10px' }}>
-              <input type="checkbox" checked={anotado} onChange={(e) => setAnotado(e.target.checked)}
-                style={{ width: 22, height: 22, accentColor: 'var(--primary)', cursor: 'pointer' }} />
-              <span style={sx('font-size:var(--fs-sm);color:var(--muted)')}>Ya los anoté o los guardé</span>
-            </label>
-            <button onClick={continuar} disabled={!anotado} className="lu-press"
-              style={{ ...principal, marginTop: 16, cursor: anotado ? 'pointer' : 'not-allowed', opacity: anotado ? 1 : 0.6 }}>
-              Continuar
-            </button>
+          <div style={sx('margin-top:20px')}>
+            <CodigosRecuperacion codigos={codigosRecuperacion} onContinuar={continuar} />
           </div>
         )}
 

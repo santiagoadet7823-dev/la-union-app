@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cambiar la contraseña de DisT-At</title>
+</head>
+<body style="margin:0;padding:24px;background:#F6F4EE;color:#1F2328;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
+  <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border:1px solid #DDD8CC;border-radius:12px;padding:24px">
+    <h1 style="margin:0 0 12px;font-size:20px">Cambiar la contraseña de DisT-At</h1>
+    <p style="margin:0 0 16px">Escribí este código en la app, en la pantalla donde pediste cambiar la contraseña:</p>
+    <p style="margin:0 0 16px;font-family:'Courier New',monospace;font-size:32px;font-weight:bold;letter-spacing:6px;text-align:center">{{ .Token }}</p>
+    <p style="margin:0 0 16px">Vence en una hora y sirve una sola vez.</p>
+    <p style="margin:0;color:#57606A;font-size:14px">Si no pediste este cambio, no hace falta que hagas nada: tu contraseña sigue igual.</p>
+    <hr style="border:0;border-top:1px solid #DDD8CC;margin:20px 0">
+    <p style="margin:0;color:#57606A;font-size:14px">
+      ¿La app no te pide un código? Entonces <a href="{{ .ConfirmationURL }}" style="color:#1F5F73">abrí este enlace</a>
+      en el mismo equipo donde hiciste el pedido. Si vas a usar el código, no abras el enlace: abrirlo lo anula.
+    </p>
+  </div>
+</body>
+</html>

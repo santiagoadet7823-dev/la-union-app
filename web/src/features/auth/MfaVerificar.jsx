@@ -19,7 +19,7 @@ import Overlay from '../../components/Overlay'
  * "Cerrar sesión" o un reseteo de un admin), nunca porque One UI mató el proceso o el teléfono se
  * reinició con la sesión todavía viva.
  */
-export default function MfaVerificar() {
+export default function MfaVerificar({ paraRecuperar = false }) {
   const { refetchMfa, signOut } = useAuth()
   const [codigo, setCodigo] = useState('')
   const [verificando, setVerificando] = useState(false)
@@ -90,7 +90,9 @@ export default function MfaVerificar() {
             Verificación en dos pasos
           </div>
           <div style={sx('font-size:var(--fs-md);color:var(--muted);text-align:center;line-height:1.5')}>
-            Ingresá el código de tu app autenticadora.
+            {paraRecuperar
+              ? 'Para cambiar la contraseña, primero ingresá el código de tu app autenticadora (no el del correo).'
+              : 'Ingresá el código de tu app autenticadora.'}
           </div>
         </div>
 

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { sx } from '../../lib/sx'
-import { esLimiteDeIntentos, TEXTO_LIMITE } from '../../lib/limiteIntentos'
+import { esLimiteDeIntentos } from '../../lib/limiteIntentos'
 import { useAuth, leerUltimoIngreso, quiereRecordar, setRecordarUsuario, identidadVisible } from '../../context/AuthContext'
+import { esEmailSinCorreo } from '../../lib/recuperacion'
+import RecuperarContrasena from './RecuperarContrasena'
 import { APP_VERSION } from '../../version'
 import { initials } from '../../lib/format'
 import Isotipo from '../../components/Isotipo'
@@ -94,7 +96,7 @@ const MSG_REGISTRO = {
 const traducirRegistro = (code) => MSG_REGISTRO[code] || 'no se pudo crear la cuenta. Probá de nuevo.'
 
 export default function LoginView({ onTablet }) {
-  const { signInWithGoogle, signInWithPassword, registrarUsuario, enviarEnlaceContrasena, hasSupabase, authError, authStatus, avisoSesion } = useAuth()
+  const { signInWithGoogle, signInWithPassword, registrarUsuario, recuperacion, olvidarPedidoRecuperacion, hasSupabase, authError, authStatus, avisoSesion } = useAuth()
 
   // Última cuenta que entró en ESTE teléfono. Lectura síncrona a propósito: si llegara un
   // instante después, la tarjeta aparecería de golpe y la pantalla saltaría en el primer render.
@@ -110,17 +112,16 @@ export default function LoginView({ onTablet }) {
   const [recordar, setRecordar] = useState(quiereRecordar)
   const [cargando, setCargando] = useState(null)   // 'google' | 'email' | null
   const [detalle, setDetalle] = useState(false)
-  const [hoja, setHoja] = useState(null)           // 'recuperar' | 'enlace' | 'sin-email' | 'acceso' | 'registro' | null
+  const [hoja, setHoja] = useState(null)           // 'sin-email' | 'acceso' | 'registro' | null
+  // Recuperar la contraseña es una pantalla propia. Con un código pedido y sin escribir (la app se
+  // reinició mientras la persona leía el correo) se vuelve derecho ahí.
+  const [recuperar, setRecuperar] = useState(() => recuperacion?.paso === 'codigo')
   // 🩸 Cierra SOLO si la hoja abierta sigue siendo esa (01/10/2026). `Overlay` avisa `onClose` al
   // terminar su animación de salida también cuando lo cerró el padre (`open` pasó a false). Al
-  // pasar de una hoja a otra ("Solicitar acceso" → "Crear usuario y contraseña", "Recuperar" →
-  // "Enlace enviado" o "Esta cuenta no tiene email") la hoja que se iba llamaba `setHoja(null)`
-  // ~300 ms después y cerraba la que acababa de abrirse: el registro propio no se podía abrir
+  // pasar de una hoja a otra ("Solicitar acceso" → "Crear usuario y contraseña") la hoja que se iba
+  // llamaba `setHoja(null)` ~300 ms después y cerraba la que acababa de abrirse: el registro propio no se podía abrir
   // desde el ingreso. Visto en la galería de capturas con clics reales.
   const cerrarHoja = (nombre) => setHoja((h) => (h === nombre ? null : h))
-  const [mailRecuperar, setMailRecuperar] = useState('')
-  const [mailError, setMailError] = useState('')
-  const [enviando, setEnviando] = useState(false)
 
   // ---- Registro propio (sin admin de por medio, db/78 segunda tanda) ----
   const [regUsuario, setRegUsuario] = useState('')
@@ -174,32 +175,20 @@ export default function LoginView({ onTablet }) {
     try { await signInWithGoogle() } finally { setCargando(null) }
   }
 
-  /** Abre la hoja de recuperación correcta según lo que hay tipeado: con `@` es un email de
-   * verdad (recuperación por enlace); sin `@` es un usuario y esa cuenta no tiene mail. */
+  /** Un usuario (sin `@`) o un email interno no reciben correo: a esos, que le pidan la clave al admin. */
   function abrirRecuperar() {
     const destino = entrada.trim()
-    setMailRecuperar(destino)
-    setHoja(destino.includes('@') || !destino ? 'recuperar' : 'sin-email')
+    if (destino && esEmailSinCorreo(destino)) setHoja('sin-email')
+    else setRecuperar(true)
   }
 
-  async function pedirEnlace() {
-    const destino = (mailRecuperar || entrada).trim()
-    // Una cuenta sin email real (db/78) no tiene a dónde mandarle nada — el dominio sintético
-    // está reservado por la RFC 2606 y ningún correo llega ahí jamás. Sin `@` no hay forma de
-    // distinguir "escribió mal su email" de "es un usuario": se asume usuario, que es el caso que
-    // de verdad necesita otra salida (el reseteo lo hace un admin, Edge Function
-    // resetear-contrasena, desde el menú Usuarios).
-    if (!destino.includes('@')) { setHoja('sin-email'); return }
-    if (enviando) return
-    setEnviando(true); setMailError('')
-    const { error } = await enviarEnlaceContrasena(destino)
-    setEnviando(false)
-    // El límite por conexión no depende de la cuenta: decirlo no delata nada, y callarlo dejaba a la
-    // persona esperando un correo que nunca salió.
-    if (esLimiteDeIntentos(error)) { setMailError(TEXTO_LIMITE); return }
-    // Se muestra siempre la misma confirmación, haya o no cuenta con ese email: responder
-    // distinto dejaría averiguar quién tiene cuenta en el sistema.
-    setHoja('enlace')
+  if (recuperar) {
+    return (
+      <RecuperarContrasena
+        emailInicial={entrada.includes('@') ? entrada.trim() : ''}
+        onVolver={() => { olvidarPedidoRecuperacion(); setRecuperar(false) }}
+      />
+    )
   }
 
   return (
@@ -438,44 +427,7 @@ export default function LoginView({ onTablet }) {
       </div>
 
       {/* ---- Hojas inferiores. Van por Overlay (§7): nunca un overlay a mano. ---- */}
-      <Overlay open={hoja === 'recuperar'} onClose={() => cerrarHoja('recuperar')} variant="sheet" title="Recuperar contraseña">
-        <div style={sx('font-size:var(--fs-sm);color:var(--muted);line-height:1.55')}>
-          Te mandamos un enlace al email para que pongas una nueva. Si entrás con Google no hace
-          falta: esa cuenta no tiene contraseña.
-        </div>
-        <div style={{ marginTop: 16 }}>
-          <Campo etiqueta="Tu email" id="lu-recuperar-mail">
-            <input id="lu-recuperar-mail" type="email" inputMode="email" autoComplete="email" placeholder="tu@email.com" autoFocus
-              value={mailRecuperar} onChange={(e) => { setMailRecuperar(e.target.value); setMailError('') }}
-              className="lu-input" style={campo} />
-          </Campo>
-          {mailError && <div role="alert" style={sx('font-size:var(--fs-sm);color:var(--danger);line-height:1.5;margin-top:8px')}>{mailError}</div>}
-        </div>
-        <button onClick={pedirEnlace} disabled={enviando || !mailRecuperar.trim()} className="lu-press"
-          style={{ ...sx('display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:12px;border-radius:var(--r-md);background:var(--primary);color:var(--on-primary);border:none;font-size:var(--fs-lg);font-weight:700'), cursor: enviando ? 'wait' : 'pointer', opacity: mailRecuperar.trim() ? 1 : 0.6 }}>
-          {enviando ? 'Enviando…' : 'Enviar enlace'}
-        </button>
-      </Overlay>
-
-      <Overlay open={hoja === 'enlace'} onClose={() => cerrarHoja('enlace')} variant="sheet" title="Enlace enviado">
-        <div style={sx('text-align:center;padding:4px 0 8px')}>
-          <div style={sx('width:64px;height:64px;margin:0 auto 14px;border-radius:var(--r-pill);background:var(--success-tint);display:grid;place-items:center')}>
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--success)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7" /></svg>
-          </div>
-          {/* Sin prometer una duración: el vencimiento lo fija la config de Auth de Supabase y
-              escribir un número que después no coincide es peor que no decir nada. */}
-          <div style={sx('font-size:var(--fs-sm);color:var(--muted);line-height:1.55')}>
-            Si <b style={{ color: 'var(--text)' }}>{(mailRecuperar || entrada || 'ese email').trim()}</b> tiene una cuenta,
-            le va a llegar el enlace. Revisá también el correo no deseado.
-          </div>
-          <button onClick={() => setHoja(null)} className="lu-press"
-            style={sx('display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;margin-top:18px;border-radius:var(--r-md);background:var(--primary);color:var(--on-primary);border:none;font-size:var(--fs-lg);font-weight:700;cursor:pointer')}>
-            Entendido
-          </button>
-        </div>
-      </Overlay>
-
-      {/* Cuentas sin email real (db/78): el enlace por mail no tiene a dónde llegar. La única
+      {/* Cuentas sin email real (db/78): el correo con el código no tiene a dónde llegar. La única
           salida es que un administrador la resetee desde el menú Usuarios (Edge Function
           resetear-contrasena) y le dicte la contraseña nueva por teléfono. */}
       <Overlay open={hoja === 'sin-email'} onClose={() => cerrarHoja('sin-email')} variant="sheet" title="Esta cuenta no tiene email">
@@ -484,7 +436,7 @@ export default function LoginView({ onTablet }) {
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" strokeWidth="1.8" strokeLinecap="round"><rect x="5" y="11" width="14" height="10" rx="2.4" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /><path d="M12 15v2" /></svg>
           </div>
           <div style={sx('font-size:var(--fs-sm);color:var(--muted);line-height:1.55')}>
-            Tu cuenta entra con usuario, no con email, así que no hay dónde mandarte un enlace.
+            Tu cuenta entra con usuario, no con email, así que no hay dónde mandarte un código.
             Pedile a tu administrador que te resetee la contraseña desde el menú Usuarios — te va a
             dar una nueva por teléfono.
           </div>

@@ -18,6 +18,8 @@ import CambioContrasenaObligatorio from './features/auth/CambioContrasenaObligat
 import MfaActivar from './features/auth/MfaActivar'
 import MfaVerificar from './features/auth/MfaVerificar'
 import AceptarPolitica from './features/auth/AceptarPolitica'
+import ContrasenaNueva from './features/auth/ContrasenaNueva'
+import EmpresaApagadaView from './features/auth/EmpresaApagadaView'
 import { lazy, Suspense, useState, useEffect } from 'react'
 import { sx } from './lib/sx'
 import { isNative } from './services/platform'
@@ -287,7 +289,7 @@ function AuthedApp() {
 }
 
 function Gate() {
-  const { loading, session, aprobado, perfil, perfilLoading, perfilError, refetchPerfil, mfaNivel, mfaSiguiente, mfaError, refetchMfa, mfaObligatoria, mfaVoluntario, cerrarMfaVoluntario, sesionDegradada, politicaPendiente, politicaError, refetchPolitica } = useAuth()
+  const { loading, session, aprobado, perfil, perfilLoading, perfilError, refetchPerfil, mfaNivel, mfaSiguiente, mfaError, refetchMfa, mfaObligatoria, mfaVoluntario, cerrarMfaVoluntario, sesionDegradada, politicaPendiente, politicaError, refetchPolitica, claveNuevaPendiente, empresaApagada } = useAuth()
   /**
    * MODO VIDRIERA — la tablet del cliente. Va ACÁ, antes de todo lo demás, porque **la tablet no se
    * loguea nunca**: no toca Supabase, no tiene sesión ni perfil ni empresa, y todo lo que muestra se
@@ -312,6 +314,14 @@ function Gate() {
     return <ParearTablet onListo={setVidriera} onSalir={() => setVidriera(null)} />
   }
   if (!session) return <LoginView onTablet={() => setVidriera({})} />
+  // Recuperar la contraseña (V-04): antes que el perfil y el rol, porque una cuenta pendiente también
+  // puede cambiarla. Con segundo factor, primero el código: Auth pide `aal2` para cambiar la contraseña.
+  // Con la sesión del espejo (sin red) no se exige: no se puede guardar.
+  if (claveNuevaPendiente && !sesionDegradada) {
+    if (mfaNivel === null) return <CargandoPerfil error={mfaError} onRetry={refetchMfa} mensaje="el estado de tu verificación" />
+    if (mfaSiguiente === 'aal2' && mfaNivel !== 'aal2') return <MfaVerificar paraRecuperar />
+    return <ContrasenaNueva />
+  }
   // Sesión OK pero el perfil aún no cargó (o falló): loader acotado, no "Cargando…" infinito.
   if (!perfil && (perfilLoading || perfilError)) return <CargandoPerfil error={perfilError} onRetry={refetchPerfil} />
   if (!aprobado) return <PendienteView />
@@ -341,6 +351,9 @@ function Gate() {
     // Quien YA tiene un factor lo verifica en cada sesión nueva, con el interruptor prendido o no:
     // eso es una decisión que la persona ya tomó, no una imposición nueva.
     if (mfaSiguiente === 'aal2' && mfaNivel !== 'aal2') return <MfaVerificar /> // factor sin verificar esta sesión
+    // Empresa desactivada (db/125): sin esto la app quedaba vacía y sin explicación. Sin red no se puede
+    // saber y no aparece (lib/empresaApagada). El superadmin no se corta nunca.
+    if (empresaApagada) return <EmpresaApagadaView />
     // Política de privacidad (db/81, Tarea 2.3). `null` todavía no se consultó — mismo criterio que
     // el gate de MFA: no dejar pasar un instante mientras se resuelve. `false` ya contempla el gate
     // apagado (queda así cuando `app_config.politica_version` es null), no hace falta chequear eso acá.

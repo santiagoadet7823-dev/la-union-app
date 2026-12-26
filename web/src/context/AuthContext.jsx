@@ -13,6 +13,12 @@ import {
   leerCuentaActiva, fijarCuentaActiva, empezarLoginExplicito, terminarLoginExplicito, hayLoginExplicito,
   guardaActiva, alDetectarSesionAjena,
 } from '../services/cuentaActiva'
+import { esLimiteDeIntentos, TEXTO_LIMITE } from '../lib/limiteIntentos'
+import { esFalloDeRed, SIN_CONEXION } from '../lib/erroresAuth'
+import { leerRetornoAuth } from '../lib/retornoAuth'
+import { leerRecuperacion, anotarPedido, olvidarRecuperacion, faltaClaveNueva } from '../lib/recuperacion'
+import { anotarEmpresa, borrarCachesDeSesion } from '../lib/limpiezaSesion'
+import { consultarEmpresaApagada } from '../lib/empresaApagada'
 
 // Espejo de la sesión para el auto-login OFFLINE. El access token dura 1 h y, al reabrir la app
 // sin internet pasada esa hora, getSession() intenta refrescar contra la red, falla y devuelve
@@ -103,6 +109,11 @@ function veredictoCuenta(s) {
 }
 
 const AVISO_SESION_AJENA = 'Se cerró la sesión por seguridad. Ingresá de nuevo.'
+
+// El enlace del correo para recuperar la contraseña vuelve al APK por el puente `public/oauth.html`: el
+// navegador no sigue un 302 del servidor hacia `com.launion.app://`, pero sí la navegación que hace la página.
+const PUENTE_APK = 'https://app.dist-at.com/oauth.html'
+const REVISAR_EMPRESA_MS = 10 * 60 * 1000
 
 /**
  * 🩸 POR QUÉ SE CERRÓ LA SESIÓN (25/10/2026, plan 23, db/91). El 24/10 un vendedor entró y salió 26
@@ -211,6 +222,8 @@ export function AuthProvider({ children }) {
   const [authStatus, setAuthStatus] = useState(null) // diagnóstico en pantalla del login nativo
   // Aviso para el login cuando se rechazó una sesión de otra cuenta (ver `veredictoCuenta`).
   const [avisoSesion, setAvisoSesion] = useState(null)
+  // Recuperar la contraseña (V-04). Se lee del equipo: sobrevive a que Android reinicie la app.
+  const [recuperacion, setRecuperacion] = useState(() => leerRecuperacion())
   /**
    * Contador que sube UNA vez: cuando la app arrancó con un token vencido y después consiguió uno
    * bueno. Los hooks de LECTURA lo llevan en sus dependencias para volver a consultar lo que se
@@ -239,11 +252,11 @@ export function AuthProvider({ children }) {
     // false: el Gate caía en `!aprobado` y mostraba un flash de "Tu cuenta está esperando permiso".
     setPerfilLoading(true)
     const cached = await leerCachePerfil(userId)
-    if (cached) { setPerfil(cached); setPerfilError(false) }
+    if (cached) { setPerfil(cached); setPerfilError(false); anotarEmpresa(cached.id_empresa) }
     if (!cached) setPerfilError(false)
     try {
       const { data } = await fetchPerfil(userId)
-      if (data) { setPerfil(data); escribirCachePerfil(userId, data) }
+      if (data) { setPerfil(data); escribirCachePerfil(userId, data); anotarEmpresa(data.id_empresa) }
       else if (!cached) setPerfil(null)
       setPerfilError(false)
     } catch (_) {
@@ -313,6 +326,10 @@ export function AuthProvider({ children }) {
     // Los motivos de salida que no llegaron a anotarse (db/91) salen con la sesión nueva.
     setTimeout(() => { enviarCierresPendientes().catch(() => {}) }, 3000)
     tokenDegradadoRef.current = null
+    // Entrar de otra forma abandona la recuperación pendiente. La del código o la del enlace ya quedó
+    // anotada como `clave` para esta cuenta (services/supabase.js) y se conserva.
+    if (!faltaClaveNueva(leerRecuperacion(), s.user.id)) olvidarRecuperacion()
+    setRecuperacion(leerRecuperacion())
     escribirCacheSesion(s); recordarIngreso(s); setSession(s); cargarPerfil(s.user.id)
     setLoading(false)
   }, [cargarPerfil])
@@ -405,6 +422,31 @@ export function AuthProvider({ children }) {
     if (session?.user?.id) cargarPolitica()
     else { setPoliticaPendiente(null); setPoliticaUrl(null); setPoliticaError(false); setMfaObligatoria(null) }
   }, [session?.user?.id, authEpoch, cargarPolitica])
+
+  // ---- Empresa desactivada (db/125) ----
+  // Se guarda PARA QUIÉN se determinó: una respuesta que llega tarde no puede afectar a otra cuenta.
+  // `null` de la consulta es "no se pudo saber" y no cambia nada (lib/empresaApagada).
+  const [empresaApagadaDe, setEmpresaApagadaDe] = useState(null)
+  const revisarEmpresa = useCallback(async () => {
+    const uid = session?.user?.id
+    if (!hasSupabase || !uid) return null
+    const apagada = await consultarEmpresaApagada(supabase, uid)
+    if (apagada !== null) setEmpresaApagadaDe(apagada ? uid : null)
+    return apagada
+  }, [session?.user?.id])
+
+  useEffect(() => {
+    if (!session?.user?.id) return undefined
+    revisarEmpresa()
+    let ultima = Date.now()
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - ultima < REVISAR_EMPRESA_MS) return
+      ultima = Date.now()
+      revisarEmpresa()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => document.removeEventListener('visibilitychange', alVolver)
+  }, [session?.user?.id, authEpoch, revisarEmpresa])
 
   useEffect(() => {
     if (!hasSupabase) { setLoading(false); return }
@@ -511,6 +553,7 @@ export function AuthProvider({ children }) {
     supabase.auth.getSession().then(async ({ data }) => {
       sesionResuelta = true
       if (!active) return
+      setRecuperacion(leerRecuperacion()) // en la web, el enlace del correo ya se canjeó a esta altura
       const veredicto = data.session ? veredictoCuenta(data.session) : null
       if (veredicto === 'rechazar') {
         rechazarSesionAjena({ origen: 'getSession', recibida: data.session.user?.id })
@@ -550,6 +593,7 @@ export function AuthProvider({ children }) {
         if (veredicto === 'ignorar') return
         if (veredicto === 'rechazar') { rechazarSesionAjena({ origen: event, recibida: s.user?.id }); return }
         escribirCacheSesion(s); recordarIngreso(s); setSession(s); cargarPerfil(s.user?.id)
+        if (event === 'PASSWORD_RECOVERY') setRecuperacion(leerRecuperacion())
         // La OTRA mitad del arreglo. Si la app arrancó con el token vencido y SIN red (el `await`
         // de arriba no pudo renovarlo), las consultas del arranque ya fallaron con 401. Cuando la
         // red vuelve, supabase-js refresca solo y cae acá: ese es el único momento en que se sabe
@@ -570,22 +614,20 @@ export function AuthProvider({ children }) {
     return () => { active = false; clearTimeout(safety); sub.subscription.unsubscribe() }
   }, [cargarPerfil, rechazarSesionAjena])
 
-  // Captura el retorno del login de Google cuando la app corre en nativo (deep link
-  // com.launion.app://auth). Google → callback de Supabase → 302 al deep link, que
-  // reabre la app con ?code=... (PKCE) o, como fallback, #access_token=...
+  // Captura el retorno al APK por deep link (com.launion.app://auth): el login de Google de los APK
+  // viejos y el enlace del correo para recuperar la contraseña. Los dos llegan con ?code=... (PKCE).
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     const sub = CapApp.addListener('appUrlOpen', async ({ url }) => {
       if (!url || !url.includes('auth')) return
       try { await Browser.close() } catch (_) {}
       try {
-        const parsed = new URL(url)
+        const { error: err, code } = leerRetornoAuth(url)
         // 1) Error explícito devuelto por el proveedor / Supabase.
-        const err = parsed.searchParams.get('error_description') || parsed.searchParams.get('error')
         if (err) { setAuthError(decodeURIComponent(err)); return }
 
-        // 2) Flujo PKCE normal: ?code=... → intercambio por sesión.
-        const code = parsed.searchParams.get('code')
+        // 2) PKCE: ?code=... → intercambio por sesión. Es el ÚNICO camino que crea una sesión desde un
+        // enlace: los tokens sueltos ya no se aceptan (V-08, ver lib/retornoAuth).
         if (code) {
           const { error } = await conLoginExplicito(() => supabase.auth.exchangeCodeForSession(code))
           if (error) setAuthError(error.message)
@@ -593,19 +635,7 @@ export function AuthProvider({ children }) {
           return
         }
 
-        // 3) Fallback flujo implícito: #access_token=...&refresh_token=...
-        const hash = (parsed.hash || '').replace(/^#/, '')
-        const hp = new URLSearchParams(hash)
-        const access_token = hp.get('access_token')
-        const refresh_token = hp.get('refresh_token')
-        if (access_token && refresh_token) {
-          const { error } = await conLoginExplicito(() => supabase.auth.setSession({ access_token, refresh_token }))
-          if (error) setAuthError(error.message)
-          else setAuthError(null)
-          return
-        }
-
-        setAuthError('No se recibió el código de acceso de Google. Revisá que com.launion.app://auth esté en las Redirect URLs de Supabase.')
+        setAuthError('No se recibió el código de acceso. Revisá que com.launion.app://auth esté en las Redirect URLs de Supabase.')
       } catch (e) {
         setAuthError(e?.message || 'Error procesando el retorno del login.')
       }
@@ -720,28 +750,51 @@ export function AuthProvider({ children }) {
   }
 
   /**
-   * Manda el mail con el enlace para poner una contraseña nueva (diseño v1.4).
+   * Recuperar la contraseña, paso 1: pide el correo con el código (V-04). Antes mandaba solo un enlace,
+   * que desde el teléfono se abría en un navegador sin el verificador PKCE, y nadie mostraba dónde poner
+   * la contraseña nueva.
    *
-   * Hasta ahora no existía NINGÚN camino: si un vendedor se olvidaba la contraseña tenía que
-   * llamar al admin para que se la cambiara a mano.
-   *
-   * ⚠️ DOS COSAS QUE HAY QUE MIRAR EN EL PANEL DE SUPABASE, no se resuelven desde acá:
-   *   1. `redirectTo` tiene que estar en la lista de Redirect URLs, o el enlace del mail no
-   *      vuelve a la app.
-   *   2. El enlace vence según la config de Auth (por defecto 1 hora). El diseño proponía decir
-   *      "vale 30 minutos": NO se escribe ningún número en la UI hasta confirmar el valor real,
-   *      porque un número inventado en una pantalla de ayuda es peor que no decir nada.
-   *
-   * No revela si el email existe (Supabase tampoco): responder distinto según eso deja averiguar
-   * quién tiene cuenta. Por eso la pantalla dice siempre lo mismo.
+   * No revela si el email existe: solo se muestran los errores que no dependen de la cuenta. El tope de
+   * correos por cuenta o un fallo de envío aparecen únicamente si la cuenta existe.
    */
-  const enviarEnlaceContrasena = async (email) => {
+  const pedirCodigoRecuperacion = async (email) => {
     const correo = (email || '').trim().toLowerCase()
-    if (!correo) return { error: { message: 'Escribí tu email.' } }
-    const { error } = await supabase.auth.resetPasswordForEmail(correo, {
-      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
-    })
-    return { error }
+    const redirectTo = Capacitor.isNativePlatform() ? PUENTE_APK : `${window.location.origin}${import.meta.env.BASE_URL}`
+    let error = null
+    try {
+      ({ error } = await supabase.auth.resetPasswordForEmail(correo, { redirectTo }))
+    } catch (e) {
+      error = e
+    }
+    if (esLimiteDeIntentos(error)) return { error: TEXTO_LIMITE }
+    if (esFalloDeRed(error)) return { error: SIN_CONEXION }
+    setRecuperacion(anotarPedido(correo))
+    return { error: null }
+  }
+
+  /** Paso 2: el código de 8 números abre una sesión de recuperación. */
+  const verificarCodigoRecuperacion = async (email, codigo) => {
+    try {
+      const { error } = await conLoginExplicito(() => supabase.auth.verifyOtp({
+        email: (email || '').trim().toLowerCase(), token: codigo, type: 'recovery',
+      }))
+      return { error }
+    } catch (error) {
+      return { error }
+    }
+  }
+
+  /** La persona volvió al ingreso sin escribir el código. */
+  const olvidarPedidoRecuperacion = () => { olvidarRecuperacion(); setRecuperacion(null) }
+
+  /** Paso 3 hecho: la contraseña nueva ya está puesta. */
+  const terminarRecuperacion = async () => {
+    // Si además un admin se la había reseteado, ya no hay que pedirle otra. Sin bloquear: si esto falla,
+    // la pide `CambioContrasenaObligatorio`.
+    await supabase.rpc('marcar_contrasena_cambiada').then(() => {}, () => {})
+    await cargarPerfil(session?.user?.id)
+    olvidarPedidoRecuperacion()
+    return null
   }
 
   // Auto-edición del propio perfil (nombre + teléfono) vía RPC. En éxito, mergea
@@ -781,6 +834,7 @@ export function AuthProvider({ children }) {
         await GoogleAuth.signOut()
       } catch (_) {}
     }
+    const idEmpresa = perfil?.id_empresa || null
     // Borra el perfil cacheado de este usuario para que no quede filtrado a otra
     // cuenta que inicie sesión después en el mismo dispositivo.
     borrarCachePerfil(session?.user?.id)
@@ -792,6 +846,13 @@ export function AuthProvider({ children }) {
     setPerfil(null)
     setAuthStatus(null)
     setAuthError(null)
+    olvidarPedidoRecuperacion()
+    // Cierre A PROPÓSITO (V-07): se borran las copias de datos de la empresa; las colas no se tocan
+    // (lib/limpiezaSesion). La espera deja que las pantallas se desmonten antes (alguna guarda su caché
+    // al salir), y va antes del aviso al servidor, que con mala señal puede tardar.
+    const limpiar = () => borrarCachesDeSesion({ persistence, idEmpresa }).catch(() => {})
+    await new Promise((r) => setTimeout(r, 100))
+    await limpiar()
     // 🩸 `scope: 'local'` (18/09/2026). El default de supabase-js es `'global'`: revoca TODAS las
     // sesiones de la cuenta, en todos los dispositivos. Con una misma cuenta abierta en la PC de la
     // oficina, en esta PC y en teléfonos, un «Cerrar sesión» en cualquiera mataba al resto sin
@@ -819,6 +880,8 @@ export function AuthProvider({ children }) {
     if (errorSalida) {
       try { await supabase.auth.signOut({ scope: 'local' }) } catch (_) { /* nunca bloquear el logout */ }
     }
+    // Segunda pasada por una carga que seguía en vuelo al salir. Si ya entró alguien, no se toca.
+    setTimeout(() => { if (leerCuentaActiva() === '') limpiar() }, 20000)
   }
 
   const value = {
@@ -862,7 +925,14 @@ export function AuthProvider({ children }) {
     signInWithGoogle,
     signInWithPassword,
     registrarUsuario,
-    enviarEnlaceContrasena,
+    recuperacion,
+    claveNuevaPendiente: faltaClaveNueva(recuperacion, session?.user?.id),
+    pedirCodigoRecuperacion,
+    verificarCodigoRecuperacion,
+    olvidarPedidoRecuperacion,
+    terminarRecuperacion,
+    empresaApagada: !!session?.user?.id && empresaApagadaDe === session.user.id,
+    revisarEmpresa,
     signOut,
     actualizarMiPerfil,
     refetchPerfil: () => cargarPerfil(session?.user?.id),
