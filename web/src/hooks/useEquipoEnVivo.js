@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../services/supabase'
 import { useAuth } from '../context/AuthContext'
 import { useTenant, TODAS } from '../context/TenantContext'
@@ -10,7 +10,8 @@ import { suscribirPosiciones, suscribirAlertas, estadoConexion } from '../servic
  *   - nombres: { [id]: nombre } de los perfiles de la empresa (para etiquetar móviles).
  *   - movers: { [id]: {id, rol, lat, lng, ts} } — última posición conocida de cada móvil,
  *     sembrada con los últimos 15 min y actualizada en vivo por Realtime.
- *   - gpsOff: { [id]: {nombre, rol, ts} } — móviles que DESACTIVARON su GPS (alerta efímera).
+ *   - gpsOff: { [id]: {nombre, rol, ts} } — móviles que DESACTIVARON su GPS (alerta efímera). Del mensaje
+ *     solo se toma quién y cuándo: el nombre y el rol salen de los perfiles que ya tiene el panel.
  *   - mqttOn: estado de la conexión de telemetría.
  *
  * No publica nada ni escribe: es solo lectura, y por eso es de las primeras que pasan a leer el
@@ -56,14 +57,15 @@ export default function useEquipoEnVivo() {
   const [roles, setRoles] = useState({})     // { [id_usuario]: rol }
   const [plantel, setPlantel] = useState([]) // ids de quienes SE ESPERA que reporten (ver abajo)
   const [movers, setMovers] = useState({})   // { [id]: {id, rol, lat, lng, ts} }
-  const [gpsOff, setGpsOff] = useState({})   // { [id]: {nombre, rol, ts} }
+  const [empresaDe, setEmpresaDe] = useState({}) // { [id]: id_empresa }
+  const [avisos, setAvisos] = useState({})   // { [id]: {ts, idEmpresa} } — alertas recibidas, sin verificar
   const [mqttOn, setMqttOn] = useState(false)
 
   // Nombres + foto de perfil de los usuarios de la empresa (para etiquetar/ilustrar los
   // móviles en el mapa). La foto es opcional: si no hay, la burbuja cae a iniciales.
   useEffect(() => {
     if (!idEmpresa) return // el perfil todavía no cargó: no disparar la query sin filtro
-    let q = supabase.from('perfiles').select('id, nombre, foto_url, rol, activo')
+    let q = supabase.from('perfiles').select('id, nombre, foto_url, rol, activo, id_empresa')
     if (idEmpresa !== TODAS) q = q.eq('id_empresa', idEmpresa)
     q.then(({ data, error }) => {
       // 🩸 El error se MIRA (18/08/2026). Hasta hoy esto era `.then(({ data }) => …)` y descartaba
@@ -75,16 +77,19 @@ export default function useEquipoEnVivo() {
       const nom = {}
       const fot = {}
       const rol = {}
+      const emp = {}
       const espera = []
       ;(data || []).forEach((u) => {
         nom[u.id] = u.nombre
         if (u.foto_url) fot[u.id] = u.foto_url
         rol[u.id] = u.rol
+        emp[u.id] = u.id_empresa
         if (u.activo !== false && ROLES_RASTREADOS.includes(u.rol)) espera.push(u.id)
       })
       setNombres(nom)
       setFotos(fot)
       setRoles(rol)
+      setEmpresaDe(emp)
       setPlantel(espera)
     })
   }, [idEmpresa, authEpoch])
@@ -134,12 +139,11 @@ export default function useEquipoEnVivo() {
       setMovers((m) => ({ ...m, [p.id_usuario]: { id: p.id_usuario, rol: p.rol, lat: p.lat, lng: p.lng, ts: new Date(p.ts).getTime() } }))
     }, scope)
     const offConn = estadoConexion(setMqttOn)
-    const offAlert = suscribirAlertas((a) => {
-      if (!a || !a.id) return
-      const off = a.tipo === 'gps-off'
-      setGpsOff((g) => {
+    const offAlert = suscribirAlertas((a, idCanal) => {
+      if (!a || !a.id || (a.tipo !== 'gps-off' && a.tipo !== 'gps-on')) return
+      setAvisos((g) => {
         const n = { ...g }
-        if (off) n[a.id] = { nombre: a.nombre, rol: a.rol, ts: a.ts }
+        if (a.tipo === 'gps-off') n[a.id] = { ts: Number(a.ts) || Date.now(), idEmpresa: idCanal }
         else delete n[a.id]
         return n
       })
@@ -150,7 +154,7 @@ export default function useEquipoEnVivo() {
   // Al cambiar de empresa mirada hay que VACIAR: si no, los móviles del tenant anterior quedan
   // dibujados en el mapa hasta que alguno del nuevo publique una posición encima. Es la misma
   // clase de fuga que el plan marca para las cachés (PLAN_SAAS §3.3), pero en memoria.
-  useEffect(() => { setMovers({}); setGpsOff({}) }, [idEmpresa])
+  useEffect(() => { setMovers({}); setAvisos({}) }, [idEmpresa])
 
   // ---- Ubicaciones COMPARTIDAS con esta empresa (gente de OTRO tenant que decidió mostrarse).
   //
@@ -190,6 +194,16 @@ export default function useEquipoEnVivo() {
     const iv = setInterval(cargar, 5 * 60000)
     return () => { vivo = false; clearInterval(iv) }
   }, [idEmpresa])
+
+  // Un id que no es del equipo de la empresa que mandó el aviso no se muestra. Se filtra acá y no al
+  // recibir porque el aviso puede llegar antes que los perfiles.
+  const gpsOff = useMemo(() => {
+    const r = {}
+    for (const [id, aviso] of Object.entries(avisos)) {
+      if (nombres[id] && empresaDe[id] === aviso.idEmpresa) r[id] = { nombre: nombres[id], rol: roles[id], ts: aviso.ts }
+    }
+    return r
+  }, [avisos, nombres, roles, empresaDe])
 
   return { nombres, fotos, roles, plantel, movers, gpsOff, mqttOn }
 }

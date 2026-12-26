@@ -20,6 +20,7 @@ import { useEnvioClientesErp } from '../../hooks/useCodigoClienteMin'
 import { normalizar } from '../../lib/texto'
 import { asignarRepartidorMasivo } from '../repartidor/useEntregas'
 import useListaProgresiva from '../../hooks/useListaProgresiva'
+import { useARevisar, DIAS_A_REVISAR } from './useARevisar'
 
 /**
  * REVISAR LOS PEDIDOS. Pantalla de gestión (encargado / admin / superadmin).
@@ -111,7 +112,9 @@ function rangoDeFechas(a, b) {
 
 export default function PedidosView({ onToast }) {
   const { user, rol, idEmpresa, perfil } = useAuth()
-  const { esTodas } = useTenant()
+  const { esTodas, idEmpresaActiva } = useTenant()
+  const aRevisar = useARevisar({ idEmpresa: idEmpresaActiva, esTodas, userId: user?.id })
+  const [soloRevisar, setSoloRevisar] = useState(false)
   // La llave del envío de clientes (db/92): con ella prendida, un pedido espera a que su cliente
   // nuevo llegue al ERP. Va como argumento para que la lista diga lo mismo que `pedido_exportable`.
   const { activo: clientesActivo } = useEnvioClientesErp(idEmpresa)
@@ -198,8 +201,8 @@ export default function PedidosView({ onToast }) {
 
   // Lo que se ve: la pestaña, pasada por el buscador y los filtros. Los filtros de estado, de
   // repartidor y de exportación son de la lista viva; en la papelera sólo aplica el buscador.
-  const hayFiltro = !!(busqueda.trim() || (!enPapelera && (filtroEstado || filtroRepartidor || filtroLote || filtroEntrega)))
-  const hayFiltroLista = !!(busquedaDif.trim() || (!enPapeleraLista && (filtroEstadoDif || filtroRepartidorDif || filtroLoteDif || filtroEntrega)))
+  const hayFiltro = !!(busqueda.trim() || (!enPapelera && (filtroEstado || filtroRepartidor || filtroLote || filtroEntrega || soloRevisar)))
+  const hayFiltroLista = !!(busquedaDif.trim() || (!enPapeleraLista && (filtroEstadoDif || filtroRepartidorDif || filtroLoteDif || filtroEntrega || soloRevisar)))
   const diaEntregaFiltro = filtroEntrega === 'hoy' ? hoyStr()
     : filtroEntrega === 'manana' ? hoyStr(new Date(Date.now() + 86400000))
     : filtroEntrega === 'fecha' ? diaEntregaElegido : ''
@@ -221,12 +224,13 @@ export default function PedidosView({ onToast }) {
       if (filtroLoteDif === 'erp_asignar' && (!p.erp_estado || p.id_repartidor)) return false
       if (filtroLoteDif && !ETIQUETA_FILTRO_ERP[filtroLoteDif] && filtroLoteDif !== 'sin' && filtroLoteDif !== 'ret' && String(p.export_lote || '') !== filtroLoteDif) return false
       if (diaEntregaFiltro && diaEntrega(p) !== diaEntregaFiltro) return false
+      if (soloRevisar && !aRevisar.has(p.id)) return false
       return true
     })
-  }, [pedidosVista, busquedaDif, enPapeleraLista, filtroEstadoDif, filtroRepartidorDif, filtroLoteDif, diaEntregaFiltro, retencion])
+  }, [pedidosVista, busquedaDif, enPapeleraLista, filtroEstadoDif, filtroRepartidorDif, filtroLoteDif, diaEntregaFiltro, retencion, soloRevisar, aRevisar])
   // La lista se dibuja de a poco (60 y de a 100 al bajar). Cambiar un filtro vuelve arriba; la carga
   // progresiva (la lista que crece sola mientras llegan páginas) no.
-  const claveLista = `${vistaDif}|${desde}|${hasta}|${busquedaDif}|${filtroEstadoDif}|${filtroRepartidorDif}|${filtroLoteDif}|${diaEntregaFiltro}|${[...vendedoresSelDif].join(',')}`
+  const claveLista = `${vistaDif}|${desde}|${hasta}|${busquedaDif}|${filtroEstadoDif}|${filtroRepartidorDif}|${filtroLoteDif}|${diaEntregaFiltro}|${soloRevisar}|${[...vendedoresSelDif].join(',')}`
   const { visibles: pedidosDibujados, hayMas, faltan, mostrarMas, centinelaRef } = useListaProgresiva(pedidos, { clave: claveLista })
   // ¿La lista ya refleja lo último que se tocó? Mientras no, consolidar o exportar esperan un instante.
   const listaAlDia = busqueda === busquedaDif && vendedoresSel === vendedoresSelDif && filtroEstado === filtroEstadoDif
@@ -285,6 +289,26 @@ export default function PedidosView({ onToast }) {
     return frases.join(' ')
   }, [retenidos, retencion])
   const errorAhora = enPapeleraLista ? errorPapelera : error
+
+  // db/126: los marcados de los últimos 90 días, menos los que ya se anularon en esta pantalla.
+  const idsRevisar = useMemo(() => {
+    const anuladosYa = new Set(anuladosRango.map((p) => p.id))
+    return [...aRevisar.keys()].filter((id) => !anuladosYa.has(id))
+  }, [aRevisar, anuladosRango])
+
+  /** Muestra los marcados. Si alguno queda fuera del rango elegido, el rango pasa a cubrir esos días. */
+  function verARevisar() {
+    setVista('activos')
+    setBusqueda(''); setFiltroEstado(''); setFiltroRepartidor(''); setFiltroLote(''); setFiltroEntrega('')
+    setVendedoresSel(new Set())
+    const fechas = idsRevisar.map((id) => new Date(aRevisar.get(id).created_at)).sort((a, b) => a - b)
+    if (fechas.some((f) => f < new Date(desde) || f >= new Date(hasta))) {
+      setFechaDesde(hoyStr(fechas[0]))
+      setFechaHasta(hoyStr(fechas[fechas.length - 1]))
+      setRango('fechas')
+    }
+    setSoloRevisar(true)
+  }
 
   /* Las dos listas se recargan juntas SIEMPRE (botón "Reintentar"). Anular saca una fila de una y la
      mete en la otra, y borrar la saca de la papelera: refrescar sólo la pestaña que se está mirando
@@ -359,6 +383,7 @@ export default function PedidosView({ onToast }) {
     if (filtroRepartidorDif) otros.push(filtroRepartidorDif === 'sin' ? 'Sin repartidor' : `Repartidor: ${nombreRep(filtroRepartidorDif)}`)
     if (filtroLoteDif) otros.push(filtroLoteDif === 'sin' ? 'ERP: sin exportar' : filtroLoteDif === 'ret' ? 'ERP: retenidos' : ETIQUETA_FILTRO_ERP[filtroLoteDif] || `ERP: lote #${filtroLoteDif}`)
     if (diaEntregaFiltro) otros.push(`Entrega: ${dd(diaEntregaFiltro)}`)
+    if (soloRevisar) otros.push('Para revisar')
     if (busquedaDif.trim()) otros.push(`Búsqueda: "${busquedaDif.trim()}"`)
     setConsolidado({
       pedidos: lista,
@@ -611,7 +636,7 @@ export default function PedidosView({ onToast }) {
           )}
           {hayFiltro && (
             <button
-              onClick={() => { setBusqueda(''); setFiltroEstado(''); setFiltroRepartidor(''); setFiltroLote(''); setFiltroEntrega('') }}
+              onClick={() => { setBusqueda(''); setFiltroEstado(''); setFiltroRepartidor(''); setFiltroLote(''); setFiltroEntrega(''); setSoloRevisar(false) }}
               className="lu-press"
               style={sx('margin-left:auto;padding:5px 10px;border:none;background:transparent;color:var(--deep);font-size:11.5px;font-weight:600;cursor:pointer')}
             >Limpiar filtros</button>
@@ -626,6 +651,20 @@ export default function PedidosView({ onToast }) {
           {filtroLote !== 'ret' && (
             <button onClick={() => setFiltroLote('ret')} className="lu-press" style={sx('padding:5px 10px;border:1px solid var(--warning);border-radius:99px;background:transparent;color:var(--warning);font-size:11.5px;font-weight:700;cursor:pointer')}>Ver cuáles</button>
           )}
+        </div>
+      )}
+
+      {/* ── Para revisar ─────────────────────────────────────────────────────────────────
+          Discreto a propósito: no frena nada, es para mirarlo cuando haya un rato. */}
+      {!enPapelera && idsRevisar.length > 0 && (
+        <div style={sx('display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;margin-bottom:12px;border:1px solid var(--line2);border-radius:var(--r-lg);font-size:12px;color:var(--muted);line-height:1.5')}>
+          <span style={sx('flex:1;min-width:200px')}>
+            <b style={sx('color:var(--warning)')}>{idsRevisar.length === 1 ? '1 pedido para revisar' : `${idsRevisar.length} pedidos para revisar`}</b>
+            {' '}en los últimos {DIAS_A_REVISAR} días: el total no coincide con los renglones o falta un producto.
+          </span>
+          <button type="button" onClick={soloRevisar ? () => setSoloRevisar(false) : verARevisar} aria-pressed={soloRevisar} className="lu-press"
+            style={sx('min-height:32px;padding:5px 11px;border:1px solid var(--line2);border-radius:99px;background:transparent;color:var(--deep);font-size:11.5px;font-weight:600;cursor:pointer')}
+          >{soloRevisar ? 'Ver todos' : 'Ver cuáles'}</button>
         </div>
       )}
 
@@ -721,6 +760,7 @@ export default function PedidosView({ onToast }) {
             elegible={elegible}
             marcado={elegible && seleccion.has(p.id)}
             motivoRet={retencion(p)}
+            revisar={aRevisar.has(p.id)}
             nombreRepartidor={p.id_repartidor ? (nombreRepartidor.get(p.id_repartidor) || '—') : ''}
             onTocar={onTocar}
           />
@@ -801,6 +841,7 @@ export default function PedidosView({ onToast }) {
         detalle={detalle}
         rol={rol}
         userId={user?.id || null}
+        revision={aRevisar.get(detalle?.pedido?.id)?.motivos}
         onCerrar={() => setDetalle(null)}
         onToast={onToast}
         onAplicado={alAplicado}
@@ -864,7 +905,7 @@ function ChipErp({ p }) {
   )
 }
 
-const FilaPedido = memo(function FilaPedido({ p, enPapelera, conTilde, elegible, marcado, motivoRet, nombreRepartidor, onTocar }) {
+const FilaPedido = memo(function FilaPedido({ p, enPapelera, conTilde, elegible, marcado, motivoRet, revisar, nombreRepartidor, onTocar }) {
   const anulado = p.estado === 'Anulado'
   return (
     <div
@@ -909,6 +950,9 @@ const FilaPedido = memo(function FilaPedido({ p, enPapelera, conTilde, elegible,
             </span>
           )}
           <ChipErp p={p} />
+          {revisar && !anulado && (
+            <span style={{ ...sx('padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid var(--warning)'), color: 'var(--warning)' }}>Revisar</span>
+          )}
           {/* Retenido (db/74): el canal no lo manda hasta que se cargue el código que falta.
               db/92: o hasta que su cliente nuevo llegue al ERP, que no pide cargar nada. */}
           {motivoRet && (

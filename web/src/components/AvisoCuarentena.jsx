@@ -27,6 +27,9 @@ const EN_PALABRAS = [
   ['zona-ajena', 'Esa zona es de otro vendedor: el cliente no se cambió de zona.'],
   ['cliente-ajeno', 'Ese cliente es de otro vendedor: no se cambió de zona.'],
   ['rastreo-de-alta-no-editable', 'Quién creó el cliente y cuándo no se pueden cambiar.'],
+  ['repartidor-solo-gestion', 'El repartidor lo asigna un admin o un encargado: ese cambio no se aplicó.'],
+  ['entrega-solo-repartidor', 'Un pedido en reparto lo cambia o lo anula su repartidor, un admin o un encargado: ese cambio no se aplicó.'],
+  ['pedido-no-nace-en-reparto', 'Un pedido nuevo entra pendiente y sin repartidor: este no se guardó.'],
   ['pedido-ya-exportado', 'El pedido ya se había descargado al sistema de gestión: esta corrección no se aplicó. Lo que faltaba va en un ticket nuevo; lo demás se corrige en el sistema de gestión.'],
 ]
 

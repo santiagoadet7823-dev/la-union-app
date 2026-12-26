@@ -11,6 +11,7 @@
     "dev:crm": "vite --config vite.crm.config.js",
     "build:crm": "vite build --config vite.crm.config.js && node -e \"require('fs').renameSync('dist-crm/crm.html','dist-crm/index.html')\"",
     "lint": "eslint src",
+    "test": "vitest run",
     "cap:sync": "cap sync",
     "cap:android": "cap sync android && cap open android",
     "cap:ios": "cap sync ios && cap open ios",
@@ -31,8 +32,6 @@
     "@supabase/supabase-js": "^2.110.0",
     "leaflet": "^1.9.4",
     "lightweight-charts": "^5.2.1",
-    "papaparse": "^5.5.4",
-    "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "xlsx": "^0.18.5",
@@ -54,6 +53,7 @@
     "terser": "^5.49.0",
     "typescript": "^6.0.3",
     "vite": "^7.0.0",
-    "vite-plugin-pwa": "^1.0.0"
+    "vite-plugin-pwa": "^1.0.0",
+    "vitest": "^4.1.12"
   }
 }

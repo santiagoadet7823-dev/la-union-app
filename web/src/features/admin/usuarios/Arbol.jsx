@@ -152,7 +152,7 @@ export default function Arbol({
   return (
     <div style={sx('display:flex;flex-direction:column;min-height:0;height:100%')}>
       <div style={sx('padding:14px 14px 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)')}>
-        <label style={sx('display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;border-radius:11px;border:1px solid var(--line2);background:var(--surface2);color:var(--faint)')}>
+        <label className="lu-buscador" style={sx('display:flex;align-items:center;gap:8px;height:44px;padding:0 10px;border-radius:11px;border:1px solid var(--line2);background:var(--surface2);color:var(--faint)')}>
           <IcoBuscar />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={nivelEmpresa ? 'Buscar en todas las empresas' : 'Buscar por nombre, email, código o zona'}
             style={sx('flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:max(13px, var(--piso-entrada));color:var(--text);font-family:var(--font-body)')} />
@@ -335,7 +335,7 @@ export function ListaEquipo({
           texto={`${red.sinRed ? 'El teléfono no tiene señal.' : 'El servidor no respondió bien.'} Estás viendo los datos de ${hace(red.actualizadoTs) || 'hace un momento'}.`} />
       )}
 
-      <label style={sx('display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-1) 0 var(--sp-3);border-radius:var(--r-md);border:1px solid var(--line2);background:var(--surface);color:var(--muted)')}>
+      <label className="lu-buscador" style={sx('display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-1) 0 var(--sp-3);border-radius:var(--r-md);border:1px solid var(--line2);background:var(--surface);color:var(--muted)')}>
         <IcoBuscar size={18} />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar persona" aria-label={nivelEmpresa ? 'Buscar persona en todas las empresas por nombre, email, código o zona' : 'Buscar persona por nombre, email, código o zona'}
           style={sx('flex:1;min-width:0;min-height:2.75rem;border:0;outline:0;background:transparent;font-size:16px;color:var(--text);font-family:inherit')} />

@@ -1,0 +1,12 @@
+# Cloudflare Pages: cabeceras de app.dist-at.com y arm.dist-at.com (V-02 de la auditoría del frontend).
+# El build completa __HASHES__ con los scripts en línea de cada HTML (vite.config.cabeceras.js).
+# La CSP va en modo aviso. Para exigirla: renombrar a Content-Security-Policy y sumar frame-ancestors 'none'
+# (en modo aviso el navegador ignora esa directiva; mientras tanto el marco ya lo niega X-Frame-Options).
+# Un origen nuevo (mapa, API, fotos) se agrega acá.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(self), microphone=(self)
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' __HASHES__; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://api.dist-at.com https://*.tile.openstreetmap.org https://tiles.stadiamaps.com https://*.googleusercontent.com; font-src 'self'; connect-src 'self' data: blob: https://api.dist-at.com wss://api.dist-at.com https://router.project-osrm.org; media-src 'self' blob: https://api.dist-at.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'

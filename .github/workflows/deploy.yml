@@ -23,7 +23,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Sin linter y pruebas en verde no se publica nada.
+  verificar:
+    uses: ./.github/workflows/ci.yml
+    with:
+      sin_builds: true
+
   deploy:
+    needs: verificar
     runs-on: ubuntu-latest
     # ⚠️ Desde la reestructuración a monorepo (17/08/2026) el cliente React vive en `web/`.
     defaults:
@@ -50,6 +57,7 @@ jobs:
   # Corre solo cuando existe la variable del repo `ARM_PAGES_PROJECT` (nombre del proyecto de Pages
   # que tiene el dominio arm.dist-at.com). Sin esa variable, este job se saltea.
   deploy-arm:
+    needs: verificar
     if: ${{ vars.ARM_PAGES_PROJECT != '' }}
     runs-on: ubuntu-latest
     defaults:

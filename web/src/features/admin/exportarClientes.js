@@ -1,6 +1,7 @@
 import { descargarArchivo } from '../../services/download'
 import { hoyStr } from '../../lib/format'
 import { etiquetaIva, formatoCuit } from '../../lib/cuit'
+import { neutralizarFormula } from '../../lib/csv'
 
 /**
  * Baja la cartera COMPLETA a una planilla (.xlsx o .csv) para editarla afuera y volver a subirla
@@ -210,7 +211,9 @@ export async function exportarClientes({ clientes, zonas, perfiles, fiscal = nul
     const XLSX = await import('xlsx-js-style')
     const base = filasPlanillaClientes(clientes, zonas, perfiles, fiscal)
     const { filas, huecos, sinCodigo, archivados, huecosOmitidos } = ordenarPlanilla(base, { completarHuecos })
-    const ws = XLSX.utils.json_to_sheet(filas.map(({ _hueco, ...f }) => f), { header: COLUMNAS })
+    // El .xlsx guarda texto como texto; el CSV hay que protegerlo (ver lib/csv.js).
+    const celda = formato === 'csv' ? (f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, neutralizarFormula(v)])) : (f) => f
+    const ws = XLSX.utils.json_to_sheet(filas.map(({ _hueco, ...f }) => celda(f)), { header: COLUMNAS })
     // Un ancho por columna, en el orden de `COLUMNAS`.
     ws['!cols'] = [
       { wch: 8 }, { wch: 36 }, { wch: 16 }, { wch: 30 }, { wch: 6 }, { wch: 7 }, { wch: 18 }, { wch: 14 }, { wch: 11 },

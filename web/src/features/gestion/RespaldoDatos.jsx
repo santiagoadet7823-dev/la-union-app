@@ -5,6 +5,7 @@ import { descargarArchivo } from '../../services/download'
 import { useTenant } from '../../context/TenantContext'
 import { useDevice } from '../../context/DeviceContext'
 import { hoyStr } from '../../lib/format'
+import { neutralizarFormula } from '../../lib/csv'
 
 /**
  * RESPALDO MENSUAL POR EMPRESA.
@@ -76,10 +77,10 @@ const MAESTRAS = [
   { tabla: 'metas', empresa: 'id_empresa', orden: 'id_usuario', label: 'Metas de vendedores' },
 ]
 
-/** Una celda de CSV: comillas dobles siempre, y las internas escapadas. Null → vacío. */
+/** Una celda de CSV: comillas dobles siempre, y las internas escapadas. Null → vacío. Sin fórmulas. */
 function celda(v) {
   if (v === null || v === undefined) return ''
-  const s = typeof v === 'object' ? JSON.stringify(v) : String(v)
+  const s = typeof v === 'object' ? JSON.stringify(v) : String(neutralizarFormula(v))
   return '"' + s.replace(/"/g, '""') + '"'
 }
 

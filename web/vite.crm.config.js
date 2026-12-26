@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { cabeceras } from './vite.config.cabeceras.js'
 
 /**
  * Build APARTE del ARM de WhatsApp (arm.dist-at.com, plan 41 paso 4; 09/11/2026; antes "CRM").
@@ -17,7 +18,7 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: '/',
   define: { global: 'globalThis' },
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), cabeceras()],
   server: { port: 5174, strictPort: true, open: false },
   build: {
     outDir: 'dist-crm',

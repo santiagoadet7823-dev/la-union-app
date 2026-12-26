@@ -495,7 +495,7 @@ export function ConfirmarAccion({ pedido, onClose, onConfirmar }) {
       footer={
         <div style={sx('display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--sp-2);width:100%')}>
           <button type="button" onClick={onClose} className="lu-press" style={btnSec}>Cancelar</button>
-          <button type="button" onClick={onConfirmar} className="lu-press" style={btnPri(true)}>{e?.etiqueta || 'Confirmar'}</button>
+          <button type="button" onClick={onConfirmar} className="lu-press" style={(e?.peligro ? btnPeligro : btnPri)(true)}>{e?.etiqueta || 'Confirmar'}</button>
         </div>
       }>
       <div style={sx('font-size:var(--fs-md);line-height:1.5;color:var(--text)')}>{e?.texto}</div>

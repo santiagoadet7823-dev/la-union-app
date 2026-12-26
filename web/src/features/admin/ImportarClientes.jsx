@@ -5,6 +5,8 @@ import { useCatalog, mapCliente } from '../../context/CatalogContext'
 import { useAuth } from '../../context/AuthContext'
 import { fetchClientesFiscal, fetchClientesServidor } from '../../services/data/catalogo'
 import { normalizarCuit, cuitValido, CONDICIONES_IVA } from '../../lib/cuit'
+import { quitarNeutralizacion } from '../../lib/csv'
+import { coord, LECTURA_CSV } from '../../lib/planillaClientes'
 import { descargarArchivo } from '../../services/download'
 import { Bajar, ChevronLeft, Subir } from '../../components/icons'
 
@@ -55,12 +57,6 @@ const ALIAS = {
 const norm = normalizar
 const soloEnteroZona = (v) => { const m = norm(v).match(/\d+/); return m ? Number(m[0]) : null }
 // Coordenada con coma o punto decimal; `null` si la celda está vacía o no es un número.
-const coord = (v) => {
-  const s = String(v ?? '').trim().replace(',', '.')
-  if (!s) return null
-  const n = Number(s)
-  return Number.isFinite(n) ? n : null
-}
 // si/no → true/false. `null` = celda vacía (no tocar) — la misma semántica de "vacío no pisa".
 const siNo = (v) => {
   const s = norm(v)
@@ -151,7 +147,7 @@ export default function ImportarClientes({ onClose, onToast }) {
       // `codepage` es para el CSV que Excel guarda sin UTF-8 (cp1252): sin él las tildes llegan rotas
       // y "Almacén" deja de parecerse a "Almacén" para el detector de duplicados. Un CSV con BOM
       // (como el que exporta la app) lo ignora y se lee como UTF-8.
-      const wb = XLSX.read(buf, { type: 'array', codepage: 1252 })
+      const wb = XLSX.read(buf, { type: 'array', ...LECTURA_CSV })
       const { data: cartera, error: eCartera } = await fetchClientesServidor(idEmpresa)
       if (eCartera) {
         onToast?.('No se pudo leer la cartera del servidor. Revisá la conexión y volvé a elegir la planilla.')
@@ -173,7 +169,7 @@ export default function ImportarClientes({ onClose, onToast }) {
         const campo = {}
         for (const k of Object.keys(r)) {
           const dest = ALIAS[norm(k)]
-          if (dest && campo[dest] == null) campo[dest] = r[k]
+          if (dest && campo[dest] == null) campo[dest] = quitarNeutralizacion(r[k])
         }
         const codigo = String(campo.codigo ?? '').trim()
         const nombre = String(campo.nombre ?? '').trim()
@@ -224,8 +220,8 @@ export default function ImportarClientes({ onClose, onToast }) {
           horario: String(campo.horario ?? '').trim(),
           telefono: String(campo.telefono ?? '').trim(),
           contacto: String(campo.contacto ?? '').trim(),
-          lat: coord(campo.lat),
-          lng: coord(campo.lng),
+          lat: coord(campo.lat, 90),
+          lng: coord(campo.lng, 180),
           archivado, cambioArchivo,
           condicion_iva, cuit, fiscalMal,
           zonaTexto, zona, estado,

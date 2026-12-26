@@ -112,10 +112,10 @@ export default function GpsGate({ children }) {
   const prev = useRef(activo)
   useEffect(() => {
     if (!enHorario) { prev.current = activo; return }
-    if (prev.current && !activo) publicarAlerta({ id, nombre, rol, idEmpresa, tipo: 'gps-off', ts: Date.now() })
-    if (!prev.current && activo) publicarAlerta({ id, nombre, rol, idEmpresa, tipo: 'gps-on', ts: Date.now() })
+    if (prev.current && !activo) publicarAlerta({ id, idEmpresa, tipo: 'gps-off', ts: Date.now() })
+    if (!prev.current && activo) publicarAlerta({ id, idEmpresa, tipo: 'gps-on', ts: Date.now() })
     prev.current = activo
-  }, [activo, enHorario, id, nombre, rol, idEmpresa])
+  }, [activo, enHorario, id, idEmpresa])
 
   // GPS OK → mostramos la app y, encima, el aviso de "Permitir siempre" (una vez, solo nativo).
   if (activo) return <>{children}<PermisoSiemprePrompt /></>

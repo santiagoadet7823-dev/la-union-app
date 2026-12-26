@@ -9,6 +9,11 @@
  */
 const MS_48H = 48 * 3600 * 1000
 
+export const esGestion = (rol) => rol === 'superadmin' || rol === 'admin' || rol === 'encargado'
+
+/** db/126: un pedido en reparto lo mueve (y por lo tanto lo anula) gestión o su repartidor, no quien lo tomó. */
+export const anulaSoloGestion = (p, rol) => !esGestion(rol) && ['En camino', 'Entregado', 'No entregado'].includes(p?.estado)
+
 export function estadoDePedido(p, ahora = Date.now()) {
   if (!p) return null
   const e = p.estado

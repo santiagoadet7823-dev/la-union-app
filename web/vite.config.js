@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import legacy from '@vitejs/plugin-legacy'
+import { cabeceras } from './vite.config.cabeceras.js'
 
 // base './' → funciona en Capacitor (assets relativos desde el bundle nativo).
 export default defineConfig({
@@ -53,6 +54,24 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,csv,woff2}'],
+        // Solo en la web (el APK no cambia): la copia para navegadores viejos y las librerías de Excel
+        // no se bajan de entrada, sino al usarlas, y quedan guardadas (V-11: eran 4,7 de 7,3 MB).
+        ...(process.env.CAP_BUILD ? {} : {
+          globIgnores: ['**/*-legacy-*.js', 'assets/xlsx*.js'],
+          // El service worker no contesta con la app en `/oauth`: el enlace del correo vuelve al APK por
+          // `/oauth.html?code=…` (Pages lo lleva a `/oauth?code=…`) y tiene que llegar la página puente.
+          navigateFallbackDenylist: [/^\/oauth(\.html)?(\?|$)/],
+          runtimeCaching: [{
+            urlPattern: /\/assets\/(xlsx[^/]*|[^/]*-legacy-[^/]*)\.js$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'distat-a-pedido',
+              // Los nombres llevan hash: el tope solo saca las versiones viejas.
+              expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              cacheableResponse: { statuses: [200] },
+            },
+          }],
+        }),
       },
     }),
     // Solución DEFINITIVA de compatibilidad con WebViews viejos (ver .browserslistrc):
@@ -65,5 +84,6 @@ export default defineConfig({
     legacy({
       modernPolyfills: true,
     }),
+    cabeceras(),
   ],
 })

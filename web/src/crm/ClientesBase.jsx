@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useClientesBase, clientesParaCsv, rpc, textoError } from './datos'
+import { neutralizarFormula } from '../lib/csv'
 
 /**
  * Base de clientes del ARM (plan 51): separa los que tienen el teléfono cargado de los que faltan.
@@ -51,7 +52,7 @@ function Telefono({ fila, soloVer, onGuardado }) {
 }
 
 function bajarCsv(filas, nombre) {
-  const esc = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`
+  const esc = (s) => `"${String(neutralizarFormula(s) ?? '').replace(/"/g, '""')}"`
   const lineas = [['Código', 'Comercio', 'Dirección', 'Localidad', 'Zona', 'Vendedor', 'Teléfono', 'Estado'].map(esc).join(';'),
     ...filas.map((f) => [f.codigo, f.nombre, f.direccion, f.localidad, f.zona, f.vendedor, f.telefono, ESTADO[f.estado_tel]?.[0] || f.estado_tel].map(esc).join(';'))]
   const blob = new Blob(['﻿' + lineas.join('\r\n')], { type: 'text/csv;charset=utf-8' })

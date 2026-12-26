@@ -416,7 +416,7 @@ export default function EmpresasView({ onToast }) {
 
       {/* Desactivar corta el acceso de toda la empresa (db/125): se confirma. Activar no pregunta. */}
       <ConfirmarAccion
-        pedido={apagar ? { titulo: `Desactivar ${apagar.nombre}`, texto: 'Se corta el acceso de toda la empresa: las cuentas, el GPS de los teléfonos y el ERP (precios y pedidos). No se borra nada: al activarla de nuevo vuelve todo.', etiqueta: 'Desactivar empresa' } : null}
+        pedido={apagar ? { titulo: `Desactivar ${apagar.nombre}`, texto: 'Se corta el acceso de toda la empresa: las cuentas, el GPS de los teléfonos y el ERP (precios y pedidos). No se borra nada: al activarla de nuevo vuelve todo.', etiqueta: 'Desactivar empresa', peligro: true } : null}
         onClose={() => setApagar(null)}
         onConfirmar={() => { if (apagar) toggle(apagar); setApagar(null) }} />
     </div>

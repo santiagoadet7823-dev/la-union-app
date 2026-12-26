@@ -40,6 +40,10 @@
   pointer-events: none;
 }
 .lu-fila:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+/* Buscador con lupa: el input no tiene borde, el foco lo marca la caja. Con `outline` y no con el color del
+   borde, que va inline y le ganaría a esta regla. */
+.lu-buscador:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
 button.lu-fila:active, a.lu-fila:active { background: var(--surface2); }
 button.lu-fila:disabled { cursor: default; opacity: 0.5; }
 @media (hover: hover) {

@@ -1,5 +1,6 @@
 import { descargarArchivo } from '../../services/download'
 import { pintar } from '../admin/exportarClientes'
+import { neutralizarFormula } from '../../lib/csv'
 
 /**
  * DESCARGAS DEL CONSOLIDADO DE ARTÍCULOS (plan 42): Excel y CSV. El PDF sale del nodo imprimible de
@@ -147,7 +148,7 @@ export async function exportarConsolidadoCsv(c, meta) {
   const celda = (v) => {
     if (v === '' || v == null) return ''
     if (typeof v === 'number') return String(v).replace('.', ',')
-    const s = String(v)
+    const s = String(neutralizarFormula(v))
     return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   const lineas = []

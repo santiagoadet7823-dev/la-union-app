@@ -8,6 +8,7 @@ import { asignarRepartidor } from '../repartidor/useEntregas'
 import { anularPedido, borrarPedido } from './anularPedido'
 import { yaExportado, MSG_EXPORTADO } from './exportado'
 import { textoPapelera, porVencer } from './papelera'
+import { anulaSoloGestion, esGestion } from './estadoPedido'
 import { edicionesDePedido } from './editarPedido'
 import { supabase } from '../../services/supabase'
 import NovedadesPedido from './NovedadesPedido'
@@ -24,7 +25,8 @@ import NovedadesPedido from './NovedadesPedido'
  * y lo decide la base. Acá no hay una sola condición de permiso que no sea para **no ofrecer** un
  * botón que RLS va a rechazar.
  *
- * props: { detalle: {pedido, lineas} | null, rol, userId, onCerrar, onToast, onAplicado({ accion, pedido }), onTicket, onEditar }
+ * props: { detalle: {pedido, lineas} | null, rol, userId, revision, onCerrar, onToast, onAplicado({ accion, pedido }), onTicket, onEditar }
+ *   revision: motivos de `pedidos_a_revisar` (db/126) de este pedido; lo pasa solo la pantalla de gestión.
  *   onAplicado: la fila como queda tras 'anular' / 'asignar', o el pedido que se acaba de 'borrar'.
  *   La pantalla de arriba la aplica a sus listas; nada relee (ver usePedidos.aplicar).
  */
@@ -49,7 +51,7 @@ const ETIQUETA_DIFERENCIA = {
   precio: 'Precio',
 }
 
-export default function DetallePedido({ detalle, rol, userId, onCerrar, onToast, onAplicado, onTicket, onEditar }) {
+export default function DetallePedido({ detalle, rol, userId, revision, onCerrar, onToast, onAplicado, onTicket, onEditar }) {
   const [motivo, setMotivo] = useState('')
   const [confirmandoBorrado, setConfirmandoBorrado] = useState(false)
   const [trabajando, setTrabajando] = useState(false)
@@ -82,7 +84,7 @@ export default function DetallePedido({ detalle, rol, userId, onCerrar, onToast,
   // su gente): esa parte la resuelve `ids_a_mi_cargo()` en el servidor, y repetir la jerarquía en el
   // cliente sería tener dos verdades sobre lo mismo. Lo único que se repite es lo que se puede
   // afirmar sin consultar la base: el rol y el estado del pedido.
-  const puedeBorrar = ['superadmin', 'admin', 'encargado'].includes(rol) && anulado && !sinSubir
+  const puedeBorrar = esGestion(rol) && anulado && !sinSubir
   // 🔑 LA VENTANA DE EDICIÓN (03/09/2026): sólo mientras el pedido sigue Pendiente. Cuando el
   // repartidor lo pasa a "En camino" se cierra — nadie corrige lo que ya salió a la calle. Acá se
   // repite la condición de `items_upd`/`items_del` (db/55) SOLO para no ofrecer un botón que la base
@@ -94,6 +96,11 @@ export default function DetallePedido({ detalle, rol, userId, onCerrar, onToast,
   // el pedido sigue Pendiente y sin embargo no se puede tocar.
   const exportado = yaExportado(pedido)
   const puedeEditar = !!onEditar && !anulado && !sinSubir && pedido?.estado === 'Pendiente' && !exportado
+  const enManosDelReparto = anulaSoloGestion(pedido, rol)
+  // La suma se hace con las líneas abiertas: si ya se corrigió, el aviso de total desaparece solo.
+  const sumaRenglones = lineas.reduce((a, l) => a + Number(l.cantidad || 0) * Number(l.precio_unitario || 0), 0)
+  const totalDistinto = !!revision?.includes('total-distinto') && Math.abs(Number(pedido?.monto_total || 0) - sumaRenglones) > 1
+  const sinProducto = !!revision?.includes('renglon-sin-producto')
 
   // Al cambiar de pedido se limpia el formulario. Sin esto, el motivo tipeado para uno quedaría
   // cargado al abrir el siguiente y se anularía el equivocado con el texto del anterior.
@@ -195,7 +202,13 @@ export default function DetallePedido({ detalle, rol, userId, onCerrar, onToast,
               </div>
             )}
 
-            {!anulado && !sinSubir && !exportado && (
+            {!anulado && !sinSubir && !exportado && enManosDelReparto && (
+              <div style={sx('padding:11px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--surface2);color:var(--muted);font-size:12.5px;line-height:1.45')}>
+                Este pedido ya está en reparto. Para anularlo, pedíselo a un admin o a un encargado.
+              </div>
+            )}
+
+            {!anulado && !sinSubir && !exportado && !enManosDelReparto && (
               <>
                 <input
                   value={motivo}
@@ -276,6 +289,14 @@ export default function DetallePedido({ detalle, rol, userId, onCerrar, onToast,
               }}>
                 {textoPapelera(pedido)}
               </div>
+            </div>
+          )}
+
+          {(totalDistinto || sinProducto) && !anulado && (
+            <div style={sx('margin-bottom:12px;padding:10px 12px;border:1px solid var(--warning);border-radius:11px;background:var(--warning-tint);font-size:12px;line-height:1.55;color:var(--text)')}>
+              <b>Para revisar.</b>
+              {totalDistinto && <div>El total del pedido es {fmtPesos(pedido.monto_total)} y los renglones suman {fmtPesos(sumaRenglones)}.</div>}
+              {sinProducto && <div>Tiene al menos un renglón sin producto del catálogo (marcado abajo).</div>}
             </div>
           )}
 
@@ -386,7 +407,10 @@ export default function DetallePedido({ detalle, rol, userId, onCerrar, onToast,
 
           {lineas.map((l) => (
             <div key={l.id} style={sx('display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)')}>
-              <div style={sx('flex:1;min-width:0;font-size:12.5px;line-height:1.35')}>{l.descripcion}</div>
+              <div style={sx('flex:1;min-width:0;font-size:12.5px;line-height:1.35')}>
+                {l.descripcion}
+                {sinProducto && !l.id_producto && <div style={sx('font-size:11px;font-weight:600;color:var(--warning)')}>Sin producto del catálogo</div>}
+              </div>
               <div style={sx('flex:none;font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--muted)')}>
                 {fmtCant(l.cantidad)} × {fmtPesos(l.precio_unitario)}
               </div>
