@@ -16,6 +16,9 @@
  *
  * **Nadie vuelve a resolver un precio por su cuenta. Todo pasa por acá.**
  *
+ * 🔴 La única excepción es la base: `precio_vigente` (db/123) repite esta regla para guardar el precio
+ * de lista de cada renglón. Si cambia `precioPara` o `normalizarEscalas`, cambia también allá.
+ *
  * Módulo puro: sin React, sin imports del proyecto. Así lo puede consumir tanto una pantalla como el
  * armado del pedido y el snapshot que viaja a la tablet.
  */

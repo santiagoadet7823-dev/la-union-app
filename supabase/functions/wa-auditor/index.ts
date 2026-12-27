@@ -73,10 +73,10 @@ async function clasificar(contexto: string) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(90_000),
-    // num_ctx igual al del asistente: otro valor obliga a Ollama a recargar el modelo.
+    // DEF.opciones: las mismas del asistente. Con otras, Ollama recarga el modelo.
     body: JSON.stringify({
       model: modelo, stream: false, think: false, format: ESQUEMA, keep_alive: -1,
-      options: { temperature: 0, num_ctx: 4096, num_predict: 300 },
+      options: { ...DEF.opciones, temperature: 0, num_predict: 300 },
       messages: [{ role: 'system', content: SISTEMA }, { role: 'user', content: contexto }],
     }),
   })

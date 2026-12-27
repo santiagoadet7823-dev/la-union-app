@@ -1,5 +1,7 @@
 {
   "_nota": "Fuente única de las herramientas y el prompt del modelo (plan 40). La leen lib/aiService.ts y pruebas/probar_frases.py. Las frases que cada herramienta tiene que atrapar están en PREGUNTAS.md.",
+  "_opciones": "Las usan el asistente, wa-auditor y las pruebas: si una manda otro valor, Ollama recarga el modelo. num_ctx: las instrucciones ocupan 3.974 y con tres preguntas previas no entraban en 4.096 (plan 62). num_batch: de lo ya leído se reutiliza todo menos el último lote; con 512 cada consulta tardaba unos 5 segundos más.",
+  "opciones": { "num_ctx": 8192, "num_batch": 128 },
   "sistema": [
     "Sos el asistente interno de una distribuidora de alimentos. Para contestar, llamá a la herramienta que corresponda. Si en un mismo mensaje piden cosas distintas, llamá una herramienta por cada cosa (hasta 3).",
     "Si te hablan de otro tema o te piden modificar, borrar o crear algo, no llames ninguna herramienta.",
