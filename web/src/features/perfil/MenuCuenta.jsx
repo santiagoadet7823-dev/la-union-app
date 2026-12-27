@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { sx } from '../../lib/sx'
 import { useAuth, identidadVisible } from '../../context/AuthContext'
 import { useDevice } from '../../context/DeviceContext'
@@ -16,10 +16,13 @@ import SelectorTema from '../../components/SelectorTema'
 import SelectorEmpresa from '../../components/SelectorEmpresa'
 import CompartirUbicacion from '../../components/CompartirUbicacion'
 import { GrupoLista, FilaLista } from '../../components/ui'
-import { Contraste, Lock, LogOut, Mapa, Monitor, Pin, Profile, Smartphone } from '../../components/icons'
+import { Contraste, Lock, LogOut, Mapa, Monitor, Pin, Profile, Smartphone, Truck } from '../../components/icons'
 import MiPerfilModal from './MiPerfilModal'
 import CambiarContrasenaModal from './CambiarContrasenaModal'
 import CodigosRecuperacionModal from './CodigosRecuperacionModal'
+import { accesoAsistente } from '../reparto/asistente/acceso'
+
+const DemoAsistente = lazy(() => import('../reparto/asistente/DemoAsistente'))
 
 /**
  * MENÚ DE CUENTA ÚNICO (01/10/2026, bloque C4 del rediseño). Brief v2 §3.12, informe 06 D2/D5 y
@@ -41,6 +44,7 @@ import CodigosRecuperacionModal from './CodigosRecuperacionModal'
  *   - Cuenta: Mi perfil · Cambiar contraseña (todos) · Verificación en dos pasos (admin y superadmin) ·
  *     Códigos de recuperación (quien ya la tiene activada) · Compartir ubicación (solo rastreados).
  *   - Preferencias: Tema (SelectorTema completo) · Vista Celular/PC (solo en la WEB).
+ *   - Próximamente (todos): la demostración del asistente de Reparto del día (plan 59).
  *   - Cerrar sesión, aparte y al final, en --danger.
  * "Soporte" no se dibuja: no hay un destino real todavía (brief §3.12).
  *
@@ -75,6 +79,7 @@ export default function MenuCuenta({ open, onClose, onToast, presentacion = 'hoj
   const [perfilOpen, setPerfilOpen] = useState(false)
   const [passOpen, setPassOpen] = useState(false)
   const [codigosOpen, setCodigosOpen] = useState(false)
+  const [demo, setDemo] = useState(null) // null = nunca abierta
 
   const cuerpo = (
     <CuerpoCuenta
@@ -86,6 +91,7 @@ export default function MenuCuenta({ open, onClose, onToast, presentacion = 'hoj
       onPerfil={() => { onClose?.(); setPerfilOpen(true) }}
       onPass={() => { onClose?.(); setPassOpen(true) }}
       onCodigos={() => { onClose?.(); setCodigosOpen(true) }}
+      onDemo={() => { onClose?.(); setDemo(true) }}
     />
   )
 
@@ -101,7 +107,29 @@ export default function MenuCuenta({ open, onClose, onToast, presentacion = 'hoj
       {perfilOpen && <MiPerfilModal onClose={() => setPerfilOpen(false)} onToast={onToast} />}
       {passOpen && <CambiarContrasenaModal onClose={() => setPassOpen(false)} onToast={onToast} />}
       {codigosOpen && <CodigosRecuperacionModal onClose={() => setCodigosOpen(false)} />}
+      {demo !== null && <Demostracion open={demo} onClose={() => setDemo(false)} />}
     </>
+  )
+}
+
+/** La demostración del asistente. Para admin y encargado se mira si su empresa ya lo tiene abierto. */
+function Demostracion({ open, onClose }) {
+  const { rol, idEmpresa } = useAuth()
+  const depende = rol === 'admin' || rol === 'encargado'
+  const [encendido, setEncendido] = useState(null) // null = todavía no se sabe
+  useEffect(() => {
+    if (!depende) return undefined
+    let vivo = true
+    supabase?.from('empresas').select('asistente').eq('id', idEmpresa).maybeSingle()
+      .then(({ data }) => { if (vivo) setEncendido(data?.asistente === true) })
+      .catch(() => { if (vivo) setEncendido(false) })
+    return () => { vivo = false }
+  }, [depende, idEmpresa])
+  const disponible = depende && encendido === null ? null : accesoAsistente({ rol, encendido }) === 'real'
+  return (
+    <Suspense fallback={null}>
+      <DemoAsistente open={open} onClose={onClose} disponible={disponible} />
+    </Suspense>
   )
 }
 
@@ -143,7 +171,7 @@ function PopoverCuenta({ open, onClose, children }) {
   )
 }
 
-function CuerpoCuenta({ abierto, onCerrar, onIrAJornada, propios, extra, onPerfil, onPass, onCodigos }) {
+function CuerpoCuenta({ abierto, onCerrar, onIrAJornada, propios, extra, onPerfil, onPass, onCodigos, onDemo }) {
   const { perfil, user, rol, signOut, mfaSiguiente, abrirMfaVoluntario } = useAuth()
   const { isMobile, setMode } = useDevice()
   const { puedeCambiarScope } = useTenant()
@@ -313,6 +341,11 @@ function CuerpoCuenta({ abierto, onCerrar, onIrAJornada, propios, extra, onPerfi
             extremo={<SegmentoVista celular={isMobile} onCambiar={setMode} />}
           />
         )}
+      </GrupoLista>
+
+      {/* ── Próximamente ── */}
+      <GrupoLista>
+        <FilaLista icono={Truck} etiqueta="Próximamente" detalle="Asistente de reparto: ver la demostración" onClick={onDemo} />
       </GrupoLista>
 
       {/* ── Cerrar sesión ── */}

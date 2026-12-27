@@ -41,6 +41,8 @@ export default function EmpresasView({ onToast }) {
   const [savingTel, setSavingTel] = useState(null)
   const [repartoEdit, setRepartoEdit] = useState(null) // id → 'YYYY-MM-DD'; null = no se pudo leer
   const [savingReparto, setSavingReparto] = useState(null)
+  const [asistentes, setAsistentes] = useState(null) // id → bool; null = no se pudo leer
+  const [savingAsistente, setSavingAsistente] = useState(null)
   const [apagar, setApagar] = useState(null)         // empresa que espera la confirmación para desactivarse
   // Estado del plan de Supabase (Feature F). RPC estado_plan (SECURITY DEFINER, solo superadmin).
   const [plan, setPlan] = useState(null)
@@ -133,6 +135,9 @@ export default function EmpresasView({ onToast }) {
     // Aparte: la columna la crea db/130, y sin ella la lista de empresas tiene que cargar igual.
     const { data: rep, error: errorReparto } = await supabase.from('empresas').select('id, reparto_desde')
     setRepartoEdit(errorReparto ? null : Object.fromEntries((rep || []).map((e) => [e.id, e.reparto_desde || ''])))
+    // Aparte por lo mismo: la columna la crea db/131.
+    const { data: asi, error: errorAsistente } = await supabase.from('empresas').select('id, asistente')
+    setAsistentes(errorAsistente ? null : Object.fromEntries((asi || []).map((e) => [e.id, e.asistente === true])))
     setLoading(false)
   }, [])
 
@@ -179,6 +184,17 @@ export default function EmpresasView({ onToast }) {
     // La RLS no da error al rechazar: devuelve cero filas.
     if (!data?.length) { onToast?.('No se guardó: la base no cambió ninguna empresa.'); return }
     onToast?.(dia ? `Arranque del reparto de ${e.nombre} guardado` : `Arranque del reparto de ${e.nombre} borrado`)
+    cargar()
+  }
+
+  // Abre el asistente de Reparto del día a los admin y encargados (plan 59, db/131).
+  async function guardarAsistente(e, abierto) {
+    setSavingAsistente(e.id)
+    const { data, error } = await supabase.from('empresas').update({ asistente: abierto }).eq('id', e.id).select('id')
+    setSavingAsistente(null)
+    if (error) { onToast?.('Error: ' + (error.message === 'requiere-aal2' ? error.hint : error.message)); return }
+    if (!data?.length) { onToast?.('No se guardó: la base no cambió ninguna empresa.'); return }
+    onToast?.(`Asistente de ${e.nombre} ${abierto ? 'abierto a admin y encargados' : 'cerrado a admin y encargados'}`)
     cargar()
   }
 
@@ -440,6 +456,19 @@ export default function EmpresasView({ onToast }) {
                       {savingReparto === e.id ? 'Guardando…' : 'Guardar fecha'}
                     </button>
                     <span style={sx('font-size:11px;color:var(--muted);flex:1;min-width:180px')}>Desde ese día, Reparto del día muestra lo que quedó sin entregar de días anteriores</span>
+                  </div>
+                )}
+                {asistentes && (
+                  <div style={sx('padding:0 10px 12px')}>
+                    <label style={sx('display:flex;align-items:center;gap:10px;min-height:2.75rem;font-size:13px;cursor:pointer')}>
+                      <input type="checkbox" checked={!!asistentes[e.id]} disabled={savingAsistente === e.id}
+                        onChange={(ev) => guardarAsistente(e, ev.target.checked)}
+                        style={sx('width:20px;height:20px;margin:0;flex:none;accent-color:var(--primary)')} />
+                      <span>
+                        Asistente abierto a admin y encargados
+                        <span style={sx('display:block;font-size:11px;color:var(--muted)')}>El superadmin lo tiene siempre. Sin marcar, los demás ven la demostración.</span>
+                      </span>
+                    </label>
                   </div>
                 )}
               </div>

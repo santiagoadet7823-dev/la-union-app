@@ -11,9 +11,10 @@ import {
  *
  * props: grupo, abierta, onAlternar(), seleccion (Set), onMarcar(ids, si), onPedido(p),
  * nombres (Map id → nombre), puedeAsignar, conDia (muestra para qué día era), margen (lugar que
- * ocupa abajo la barra de asignar, para que no tape lo enfocado)
+ * ocupa abajo la barra de asignar, para que no tape lo enfocado), sacados (Map id → motivo de los
+ * sacados del reparto de ese día)
  */
-export default function ZonaReparto({ grupo, abierta, onAlternar, seleccion, onMarcar, onPedido, nombres, puedeAsignar, conDia, margen }) {
+export default function ZonaReparto({ grupo, abierta, onAlternar, seleccion, onMarcar, onPedido, nombres, puedeAsignar, conDia, margen, sacados }) {
   const idLista = useId()
   const nombre = nombreZona(grupo.zona)
   const elegibles = grupo.pedidos.filter(elegibleReparto).map((p) => p.id)
@@ -71,6 +72,7 @@ export default function ZonaReparto({ grupo, abierta, onAlternar, seleccion, onM
               puedeAsignar={puedeAsignar}
               conDia={conDia}
               margen={margen}
+              sacado={sacados?.get(p.id)}
             />
           ))}
         </ul>
@@ -79,7 +81,7 @@ export default function ZonaReparto({ grupo, abierta, onAlternar, seleccion, onM
   )
 }
 
-function FilaPedido({ p, marcado, onMarcar, onPedido, repartidor, puedeAsignar, conDia, margen }) {
+function FilaPedido({ p, marcado, onMarcar, onPedido, repartidor, puedeAsignar, conDia, margen, sacado }) {
   const elegible = elegibleReparto(p)
   const etapa = ETAPAS.find((e) => e.k === etapaDe(p))
   const numero = p.numero ? `#${p.numero}` : 'sin número'
@@ -105,6 +107,7 @@ function FilaPedido({ p, marcado, onMarcar, onPedido, repartidor, puedeAsignar, 
         <span style={sx('display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-2);align-items:center;font-size:var(--fs-sm);color:var(--muted)')}>
           {etapa && <PildoraEstado tipo={etapa.tono || 'neutro'}>{etapa.rotulo}</PildoraEstado>}
           <span style={sx('overflow-wrap:anywhere')}>{repartidor ? `reparte ${repartidor}` : 'sin repartidor'}</span>
+          {sacado && <span style={sx('color:var(--warning);font-weight:600')}>Sacado: {sacado}</span>}
           {sinFecha(p) && <span style={sx('padding:0 var(--sp-1);border:1px dashed var(--line2);border-radius:var(--r-sm);font-size:var(--fs-xs)')}>sin fecha</span>}
           {conDia && <span>para el {diaCorto(diaDeReparto(p))}</span>}
           {puedeAsignar && !elegible && <span>no se reasigna</span>}

@@ -3,6 +3,7 @@ import { supabase } from '../../services/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useTenant } from '../../context/TenantContext'
 import { cambiosPendientesDe, EVENTO_CUARENTENA } from '../../services/sync/writeQueue'
+import { esFalloDeRed } from '../../lib/erroresAuth'
 import { codigoVendedorErp } from '../../lib/asciiPedidos'
 import { hoyStr } from '../../lib/format'
 import { mapComercio } from '../pedidos/usePedidos'
@@ -27,8 +28,8 @@ const TOPE_ANOTADOS = 200
 const SIN_CERRAR = ['Pendiente', 'En camino', 'No entregado']
 
 const SELECT = `
-  id, numero, estado, id_repartidor, fecha_entrega, created_at, exportado_ts,
-  cliente:clientes!pedidos_id_cliente_fkey ( codigo, nombre_comercio, localidad, exportado_ts, zona:zonas ( id, numero, abrev, nombre ) ),
+  id, numero, estado, id_repartidor, id_vendedor, id_cliente, fecha_entrega, created_at, exportado_ts,
+  cliente:clientes!pedidos_id_cliente_fkey ( codigo, nombre_comercio, localidad, lat, lng, exportado_ts, zona:zonas ( id, numero, abrev, nombre ) ),
   vendedor:perfiles!pedidos_id_vendedor_fkey ( nombre, codigo_erp, numero ),
   repartidor:perfiles!pedidos_id_repartidor_fkey ( id, nombre )
 `
@@ -95,10 +96,20 @@ async function contarFaltan(idEmpresa, dia, pendientes) {
   return faltan.size
 }
 
-/** El día de arranque de la empresa; null si no está cargado y undefined si no se pudo leer. */
+// Si la empresa tiene abierto el asistente, en memoria: sin señal vale lo último leído.
+const asistenteDe = new Map()
+
+/**
+ * El día de arranque de la empresa (null si no está cargado, undefined si no se pudo leer). De paso
+ * anota si tiene el asistente abierto.
+ */
 async function leerRepartoDesde(idEmpresa) {
-  const { data, error } = await supabase.from('empresas').select('reparto_desde').eq('id', idEmpresa).maybeSingle()
+  const pedir = (columnas) => supabase.from('empresas').select(columnas).eq('id', idEmpresa).maybeSingle()
+  let { data, error } = await pedir('reparto_desde, asistente')
+  // Sin la columna `asistente` (db/131) falla la consulta entera: el arranque se pide solo.
+  if (error && !esFalloDeRed(error)) ({ data, error } = await pedir('reparto_desde'))
   if (error) return undefined
+  asistenteDe.set(idEmpresa, data?.asistente === true)
   return data?.reparto_desde ? String(data.reparto_desde).slice(0, 10) : null
 }
 
@@ -247,6 +258,8 @@ export default function useRepartoDelDia(vista) {
     hoy,
     dia,
     rango: rangoAtrasados(desdeDe.current.get(idEmpresa), hoy),
+    repartoDesde: desdeDe.current.get(idEmpresa),
+    asistente: asistenteDe.get(idEmpresa) === true,
     filas: entrada?.filas || null,
     error: entrada?.error || null,
     leidoAt: entrada?.leidoAt || null,
