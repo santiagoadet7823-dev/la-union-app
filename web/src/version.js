@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.14'   // 27/12/2026: "En camino" solo si el repartidor lo marcó (db/129)
+export const APP_VERSION = '1.46.15'   // 27/12/2026: Reparto del día, el tablero para asignar por zona (plan 58, db/130)
