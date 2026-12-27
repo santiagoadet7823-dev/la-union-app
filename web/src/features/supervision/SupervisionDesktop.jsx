@@ -585,7 +585,9 @@ export default function SupervisionDesktop({ role = 'admin', vista = null, onIrA
         </header>
 
         {/* ===== ÁREA CENTRAL ===== */}
-        <main style={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
+        {/* Acá se desplaza la página, no este `main`: con `overflow` propio, la barra de asignar (sticky)
+            se pegaba al final de la lista y no al borde de la ventana. */}
+        <main style={{ flex: 1, minWidth: 0, overflowY: view === 'reparto' || view === 'pedidos' ? 'visible' : 'auto' }}>
           {esGestion ? (
             <DespachoGestion
               vista={view}
