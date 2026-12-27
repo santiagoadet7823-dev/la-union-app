@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../services/supabase'
 import { enqueueMutacion, flushMutaciones } from '../../services/sync/writeQueue'
 import { itemsDePedidos } from '../pedidos/usePedidos'
+import { diaDeReparto } from '../reparto/etapas'
 import { hoyStr } from '../../lib/format'
 
 /**
@@ -36,6 +37,7 @@ function fechasDeHoja() {
   return {
     hoy: hoyStr(dia(0)),
     piso: hoyStr(dia(-DIAS_ARRASTRE)),
+    desdeAyer: dia(-1).toISOString(),
     desdeHoy: dia(0).toISOString(),
     hastaHoy: dia(1).toISOString(),
     desdePiso: dia(-DIAS_ARRASTRE).toISOString(),
@@ -73,7 +75,9 @@ const fmtDiaHora = (ts) => (ts ? `${new Date(ts).toLocaleDateString('es-AR', { d
  *   · lo que tiene `fecha_entrega` hoy;
  *   · lo que no tiene fecha y se tomó hoy (el criterio de siempre);
  *   · lo que quedó sin terminar (Pendiente / En camino / No entregado) de los últimos
- *     `DIAS_ARRASTRE` días, por fecha de entrega o, sin ella, por fecha de toma.
+ *     `DIAS_ARRASTRE` días, por fecha de entrega o, sin ella, por fecha de toma;
+ *   · lo que no tiene fecha, se tomó ayer y se entregó hoy (plan 58: es de hoy y no se puede ir de la
+ *     hoja al recargar).
  * Lo que se entrega mañana o después no aparece.
  */
 export function useEntregas(idRepartidor) {
@@ -88,7 +92,7 @@ export function useEntregas(idRepartidor) {
     ;(async () => {
       setEstado((e) => ({ ...e, cargando: true }))
       try {
-        const { hoy, piso, desdeHoy, hastaHoy, desdePiso } = fechas
+        const { hoy, piso, desdeAyer, desdeHoy, hastaHoy, desdePiso } = fechas
         // Los instantes van entre comillas: `.` y `:` son caracteres reservados dentro de `or`.
         const { data, error } = await supabase
           .from('pedidos')
@@ -100,6 +104,7 @@ export function useEntregas(idRepartidor) {
             `and(fecha_entrega.is.null,created_at.gte."${desdeHoy}",created_at.lt."${hastaHoy}")`,
             `and(estado.in.${SIN_TERMINAR},fecha_entrega.gte.${piso},fecha_entrega.lt.${hoy})`,
             `and(estado.in.${SIN_TERMINAR},fecha_entrega.is.null,created_at.gte."${desdePiso}",created_at.lt."${desdeHoy}")`,
+            `and(estado.eq.Entregado,fecha_entrega.is.null,created_at.gte."${desdeAyer}",created_at.lt."${desdeHoy}",ts_entregado.gte."${desdeHoy}",ts_entregado.lt."${hastaHoy}")`,
           ].join(','))
           .order('created_at', { ascending: true })
         if (error) throw error
@@ -160,7 +165,7 @@ function mapEntrega(p, lineas, erp) {
     tomado: (hoyStr(new Date(p.created_at)) === hoyStr() ? hhmm(p.created_at) : fmtDiaHora(p.created_at)) || '—',
     tomadoTs: p.created_at || '',
     // Arrastrado de un día anterior (plan 31): la hoja lo marca "De otro día".
-    atrasado: hoyStr(p.fecha_entrega ? new Date(`${p.fecha_entrega}T12:00:00`) : new Date(p.created_at)) < hoyStr(),
+    atrasado: diaDeReparto(p) < hoyStr(),
     entregado: hhmm(p.ts_entregado),
     items: lineas.map((l) => ({
       idLinea: l.id,

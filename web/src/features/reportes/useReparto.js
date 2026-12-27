@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../services/supabase'
 import { useTenant } from '../../context/TenantContext'
 import { SELECT_COMPROBANTE, SELECT_NOVEDAD } from '../repartidor/novedades'
+import { diaDeReparto, sumarDias } from '../reparto/etapas'
 
 /**
  * LO QUE HIZO EL REPARTO EN UN RANGO DE DÍAS (plan 55, 06/12/2026).
@@ -11,15 +12,15 @@ import { SELECT_COMPROBANTE, SELECT_NOVEDAD } from '../repartidor/novedades'
  * una en pantalla. Acá se lee lo que el repartidor guarda: `pedidos` (estado, `ts_entregado`),
  * `pedido_items` (faltantes), `entrega_comprobantes` y `entrega_novedades`.
  *
- * El DÍA de un pedido del reparto es el de la entrega si se entregó; si no, la fecha de entrega
- * pedida; si no, el día que se tomó. Es la misma regla que `wa_entregas_reparto` (db/117) y que la
- * hoja del repartidor (`useEntregas.js`): si cambia una, cambia la otra.
+ * El DÍA de un pedido del reparto es el de la entrega si se entregó; si no, el de `diaDeReparto`
+ * (la fecha de entrega pedida o, sin ella, el día siguiente al de toma; plan 58). La base usa la misma
+ * en `dia_de_reparto` (db/130), con la que cuenta `wa_entregas_reparto`.
  *
  * 🔴 `.eq('id_empresa')` explícito por lo mismo que `usePedidosDelDia`: RLS no filtra al superadmin.
  */
 const TZ_OFFSET_MS = 3 * 3600 * 1000 // Salta, UTC−3 sin horario de verano
 const diaLocal = (ts) => (ts ? new Date(new Date(ts).getTime() - TZ_OFFSET_MS).toISOString().slice(0, 10) : null)
-export const diaDelPedido = (p) => diaLocal(p.ts_entregado) || p.fecha_entrega || diaLocal(p.created_at)
+export const diaDelPedido = (p) => diaLocal(p.ts_entregado) || diaDeReparto(p)
 
 const inicioDia = (s) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d).toISOString() }
 const finDia = (s) => { const [a, m, d] = s.split('-').map(Number); return new Date(a, m - 1, d + 1).toISOString() }
@@ -48,6 +49,7 @@ export function useReparto(desde, hasta) {
       try {
         const t0 = inicioDia(desde)
         const t1 = finDia(hasta)
+        const tomaDesde = inicioDia(sumarDias(desde, -1)) // lo sin fecha es del día siguiente al de toma
         // Traer de más (por cualquiera de las tres fechas) y decidir el día acá, con la regla de arriba.
         const filas = []
         for (let pag = 0; pag < 20; pag++) {
@@ -55,7 +57,7 @@ export function useReparto(desde, hasta) {
             .select('id, numero, estado, monto_total, fecha_entrega, ts_en_camino, ts_entregado, created_at, id_repartidor, erp_total, cliente:clientes!pedidos_id_cliente_fkey ( codigo, nombre_comercio ), repartidor:perfiles!pedidos_id_repartidor_fkey ( nombre )')
             .not('id_repartidor', 'is', null)
             .neq('estado', 'Anulado')
-            .or(`and(ts_entregado.gte.${t0},ts_entregado.lt.${t1}),and(fecha_entrega.gte.${desde},fecha_entrega.lte.${hasta}),and(created_at.gte.${t0},created_at.lt.${t1})`)
+            .or(`and(ts_entregado.gte.${t0},ts_entregado.lt.${t1}),and(fecha_entrega.gte.${desde},fecha_entrega.lte.${hasta}),and(created_at.gte.${tomaDesde},created_at.lt.${t1})`)
             .order('id')
             .range(pag * 1000, pag * 1000 + 999)
           if (!esTodas) q = q.eq('id_empresa', idEmpresaActiva)

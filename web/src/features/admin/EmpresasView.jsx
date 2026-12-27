@@ -39,6 +39,8 @@ export default function EmpresasView({ onToast }) {
   const [savingBase, setSavingBase] = useState(null) // id de la empresa que se está guardando
   const [telEdit, setTelEdit] = useState({})         // teléfono de soporte por empresa (editable)
   const [savingTel, setSavingTel] = useState(null)
+  const [repartoEdit, setRepartoEdit] = useState(null) // id → 'YYYY-MM-DD'; null = no se pudo leer
+  const [savingReparto, setSavingReparto] = useState(null)
   const [apagar, setApagar] = useState(null)         // empresa que espera la confirmación para desactivarse
   // Estado del plan de Supabase (Feature F). RPC estado_plan (SECURITY DEFINER, solo superadmin).
   const [plan, setPlan] = useState(null)
@@ -128,6 +130,9 @@ export default function EmpresasView({ onToast }) {
     })
     setBaseEdit(be)
     setTelEdit(te)
+    // Aparte: la columna la crea db/130, y sin ella la lista de empresas tiene que cargar igual.
+    const { data: rep, error: errorReparto } = await supabase.from('empresas').select('id, reparto_desde')
+    setRepartoEdit(errorReparto ? null : Object.fromEntries((rep || []).map((e) => [e.id, e.reparto_desde || ''])))
     setLoading(false)
   }, [])
 
@@ -161,6 +166,19 @@ export default function EmpresasView({ onToast }) {
     setSavingTel(null)
     if (error) { onToast?.('Error: ' + error.message); return }
     onToast?.(tel ? `Teléfono de ${e.nombre} guardado` : `Teléfono de ${e.nombre} borrado`)
+    cargar()
+  }
+
+  // Día de arranque del reparto (plan 58). Vacío = null: no se muestran atrasados.
+  async function guardarReparto(e) {
+    const dia = repartoEdit?.[e.id] || ''
+    setSavingReparto(e.id)
+    const { data, error } = await supabase.from('empresas').update({ reparto_desde: dia || null }).eq('id', e.id).select('id')
+    setSavingReparto(null)
+    if (error) { onToast?.('Error: ' + (error.message === 'requiere-aal2' ? error.hint : error.message)); return }
+    // La RLS no da error al rechazar: devuelve cero filas.
+    if (!data?.length) { onToast?.('No se guardó: la base no cambió ninguna empresa.'); return }
+    onToast?.(dia ? `Arranque del reparto de ${e.nombre} guardado` : `Arranque del reparto de ${e.nombre} borrado`)
     cargar()
   }
 
@@ -408,6 +426,22 @@ export default function EmpresasView({ onToast }) {
                   </button>
                   <span style={sx('font-size:11px;color:var(--muted);flex:1;min-width:180px')}>Se lo muestra a quien está esperando que le habiliten la cuenta</span>
                 </div>
+
+                {repartoEdit && (
+                  <div style={sx('display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;padding:0 10px 12px')}>
+                    <label>
+                      <div style={sx('font-size:11px;color:var(--faint);margin-bottom:4px')}>El reparto arranca el</div>
+                      <input type="date" value={repartoEdit[e.id] ?? ''} className="lu-input"
+                        onChange={(ev) => setRepartoEdit((r) => ({ ...r, [e.id]: ev.target.value }))}
+                        style={{ ...inpTime, width: 190 }} />
+                    </label>
+                    <button disabled={savingReparto === e.id} onClick={() => guardarReparto(e)}
+                      style={{ ...sx('padding:9px 14px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer'), border: '1px solid var(--line2)', background: 'transparent', color: 'var(--text)' }}>
+                      {savingReparto === e.id ? 'Guardando…' : 'Guardar fecha'}
+                    </button>
+                    <span style={sx('font-size:11px;color:var(--muted);flex:1;min-width:180px')}>Desde ese día, Reparto del día muestra lo que quedó sin entregar de días anteriores</span>
+                  </div>
+                )}
               </div>
             ))}
           </>

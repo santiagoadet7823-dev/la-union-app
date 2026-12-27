@@ -21,6 +21,7 @@ import { normalizar } from '../../lib/texto'
 import { asignarRepartidorMasivo } from '../repartidor/useEntregas'
 import useListaProgresiva from '../../hooks/useListaProgresiva'
 import { useARevisar, DIAS_A_REVISAR } from './useARevisar'
+import { elegibleReparto } from '../reparto/etapas'
 
 /**
  * REVISAR LOS PEDIDOS. Pantalla de gestión (encargado / admin / superadmin).
@@ -70,13 +71,6 @@ const RANGOS = [
  * "Exportar para facturar" baja lo que la lista muestra, o sea que ahora se puede filtrar
  * "Sin exportar" y bajar exactamente eso. */
 const ESTADOS_ENTREGA = ['Pendiente', 'En camino', 'Entregado', 'No entregado']
-
-/* 🩸 ASIGNAR EN MASA (28/10/2026, plan 31). El repartidor se asignaba abriendo pedido por pedido;
- * con decenas por día nadie lo hacía (0 pedidos con repartidor en 30 días). Se elige sólo lo que
- * todavía no salió: un `En camino` cambiado de mano a mitad de recorrido desaparece de la hoja de
- * quien lo lleva encima, y un `Entregado` ya no se reparte. */
-const ELEGIBLES_REPARTO = ['Pendiente', 'No entregado']
-const elegibleReparto = (p) => ELEGIBLES_REPARTO.includes(p.estado) && !p.sinSubir
 
 /** El día de entrega de un pedido como `YYYY-MM-DD` (`fecha_entrega` es un `date`), o ''. */
 const diaEntrega = (p) => (p.fecha_entrega ? String(p.fecha_entrega).slice(0, 10) : '')

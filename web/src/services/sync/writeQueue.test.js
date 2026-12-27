@@ -71,4 +71,16 @@ describe('cola de cambios', () => {
     await cola.flushMutaciones()
     expect(hechas).toEqual(['a'])
   })
+
+  it('muestra los cambios sin subir de una tabla, en orden y sin tocar la cola', async () => {
+    await cola.enqueueMutacion(alta('a'))
+    await cola.enqueueMutacion({ op_uid: '1', op: 'updateMany', table: 'pedidos', ids: ['a', 'b'], payload: { id_repartidor: 'r1' } })
+    await cola.enqueueMutacion({ op_uid: '2', op: 'update', table: 'clientes', id: 'c', payload: {} })
+    await cola.enqueueMutacion({ op_uid: '3', op: 'update', table: 'pedidos', id: 'b', payload: { id_repartidor: null } })
+    expect(await cola.cambiosPendientesDe('pedidos')).toEqual([
+      { ids: ['a', 'b'], payload: { id_repartidor: 'r1' } },
+      { ids: ['b'], payload: { id_repartidor: null } },
+    ])
+    expect(await cola.pendingMutaciones()).toBe(4)
+  })
 })

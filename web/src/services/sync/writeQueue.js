@@ -467,6 +467,17 @@ export async function pendientesDe(table, op = 'insert') {
 }
 
 /**
+ * SOLO LECTURA: los `update` y `updateMany` de una tabla que todavía no subieron, en orden (el último
+ * gana). La usa "Reparto del día" para que una relectura no deshaga en pantalla lo asignado sin señal.
+ */
+export async function cambiosPendientesDe(table) {
+  const q = (await persistence.get(KEY, [])) || []
+  return q
+    .filter((m) => m.table === table && (m.op === 'update' || m.op === 'updateMany'))
+    .map((m) => ({ ids: m.op === 'update' ? [m.id] : m.ids || [], payload: m.payload || {} }))
+}
+
+/**
  * Arranca el auto-flush (una sola vez): al volver a primer plano, al recuperar red y cada 30 s.
  *
  * 🩸 FALTABA `visibilitychange`, Y ES EL DISPARADOR QUE MÁS IMPORTA (10/09/2026). La cola de GPS

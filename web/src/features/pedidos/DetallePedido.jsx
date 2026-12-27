@@ -16,8 +16,8 @@ import NovedadesPedido from './NovedadesPedido'
 /**
  * UN PEDIDO ABIERTO, con sus líneas y sus acciones.
  *
- * 🩸 VIVE EN SU PROPIO ARCHIVO porque lo abren DOS pantallas: la de gestión (`PedidosView`, para el
- * encargado y el admin) y la del vendedor (`MisPedidosSheet`). Es exactamente el caso de la regla
+ * 🩸 VIVE EN SU PROPIO ARCHIVO porque lo abren varias pantallas: las de gestión (`PedidosView` y
+ * `RepartoDelDia`) y la del vendedor (`MisPedidosSheet`). Es exactamente el caso de la regla
  * 31 — dos copias del mismo detalle divergen a la primera corrección, y la que se olvide de
  * arreglarse es la que va a mostrar mal un pedido anulado.
  *
@@ -190,11 +190,13 @@ export default function DetallePedido({ detalle, rol, userId, revision, onCerrar
               >Corregir el pedido</button>
             )}
 
-            <button
-              onClick={() => onTicket?.(detalle)}
-              className="lu-press"
-              style={sx('width:100%;min-height:46px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:12px;background:transparent;color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer')}
-            >Ver e imprimir el ticket</button>
+            {onTicket && (
+              <button
+                onClick={() => onTicket(detalle)}
+                className="lu-press"
+                style={sx('width:100%;min-height:46px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:12px;background:transparent;color:var(--text);font-size:13.5px;font-weight:600;cursor:pointer')}
+              >Ver e imprimir el ticket</button>
+            )}
 
             {exportado && (
               <div style={sx('padding:11px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--surface2);color:var(--muted);font-size:12.5px;line-height:1.45')}>

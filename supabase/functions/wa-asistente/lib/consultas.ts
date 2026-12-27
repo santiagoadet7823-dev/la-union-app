@@ -224,7 +224,7 @@ async function ejecutarUna(db: any, empresa: string, perfil: string, consulta: s
       if ('respuesta' in quien) return quien.respuesta
       return R.clientesSinVisitar(await rpc(db, 'wa_clientes_sin_visitar', { p_empresa: empresa, p_fecha: rangoDe(d).desde, p_perfil: perfil, p_persona: quien.id }), NOMBRE_PERIODO[d], !!quien.id)
     }
-    // ── Plan 55: el reparto (db/117). Día de cada pedido = entrega, si no la fecha pedida, si no la toma. ──
+    // ── Plan 55: el reparto (db/117). Día de cada pedido = entrega, si no la fecha pedida, si no el siguiente a la toma (db/130). ──
     case 'entregas_reparto': {
       const quien = await persona(db, empresa, perfil, a.persona)
       if ('respuesta' in quien) return quien.respuesta

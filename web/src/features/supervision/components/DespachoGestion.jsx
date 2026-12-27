@@ -30,8 +30,8 @@ import { Suspense, lazy } from 'react'
  *   - onCerrarInvitar  solo con `invitarInline`
  *   - onIrA            (clave) => void — abre OTRA pantalla de gestión desde adentro de una. Lo usa
  *                      Usuarios para "Asignar en Zonas ↗" y "Informe de jornada" (brief v1.5 P10:
- *                      la zona se muestra en Usuarios pero se asigna en Zonas). Opcional: sin él,
- *                      esos accesos no se dibujan.
+ *                      la zona se muestra en Usuarios pero se asigna en Zonas) y Reparto del día
+ *                      para ir a Pedidos. Opcional: sin él, esos accesos no se dibujan.
  */
 const ReportesView = lazy(() => import('../../reportes/ReportesView'))
 const ClientesTab = lazy(() => import('../../admin/tabs/ClientesTab'))
@@ -46,6 +46,7 @@ const InvitarModal = lazy(() => import('../../../components/InvitarModal'))
 const RespaldoDatos = lazy(() => import('../../gestion/RespaldoDatos'))
 const PedidosView = lazy(() => import('../../pedidos/PedidosView'))
 const InformesView = lazy(() => import('../../informes/InformesView'))
+const RepartoDelDia = lazy(() => import('../../reparto/RepartoDelDia'))
 
 export function GestionCargando() {
   return (
@@ -75,6 +76,7 @@ export default function DespachoGestion({
       {vista === 'reportes' && reportes && <ReportesView {...reportes} />}
       {vista === 'informes' && <InformesView onToast={onToast} />}
       {vista === 'pedidos' && <PedidosView onToast={onToast} />}
+      {vista === 'reparto' && <RepartoDelDia onToast={onToast} onIrA={onIrA} />}
       {vista === 'clientes' && <ClientesTab onToast={onToast} onNuevoCliente={onNuevoCliente} />}
       {vista === 'duplicados' && <RevisarDuplicados onToast={onToast} />}
       {vista === 'zonas' && <ZonasView onToast={onToast} />}

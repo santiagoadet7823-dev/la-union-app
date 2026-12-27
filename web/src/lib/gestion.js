@@ -47,6 +47,8 @@ export const GESTION_ITEMS = [
   // WhatsApp (PaywallInformes). Que no puedan ver ni bajar nada lo garantiza la RLS, no esta tabla.
   { key: 'informes', label: 'Informes', grupo: 'operacion', roles: ['encargado', 'admin', 'superadmin'] },
   { key: 'pedidos', label: 'Pedidos', grupo: 'operacion', roles: ['encargado', 'admin', 'superadmin'] },
+  // Plan 58: qué hay que entregar hoy o mañana y qué falta asignar. Qué pedidos ve cada uno lo decide la base.
+  { key: 'reparto', label: 'Reparto del día', grupo: 'operacion', roles: ['encargado', 'admin', 'superadmin'] },
   { key: 'clientes', label: 'Clientes', grupo: 'operacion', roles: ['encargado', 'admin', 'superadmin'] },
   { key: 'zonas', label: 'Zonas', grupo: 'operacion', roles: ['encargado', 'admin', 'superadmin'] },
   // Catálogo no figura en la hoja 4a (que dibuja 10 filas); va en Operación porque es trabajo del

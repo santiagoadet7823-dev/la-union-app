@@ -245,6 +245,13 @@ export function usePedidos({ desde, hasta, idVendedor = null, papelera = false }
   return useMemo(() => ({ ...estado, recargar, aplicar, quitar }), [estado, recargar, aplicar, quitar])
 }
 
+/** Un pedido con la misma forma que la lista de gestión, para abrir su ficha. Null si no está. */
+export async function pedidoCompleto(id) {
+  const { data, error } = await supabase.from('pedidos').select(SELECT).eq('id', id).maybeSingle()
+  if (error) throw error
+  return data ? mapPedido(data) : null
+}
+
 /**
  * Las líneas de UN pedido. Se piden al abrirlo, no con la lista.
  *
