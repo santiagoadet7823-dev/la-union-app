@@ -13,7 +13,7 @@ import { ChevronRight } from '../../../components/icons'
 import { codigoVendedorErp } from '../../../lib/asciiPedidos'
 import { comercioCercano } from '../../supervision/dwells'
 import {
-  ROL_UNO, ROLES_EDITAN_CATALOGO, esRastreado, esPendiente, nivelTexto, textoValor, valorDe, valorOriginal,
+  ROL_UNO, ofreceCatalogo, esRastreado, esPendiente, nivelTexto, textoValor, valorDe, valorOriginal,
   PERIODOS, TECHO_RECORRIDOS_DIAS, hhmm,
 } from './modelo'
 import {
@@ -329,7 +329,7 @@ export function BloqueAsignaciones({ i, perm, ctx, bor, solo = null }) {
   const empEf = v('id_empresa') || p.id_empresa
   const catsEmpresa = ctx.categorias.filter((c) => !empEf || !c.id_empresa || c.id_empresa === empEf)
   const catsSel = v('categorias') || []
-  const catalogoAplica = rolEf && !ROLES_EDITAN_CATALOGO.includes(rolEf)
+  const catalogoAplica = ofreceCatalogo(rolEf)
   const gps = v('gps_perfil')
 
   return (
@@ -428,7 +428,7 @@ export function BloqueAsignaciones({ i, perm, ctx, bor, solo = null }) {
       ))}
 
       <div style={sx('display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px')}>
-        {ver('numero') && campo('numero', 'Código ERP', perm.erp ? (
+        {ver('numero') && rolEf !== 'deposito' && campo('numero', 'Código ERP', perm.erp ? (
           <input value={v('numero')} onChange={(e) => set('numero', e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="sin código"
             title="Código del vendedor en el sistema de gestión. Sin esto, sus pedidos no salen a facturar."
             aria-label="Código ERP del vendedor (solo números)"
@@ -496,7 +496,7 @@ export function ListaAsignaciones({ i, perm, ctx, bor, onEditar }) {
   const empEf = v('id_empresa') || p.id_empresa
   const catsSel = v('categorias') || []
   const catNombre = (id) => ctx.categoriaNombre?.[id] || ctx.categorias.find((c) => c.id === id)?.nombre
-  const catalogoAplica = rolEf && !ROLES_EDITAN_CATALOGO.includes(rolEf)
+  const catalogoAplica = ofreceCatalogo(rolEf)
   const erpEf = codigoVendedorErp({ codigo_erp: p.codigo_erp, numero: v('numero') })
   const erpPlanilla = !!String(p.codigo_erp ?? '').trim()
   const muestraZonas = i.zonas.length > 0 || i.cubre.length > 0 || i.cubierta.length > 0 || rolEf === 'vendedor'
@@ -521,9 +521,11 @@ export function ListaAsignaciones({ i, perm, ctx, bor, onEditar }) {
       {ctx.esSuper && (
         <FilaLista etiqueta="Empresa" valor={ctx.empresaNombre[empEf] || 'Sin empresa'} detalle={antes('id_empresa')} onClick={abrir('id_empresa', perm.empresa)} />
       )}
-      <FilaLista etiqueta="Código ERP" valor={erpEf || 'Sin código'} valorMono={!!erpEf}
-        detalle={antes('numero') || (erpPlanilla ? 'Cargado por planilla: manda sobre el número' : erpEf ? 'Así sale en los pedidos' : 'Sin código: sus pedidos no salen a facturar')}
-        onClick={abrir('numero', perm.erp)} />
+      {rolEf !== 'deposito' && (
+        <FilaLista etiqueta="Código ERP" valor={erpEf || 'Sin código'} valorMono={!!erpEf}
+          detalle={antes('numero') || (erpPlanilla ? 'Cargado por planilla: manda sobre el número' : erpEf ? 'Así sale en los pedidos' : 'Sin código: sus pedidos no salen a facturar')}
+          onClick={abrir('numero', perm.erp)} />
+      )}
       {esRastreado(rolEf) && (
         <FilaLista etiqueta="Categoría de rastreo" valor={catsSel.length ? catsSel.map(catNombre).filter(Boolean).join(', ') : 'Horario general'}
           detalle={antes('categorias')} onClick={() => onEditar('categorias')} />
@@ -1004,14 +1006,16 @@ export function RecorridoCard({ i, r, dia, tema, alto = 300, onExpandir, cliente
   )
 }
 
-/** Ficha de alguien que no se rastrea (marketing, admin, superadmin): sin actividad y sin mapa. */
+/** Ficha de alguien que no se rastrea (marketing, depósito, admin, superadmin): sin actividad y sin mapa. */
 export function SinRastreo({ i }) {
   return (
     <div style={{ ...tarjeta, ...sx('padding:26px 26px 24px;display:flex;flex-direction:column;gap:12px;max-width:620px') }}>
       <div style={sx('width:44px;height:44px;border-radius:13px;background:var(--surface2);display:grid;place-items:center;color:var(--muted)')}><IcoSinRastreo size={20} /></div>
       <div style={{ ...display, fontWeight: 600, fontSize: 18 }}>{ROL_UNO[i.rolEf] || 'Esta persona'}: sin rastreo</div>
       <div style={sx('font-size:13px;color:var(--muted);line-height:1.6')}>
-        {i.rolEf === 'marketing'
+        {i.rolEf === 'deposito'
+          ? 'Trabaja en el depósito, con el WMS. No se rastrea por GPS y en DisT-At no ve ventas, clientes ni pedidos. Qué puede hacer en el depósito se define en el WMS.'
+          : i.rolEf === 'marketing'
           ? 'Marketing no sale a la calle y no se rastrea por GPS, por privacidad. Por eso esta ficha no tiene actividad, recorrido ni teléfono: no es que falten datos.'
           : 'Este rol no se rastrea por GPS. La ficha muestra su acceso y sus asignaciones; la actividad y el recorrido sólo existen para vendedores, repartidores y encargados.'}
       </div>

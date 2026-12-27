@@ -10,17 +10,21 @@ import { normalizarPerfil, resumenPerfil } from '../../../services/gpsPerfil'
 import { ROLES_RASTREADOS, esRastreado } from '../../../lib/roles'
 
 // 🩸 Acá vivió `propietario` hasta el 08/08/2026 (db/31): el alta revienta contra el CHECK de la
-// base si alguien lo vuelve a poner. `marketing` (db/38) sí existe y NO se rastrea.
+// base si alguien lo vuelve a poner. `marketing` (db/38) y `deposito` (db/128) sí existen y NO se rastrean.
 // A los admins los maneja solo el superadmin (plan 57, G-10): un admin no crea ni nombra a otro.
-export const ROLES_ADMIN = ['vendedor', 'repartidor', 'encargado', 'marketing']
+export const ROLES_ADMIN = ['vendedor', 'repartidor', 'encargado', 'marketing', 'deposito']
 export const ROLES_SUPER = [...ROLES_ADMIN, 'admin', 'superadmin']
 // Fuente única en `lib/roles.js` (se re-exporta abajo): ver el comentario de ese archivo.
 // Roles que editan el catálogo por lo que son: ofrecerles el permiso extra sugeriría que hoy no pueden.
 export const ROLES_EDITAN_CATALOGO = ['admin', 'encargado', 'superadmin', 'marketing']
+// Depósito trabaja en el WMS y no lleva permisos extra (db/128): ni se ofrecen ni se guardan.
+export const ofreceCatalogo = (rol) => !!rol && rol !== 'deposito' && !ROLES_EDITAN_CATALOGO.includes(rol)
 
-export const ORDEN_ROLES = ['vendedor', 'repartidor', 'encargado', 'marketing', 'admin', 'superadmin']
-export const ROL_UNO = { superadmin: 'Superadmin', admin: 'Admin', encargado: 'Encargado', vendedor: 'Vendedor', repartidor: 'Repartidor', marketing: 'Marketing' }
-export const ROL_GRUPO = { superadmin: 'Superadmins', admin: 'Admins', encargado: 'Encargados', vendedor: 'Vendedores', repartidor: 'Repartidores', marketing: 'Marketing' }
+export const ORDEN_ROLES = ['vendedor', 'repartidor', 'encargado', 'marketing', 'deposito', 'admin', 'superadmin']
+export const ROL_UNO = { superadmin: 'Superadmin', admin: 'Admin', encargado: 'Encargado', vendedor: 'Vendedor', repartidor: 'Repartidor', marketing: 'Marketing', deposito: 'Depósito' }
+export const ROL_GRUPO = { superadmin: 'Superadmins', admin: 'Admins', encargado: 'Encargados', vendedor: 'Vendedores', repartidor: 'Repartidores', marketing: 'Marketing', deposito: 'Depósito' }
+/** Rótulo del botón «+» de un grupo. «Crear depósito» se leería como crear el lugar. */
+export const tituloCrear = (rol) => (rol === 'deposito' ? 'Crear usuario de depósito' : `Crear ${ROL_UNO[rol]?.toLowerCase()}`)
 
 export { ROLES_RASTREADOS, esRastreado }
 export const esPendiente = (p) => !p.activo && !p.rol

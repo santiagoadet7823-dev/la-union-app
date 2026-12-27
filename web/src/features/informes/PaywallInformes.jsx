@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { sx } from '../../lib/sx'
 import { supabase } from '../../services/supabase'
-import { isNative } from '../../services/platform'
+import { abrirExterno } from '../../services/abrirExterno'
 import { useAuth } from '../../context/AuthContext'
 import { useTenant } from '../../context/TenantContext'
 import { etiquetaRol } from '../../lib/roles'
@@ -19,9 +19,6 @@ import { GestIcon, Whatsapp, Check } from '../../components/icons'
  * El número es el de VENTAS de DisT-At (`app_config.whatsapp_ventas`), no el de la empresa cliente:
  * el servicio lo vende DisT-At. Si está vacío, el de soporte global; si tampoco hay, no se dibuja el
  * botón (nunca un número de relleno — misma regla que `PendienteView`).
- *
- * En la APK el link va por `@capacitor/browser`: un `window.open` dentro del WebView no sale de la
- * app de forma confiable, y la pestaña del sistema sí le pasa `wa.me` a WhatsApp.
  */
 const INCLUYE = [
   'Informe de cada quincena, listo el día 16 y el día 1',
@@ -31,15 +28,6 @@ const INCLUYE = [
 ]
 
 const soloDigitos = (t) => String(t || '').replace(/\D/g, '')
-
-export async function abrirExterno(url) {
-  if (isNative()) {
-    const { Browser } = await import('@capacitor/browser')
-    await Browser.open({ url })
-    return
-  }
-  window.open(url, '_blank', 'noopener')
-}
 
 export default function PaywallInformes({ style }) {
   const { perfil, rol } = useAuth()

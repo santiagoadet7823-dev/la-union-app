@@ -1,6 +1,7 @@
 /**
  * Qué roles RASTREA la app: los que publican su posición en `posiciones` (`GpsContext`: vendedor,
- * repartidor y encargado). Admin, superadmin y marketing no salen a la calle ni se rastrean (db/38).
+ * repartidor y encargado). Admin, superadmin, marketing y depósito no salen a la calle ni se rastrean
+ * (db/38, db/128).
  *
  * Vive acá y no en `features/admin/usuarios/modelo.js` porque lo necesita `features/perfil/MiCuenta`,
  * que va en el bundle de arranque: importar `modelo.js` desde ahí arrastraba `services/gpsPerfil`
@@ -28,6 +29,7 @@ export const ROLE_LABEL = {
   vendedor: 'Vendedor',
   repartidor: 'Repartidor',
   marketing: 'Marketing',
+  deposito: 'Depósito',
 }
 
 // Color del punto del chip de rol (AppShell). Solo tokens: el rol no es un estado, así que repite
@@ -39,6 +41,7 @@ export const ROLE_COLOR = {
   vendedor: 'var(--success)',
   repartidor: 'var(--warning)',
   marketing: 'var(--primary)',
+  deposito: 'var(--primary)',
 }
 
 /** Nombre visible de un rol; si no está en la tabla, el rol tal cual (o "—"). */

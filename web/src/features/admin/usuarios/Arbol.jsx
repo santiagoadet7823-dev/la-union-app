@@ -4,7 +4,7 @@ import { identidadVisible } from '../../../context/AuthContext'
 import { hace } from '../../../lib/format'
 import { Chip, PildoraEstado, GrupoLista, FilaLista, EstadoVacio, Contador, TiraContadores } from '../../../components/ui'
 import { ChevronRight } from '../../../components/icons'
-import { ORDEN_ROLES, ROL_GRUPO, ROL_UNO } from './modelo'
+import { ORDEN_ROLES, ROL_GRUPO, tituloCrear } from './modelo'
 import { Avatar, Segmentado, IcoBuscar, IcoChevron, IcoAviso, IcoEdificio, IcoQr, IcoMas, mono, display, rotulo, pildoraDe, frescura } from './ui'
 
 /**
@@ -103,7 +103,7 @@ function Grupo({ g, abierto, onToggle, selId, onPersona, agruparModo, onAgregar 
           <span style={{ ...mono, fontSize: 11 }}>{g.aviso ? g.zonasSin.length : g.filas.length}</span>
         </div>
         {onAgregar && g.rol && (
-          <button type="button" onClick={() => onAgregar(g.rol)} title={`Crear ${ROL_UNO[g.rol]?.toLowerCase()}`} className="lu-press"
+          <button type="button" onClick={() => onAgregar(g.rol)} title={tituloCrear(g.rol)} className="lu-press"
             style={sx('flex:none;width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);background:transparent;cursor:pointer;color:var(--muted);font-size:15px;padding:0')}>+</button>
         )}
       </div>

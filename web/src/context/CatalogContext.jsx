@@ -114,6 +114,9 @@ export function CatalogProvider({ children }) {
   const esMovil = rol === 'vendedor' || rol === 'repartidor' || rol === 'encargado'
   // Marketing trabaja SOLO el catálogo (db/82): ni descarga ni cachea clientes ni zonas.
   const soloCatalogo = rol === 'marketing'
+  // Depósito trabaja en el WMS (db/128): acá no se descarga ni se cachea nada, y no se arrancan las colas de subida
+  // porque la base le cierra esas tablas. Lo que haya quedado sin subir de otro rol sigue guardado en el equipo.
+  const sinDatos = rol === 'deposito'
   const [productos, setProductos] = useState([])
   const [clientes, setClientes] = useState([])
   const [zonas, setZonas] = useState([])
@@ -155,6 +158,7 @@ export function CatalogProvider({ children }) {
   const ultimoSelloChequeoRef = useRef(0)
 
   const recargar = useCallback(async () => {
+    if (sinDatos) return
     // 🩸 EL SPINNER SÓLO SI NO HAY NADA QUE MOSTRAR (10/09/2026). Acá había un `setLoading(true)`
     // incondicional, y es lo que hacía desaparecer la lista de clientes en la calle.
     //
@@ -199,7 +203,7 @@ export function CatalogProvider({ children }) {
       escribirCacheCatalogo(idEmpresa, raw, meta, soloCatalogo)
     }
     setLoading(false)
-  }, [idEmpresa, aplicar, soloCatalogo])
+  }, [idEmpresa, aplicar, soloCatalogo, sinDatos])
 
   // Offline-first: hidratar de inmediato desde la caché (si existe) para que la app
   // muestre datos al toque aunque no haya red, y luego revalidar contra Supabase. Si
@@ -210,6 +214,12 @@ export function CatalogProvider({ children }) {
     // Empresa nueva = no hay nada de ella en pantalla, así que el spinner SÍ corresponde. Sin
     // esto, cambiar de empresa mostraría el catálogo de la anterior mientras carga el nuevo.
     hayDatosRef.current = false
+    if (sinDatos) {
+      // Si el rol cambió con la app abierta, lo que ya estaba en memoria también se va.
+      aplicar(null)
+      setLoading(false)
+      return undefined
+    }
     leerCacheCatalogo(idEmpresa, soloCatalogo).then((cached) => {
       if (alive && cached && !netAppliedRef.current) {
         aplicar(cached)
@@ -222,7 +232,7 @@ export function CatalogProvider({ children }) {
       }
     })
     return () => { alive = false }
-  }, [idEmpresa, aplicar, soloCatalogo])
+  }, [idEmpresa, aplicar, soloCatalogo, sinDatos])
 
   useEffect(() => { recargar() }, [recargar])
 
@@ -250,7 +260,7 @@ export function CatalogProvider({ children }) {
    * documento oculto rAF no corre (regla 35), y esto tiene que despertar justo al volver.
    */
   useEffect(() => {
-    if (!idEmpresa) return undefined
+    if (!idEmpresa || sinDatos) return undefined
     let vivo = true
 
     const chequear = async () => {
@@ -285,11 +295,14 @@ export function CatalogProvider({ children }) {
     const i = setInterval(chequear, REFRESCO_MS)
     chequear()
     return () => { vivo = false; document.removeEventListener('visibilitychange', alVolver); clearInterval(i) }
-  }, [idEmpresa, recargar, soloCatalogo])
+  }, [idEmpresa, recargar, soloCatalogo, sinDatos])
   // Arranca el auto-flush GLOBAL de ambas colas offline (escrituras de catálogo + posiciones GPS),
   // independiente del rastreo. Así el recorrido capturado sin internet sube al reconectar/volver a
   // primer plano aunque la jornada ya haya terminado.
-  useEffect(() => { startWriteQueue(); startPosQueue(); iniciarRespaldoPedidos() }, [])
+  useEffect(() => {
+    if (sinDatos) return
+    startWriteQueue(); startPosQueue(); iniciarRespaldoPedidos()
+  }, [sinDatos])
 
   /**
    * Alta de cliente. Offline-first: genera el id (uuid) del lado del cliente,

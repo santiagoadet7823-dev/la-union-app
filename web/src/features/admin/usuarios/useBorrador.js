@@ -71,6 +71,8 @@ export default function useBorrador(uid) {
       // El nivel sólo existe para el encargado: si el rol deja de serlo, su cambio de nivel muere
       // con él (mismo criterio que el servidor, que lo pone en 0 en el mismo UPDATE).
       if (campo === 'rol' && valor !== 'encargado') delete actual.nivel
+      // Depósito no lleva permisos extra (db/128): un cambio de catálogo pendiente no tiene a quién aplicarse.
+      if (campo === 'rol' && valor === 'deposito') delete actual.catalogo
       // Cambiar de empresa invalida los horarios: son de la empresa (entrega, "los horarios se reinician").
       if (campo === 'id_empresa') {
         if (valor !== valorOriginal(p, 'id_empresa')) actual.categorias = []

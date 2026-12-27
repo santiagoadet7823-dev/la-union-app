@@ -4,7 +4,7 @@ import { supabase } from '../../../services/supabase'
 import { identidadVisible } from '../../../context/AuthContext'
 import { fmtPesos, hoyStr } from '../../../lib/format'
 import useMetricasActividad from '../../../hooks/useMetricasActividad'
-import { ORDEN_ROLES, ROL_GRUPO, ROL_UNO, esRastreado } from './modelo'
+import { ORDEN_ROLES, ROL_GRUPO, ROL_UNO, esRastreado, tituloCrear } from './modelo'
 import { IcoAviso, IcoMas, mono, display, tarjeta, tituloTarjeta, rotulo } from './ui'
 
 /**
@@ -143,7 +143,7 @@ export default function ResumenEmpresa({ e, v, onPersona, onCrear, onIrA, soloLe
                   {esRastreado(r) && <span style={{ ...mono, fontSize: 11, color: 'var(--muted)', whiteSpace: 'nowrap' }}>{calle} en la calle</span>}
                   <span style={{ ...mono, fontSize: 13, fontWeight: 600, minWidth: 22, textAlign: 'right' }}>{del.length}</span>
                   {onCrear && v.rolesDisponibles.includes(r) && e.id !== '_sin' && (
-                    <button type="button" onClick={() => onCrear(r, e.id)} title={`Crear ${ROL_UNO[r].toLowerCase()}`} className="lu-press" style={sx('width:36px;height:36px;border-radius:8px;border:1px solid var(--line2);background:transparent;cursor:pointer;color:var(--muted);font-size:15px;padding:0')}>+</button>
+                    <button type="button" onClick={() => onCrear(r, e.id)} title={tituloCrear(r)} className="lu-press" style={sx('width:36px;height:36px;border-radius:8px;border:1px solid var(--line2);background:transparent;cursor:pointer;color:var(--muted);font-size:15px;padding:0')}>+</button>
                   )}
                 </div>
               )

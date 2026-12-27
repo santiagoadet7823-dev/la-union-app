@@ -46,7 +46,8 @@ const json = (b: unknown, status = 200) =>
 // en ROLES_SUPER porque no escala privilegios: es un rol MENOS poderoso que el de quien lo crea
 // (una sola pantalla, el catálogo; ni recorridos, ni cartera, ni usuarios).
 // Desde el plan 57 (G-10) a los admins los maneja solo el superadmin.
-const ROLES_ADMIN = ['vendedor', 'repartidor', 'encargado', 'marketing']
+// 'deposito' (db/128), mismo criterio: solo tiene cuenta, el trabajo lo hace en el WMS. Desplegar después de db/128.
+const ROLES_ADMIN = ['vendedor', 'repartidor', 'encargado', 'marketing', 'deposito']
 const ROLES_SUPER = [...ROLES_ADMIN, 'admin', 'superadmin']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // Mismo formato que valida el CHECK de la base (db/78): minúsculas, sin espacios ni `@`.

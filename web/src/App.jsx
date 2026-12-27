@@ -36,6 +36,8 @@ const SupervisionMovil = lazy(() => import('./features/supervision/SupervisionMo
 const SupervisionDesktop = lazy(() => import('./features/supervision/SupervisionDesktop'))
 // Pantalla única del rol `marketing` (db/38): el catálogo y nada más. Va en los tres canales.
 const MarketingView = lazy(() => import('./features/marketing/MarketingView'))
+// Pantalla única del rol `deposito` (db/128): el enlace al WMS y la cuenta.
+const DepositoView = lazy(() => import('./features/deposito/DepositoView'))
 
 // La supervisión móvil (mapa full-screen) es el diseño nuevo SOLO para la APK nativa.
 // En web/PWA se mantiene el panel actual hasta el rediseño de escritorio (.exe).
@@ -55,10 +57,10 @@ function usarSupervisionMovil() {
  *    rama INALCANZABLE que arrastraba 5 pantallas; se borró (copia en `_interno/respaldos/
  *    codigo_muerto_2026-09-30/`).
  *
- * `marketing` no llega nunca acá: `AuthedApp` lo ataja arriba de todo (db/38).
+ * `marketing` y `deposito` no llegan nunca acá: `AuthedApp` los ataja arriba de todo (db/38, db/128).
  *
- * El `return` del final es solo una red por si aparece un rol sin vista: `AuthedApp` ataja a los 6
- * roles antes de llegar acá, así que en la práctica no se ve.
+ * El `return` del final es solo una red por si aparece un rol sin vista: los 7 roles tienen una, así que en la
+ * práctica no se ve.
  */
 function RoleRouter({ vista }) {
   // 🩸 11/08/2026 — pasa por `rolEfectivo` igual que `AuthedApp`. Sin esto el override
@@ -215,6 +217,17 @@ function AuthedApp() {
       <ErrorBoundary>
         <Suspense fallback={<Cargando />}>
           <MarketingView />
+        </Suspense>
+      </ErrorBoundary>
+    )
+  }
+
+  // DEPÓSITO (db/128): trabaja en el WMS. Va acá por lo mismo que marketing: no comparte nada con el resto.
+  if (rol === 'deposito') {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={<Cargando />}>
+          <DepositoView />
         </Suspense>
       </ErrorBoundary>
     )

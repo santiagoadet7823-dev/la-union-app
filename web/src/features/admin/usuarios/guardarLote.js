@@ -31,7 +31,7 @@ export async function leerErrorInvoke(data, err) {
 }
 
 /** Traduce los campos del borrador a los de la RPC. `catalogo` viaja como `permisos`. */
-function camposParaRpc(p, c) {
+export function camposParaRpc(p, c) {
   const out = {}
   const rolNuevo = 'rol' in c ? c.rol : p?.rol
   if ('id_empresa' in c) out.id_empresa = c.id_empresa || null
@@ -43,6 +43,12 @@ function camposParaRpc(p, c) {
   // `desde` se sella HOY en cada cambio: es la fecha contra la que se mide si el perfil aterrizó.
   if ('gps_perfil' in c) out.gps_perfil = c.gps_perfil ? { ...c.gps_perfil, desde: hoyStr() } : null
   if ('activo' in c) out.activo = c.activo
+
+  // Depósito no lleva permisos extra (db/128): al pasar a ese rol se limpian todos, no solo el de catálogo.
+  if (rolNuevo === 'deposito') {
+    if (p?.permisos?.length) out.permisos = []
+    return out
+  }
 
   // Permisos: el de catálogo es el único extra (db/23). Si el rol NUEVO ya edita catálogo por sí
   // mismo, se limpia: dejarlo guardado sería una promesa muda para el día en que a esa persona la
