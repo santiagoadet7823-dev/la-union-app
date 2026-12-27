@@ -1,9 +1,10 @@
 /**
  * EN QUÉ ANDA UN PEDIDO, EN UNA ETIQUETA (plan 53, 26/11/2026).
  *
- * La misma regla que `crm_pedidos_cliente` (db/111) usa para el ARM, para que la app y el CRM digan lo
- * mismo del mismo pedido. En La Unión casi todo queda "Pendiente" en `estado` porque no asignan
- * repartidor: por eso lo que dice algo es si ya se descargó al ERP y si el ERP lo confirmó (db/112).
+ * La misma regla que `crm_pedidos_cliente` (db/129) usa para el ARM, para que la app y el CRM digan lo
+ * mismo del mismo pedido. "En camino" sale solo de `estado`, que lo marca el repartidor: tener uno
+ * asignado no quiere decir que haya salido. En La Unión casi todo queda "Pendiente" en `estado`: por eso
+ * lo que dice algo es si ya se descargó al ERP y si el ERP lo confirmó (db/112).
  *
  * Devuelve { clave, texto, color, fondo, corregible }.
  */
@@ -20,7 +21,7 @@ export function estadoDePedido(p, ahora = Date.now()) {
   if (e === 'Anulado') return t('anulado', 'Anulado', 'danger')
   if (e === 'Entregado') return t('entregado', '✅ Entregado', 'success')
   if (e === 'No entregado') return t('no_entregado', '⚠ No entregado', 'warning')
-  if (e === 'En camino' || (p.exportado_ts && p.id_repartidor)) return t('en_camino', '🚚 En camino', 'info')
+  if (e === 'En camino') return t('en_camino', '🚚 En camino', 'info')
   if (p.erp_estado === 'igual') return t('erp_igual', '✓ Confirmado por el ERP', 'success')
   if (p.erp_estado === 'modificado') return t('erp_modificado', '✎ Modificado en el ERP', 'warning')
   if (p.exportado_ts) {

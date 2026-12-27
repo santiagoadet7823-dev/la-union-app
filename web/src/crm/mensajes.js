@@ -77,8 +77,8 @@ export function msgResumen(items, total) {
 
 /** Situación de un pedido ya exportado: etiqueta, colores y mensaje para el cliente. */
 export const SITUACION = {
-  pronto_despacho: { t: '📦 Pronto a despacho', clase: 'info', msg: (o) => `Hola! Tu pedido N° ${o.numero} ya está armado y pronto a despacho 📦. Te avisamos cuando salga.` },
-  // db/111: exportado hace más de 48 h y sin datos de reparto (La Unión no marca entregas en la app).
+  pronto_despacho: { t: '📦 Pronto a despacho', clase: 'info', msg: (o) => `Hola! Tu pedido N° ${o.numero} ya está cargado en nuestro sistema 📦. Te avisamos cuando salga.` },
+  // Exportado hace más de 48 h y sin salida marcada, tenga o no repartidor asignado (db/129).
   en_erp: { t: '🗂 Cargado en el ERP', clase: '', msg: (o) => `Hola! Tu pedido N° ${o.numero} ya está cargado en nuestro sistema 📦. ¿Necesitás algo más?` },
   en_camino: { t: '🚚 En camino', clase: 'primario', msg: (o) => `Hola! Tu pedido N° ${o.numero} está en camino${o.repartidor_nombre ? ` con ${o.repartidor_nombre}` : ''} 🚚. Llega hoy en el horario de reparto.` },
   entregado: { t: '✅ Entregado', clase: 'ok', msg: (o) => `Hola! Tu pedido N° ${o.numero} figura entregado ✅. Cualquier cosa avisanos por acá.` },

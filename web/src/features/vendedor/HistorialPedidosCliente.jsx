@@ -10,8 +10,8 @@ import { estadoDePedido } from '../pedidos/estadoPedido'
  *
  * Pedido del usuario: en el check-in "siguen apareciendo los tickets"; mejor un botón "Ver historial
  * de pedidos" con el estado de cada uno. Los últimos 90 días (tope 30), del más nuevo al más viejo, con
- * la etiqueta de `estadoDePedido` (la misma regla del ARM, db/111): en La Unión, como no asignan
- * repartidor, lo que informa es si ya se cargó en el ERP y si el ERP lo confirmó o lo modificó.
+ * la etiqueta de `estadoDePedido` (la misma regla del ARM, db/129): en La Unión, como no marcan
+ * la salida, lo que informa es si ya se cargó en el ERP y si el ERP lo confirmó o lo modificó.
  * Tocar un pedido muestra sus renglones (se leen recién ahí). La RLS decide qué pedidos se ven: el
  * vendedor, los suyos.
  *
