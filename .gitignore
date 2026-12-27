@@ -118,9 +118,10 @@ catalogo-actual-*.csv
 # no publicarse, que quede afuera del árbol normal reduce el riesgo de correrlas por error.
 /db/historico/
 
-# scripts/fixtures/ solo debe tener el fixture SINTÉTICO (sin pedidos reales del cliente).
+# scripts/fixtures/ solo debe tener fixtures SINTÉTICOS (sin pedidos reales del cliente).
 /scripts/fixtures/*
 !/scripts/fixtures/erp-pedidos-sintetico.txt
+!/scripts/fixtures/dia-de-reparto.json
 
 # Herramientas de service del parque de teléfonos — no aportan a compilar/desplegar la app y
 # fix-adb-interface.ps1 trae el serial de un equipo real.
