@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.13'   // 27/12/2026: rol deposito, para quien trabaja en el WMS (db/128)
+export const APP_VERSION = '1.46.14'   // 27/12/2026: "En camino" solo si el repartidor lo marcó (db/129)
