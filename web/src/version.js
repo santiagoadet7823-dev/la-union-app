@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.16'   // 27/12/2026: asistente en Reparto del día, solo superadmin; demostración para los demás (plan 59, db/131)
+export const APP_VERSION = '1.46.17'   // 28/12/2026: reparto organizado en Reparto del día, con módulo pago y permiso por persona (plan 63, db/132)
