@@ -70,11 +70,15 @@ const INVENTADA = /\b(subtitul\w*|amara org|www|gracias por ver|suscri(bete|bans
 // Estas solo se descartan si son TODO lo que salió. «sí» y «no» no están: contestan preguntas del asistente.
 const SOLAS = new Set(['que', 'gracias', 'muchas gracias', 'chau', 'adios', 'you', 'hasta la proxima'])
 
+// «Mostrame los pedidos» sale «Mostrá menos pedidos» o «Mostramen los pedidos», 8 de cada 10 veces con la voz de prueba y
+// aunque el vocabulario traiga la frase. Nadie pide que le muestren menos.
+const arreglarMostrame = (t) => t.replace(/\b(mostr)[aá]\s*menos\b/gi, '$1ame los').replace(/\b(mostr)[aá]men\b/gi, '$1ame')
+
 const normal = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 /** Lo que escribió Whisper sin lo que inventa. Vacío si no había nada dicho. */
 export function limpiarTexto(crudo) {
-  const texto = String(crudo ?? '')
+  const texto = arreglarMostrame(String(crudo ?? ''))
     .replace(ANOTACION, ' ')
     .split(/(?<=[.!?…])\s+/)
     .filter((frase) => !INVENTADA.test(normal(frase)))

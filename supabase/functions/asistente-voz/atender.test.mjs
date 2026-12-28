@@ -221,3 +221,12 @@ test('con silencio Whisper escribe «¿Qué?»: solo eso no se manda, dentro de 
   assert.equal(limpiarTexto('¿Qué?'), '')
   assert.equal(limpiarTexto('¿Qué me falta visitar?'), '¿Qué me falta visitar?')
 })
+
+test('«mostrame los» mal oído se arregla, y otro «menos» queda como está', () => {
+  for (const oido of ['Mostrá menos pedidos del Quebrachal.', 'Mostra menos pedidos del Quebrachal.', 'Mostramenos pedidos del Quebrachal.', 'Mostramen los pedidos del Quebrachal.']) {
+    assert.equal(limpiarTexto(oido), 'Mostrame los pedidos del Quebrachal.', oido)
+  }
+  for (const dicho of ['Mostrame los de Gaona menos el 677.', '¿Cuál es el producto menos vendido?', 'Todos menos Gaona.', 'Mostrame menos.']) {
+    assert.equal(limpiarTexto(dicho), dicho)
+  }
+})
