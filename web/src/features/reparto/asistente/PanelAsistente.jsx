@@ -52,11 +52,12 @@ export function Conversacion({ mensajes, conTarjeta = false, idDeshacer = null, 
 
 /**
  * props: texto, onTexto(v), onEnviar(), onBoton(boton: `{ rotulo, … }`), inputRef, trabajando, inerte, botones,
- * titulo (rótulo a la vista delante de los botones), ejemplo (lo que se lee con el campo vacío)
+ * titulo (rótulo a la vista delante de los botones), ejemplo (lo que se lee con el campo vacío), microfono (el botón
+ * para hablar, `voz/BotonMicrofono`: va entre el campo y Enviar, y su aviso ocupa un renglón arriba)
  */
 export function Entrada({
   texto, onTexto, onEnviar, onBoton, inputRef, trabajando = false, inerte = false, botones = BOTONES,
-  titulo = null, ejemplo = 'Escribí qué querés hacer',
+  titulo = null, ejemplo = 'Escribí qué querés hacer', microfono = null,
 }) {
   const foco = inerte ? -1 : undefined
   return (
@@ -71,7 +72,7 @@ export function Entrada({
       )}
       <form
         onSubmit={(ev) => { ev.preventDefault(); onEnviar?.() }}
-        style={sx('display:flex;gap:var(--sp-2);align-items:stretch')}
+        style={sx('display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:stretch')}
       >
         <input
           ref={inputRef}
@@ -87,6 +88,7 @@ export function Entrada({
           className="lu-input"
           style={sx('flex:1;min-width:0;min-height:2.75rem;padding:0 var(--sp-3);border:1px solid var(--line2);border-radius:var(--r-md);background:var(--surface);color:var(--text);font-family:inherit;font-size:max(var(--fs-md), var(--piso-entrada))')}
         />
+        {microfono}
         <button type="submit" className="lu-press" disabled={trabajando} tabIndex={foco} style={{ ...botonSuave, background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--on-primary)' }}>
           Enviar
         </button>
