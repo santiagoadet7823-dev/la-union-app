@@ -67,7 +67,7 @@ describe('en otra pantalla, lleva', () => {
 
   it('lo que no entiende lo dice corto y ofrece a dónde ir', () => {
     const t = armar()
-    t.charla.enviar('ventas de hoy')
+    t.charla.enviar('contame un chiste')
     expect(t.ultimo().texto).toBe('No entendí. Puedo llevarte a:')
     expect(t.ultimo().opciones.map((o) => o.etiqueta)).toContain('Reparto del día')
     t.tocar('Pedidos')

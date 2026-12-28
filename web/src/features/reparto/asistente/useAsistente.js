@@ -15,5 +15,5 @@ export default function useAsistente(motor, pantalla) {
     if (presente && abierto && quitados.cargado) motor.recordar()
   }, [presente, abierto, quitados?.cargado])
 
-  return { motor, mensajes: estado.mensajes, trabajando: estado.trabajando, tarjeta: presente ? motor.tarjetaVista() : null }
+  return { motor, mensajes: estado.mensajes, trabajando: estado.trabajando, buscando: estado.buscando, tarjeta: presente ? motor.tarjetaVista() : null }
 }

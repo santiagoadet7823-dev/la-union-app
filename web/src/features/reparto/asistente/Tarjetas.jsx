@@ -9,11 +9,12 @@ const TOPE_PEDIDOS = 8
  * LA TARJETA DE CONFIRMACIÓN. Sólo dibuja: los datos llegan armados en `vista` (`tarjetaVista` del
  * motor, o la demostración).
  *
- * props: vista, trabajando, onConfirmar, onCancelar, onMotivo(k), onSumar,
+ * props: vista, trabajando, buscando (está consultando: trabada, pero no guardando), onConfirmar,
+ * onCancelar, onMotivo(k), onSumar,
  * inerte (demostración: nada se enfoca ni se toca), pulsado (dibuja Confirmar apretado), compacta (la
  * demostración: menos aire y el motivo elegido en un renglón)
  */
-export default function Tarjeta({ vista, trabajando = false, onConfirmar, onCancelar, onMotivo, onSumar, inerte = false, pulsado = false, compacta = false }) {
+export default function Tarjeta({ vista, trabajando = false, buscando = false, onConfirmar, onCancelar, onMotivo, onSumar, inerte = false, pulsado = false, compacta = false }) {
   const idTitulo = useId()
   const grupo = useId()
   const sacar = vista.tipo === 'sacar'
@@ -83,7 +84,7 @@ export default function Tarjeta({ vista, trabajando = false, onConfirmar, onCanc
           tabIndex={foco}
           style={{ ...boton(btnPrimario), ...sx('flex:1 1 8rem'), ...(trabado ? apagado : null), ...(pulsado ? apretado : null) }}
         >
-          {trabajando ? 'Guardando…' : vista.confirmar}
+          {trabajando && !buscando ? 'Guardando…' : vista.confirmar}
         </button>
         <button type="button" className="lu-press" onClick={onCancelar} disabled={trabajando} tabIndex={foco} style={{ ...boton(btnSecundario), ...sx('flex:1 1 6rem') }}>
           Cancelar

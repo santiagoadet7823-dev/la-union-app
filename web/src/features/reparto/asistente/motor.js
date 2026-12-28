@@ -56,7 +56,7 @@ const motivoDicho = (texto) => {
 const sueltos = (e) => !e.pedidos.length && !e.numeros.length && !hayCriterios(e.filtro)
 
 export function crearMotor(puertos) {
-  let estado = { mensajes: [], tarjeta: null, trabajando: false }
+  let estado = { mensajes: [], tarjeta: null, trabajando: false, buscando: false }
   const oyentes = new Set()
   let afuera = false // la persona no está en Reparto del día
   const poner = (cambio) => {
@@ -83,7 +83,8 @@ export function crearMotor(puertos) {
   const dicho = (texto) => agregar({ de: 'persona', texto })
   const decir = (texto, extra = {}) => agregar({ de: 'asistente', texto, lineas: [], opciones: [], ...extra })
   const preguntar = (texto, opciones, extra = {}) => {
-    pregunta = { tipo: extra.tipo, e: extra.e, opciones }
+    // Los botones que acompañan un "No entendí" son sugerencias: no dejan al motor esperando respuesta.
+    pregunta = { tipo: extra.tipo, e: extra.e, opciones, sugerencia: extra.resultado === 'no_entendio' }
     decir(texto, { opciones, lineas: extra.lineas || [] })
     return { resultado: extra.resultado || 'pregunto' }
   }
@@ -815,6 +816,22 @@ export function crearMotor(puertos) {
     }
   }
 
+  /**
+   * ¿Espera una respuesta o está haciendo algo? Entonces la frase que llegue es para acá. No cuentan una
+   * tarjeta sin confirmar ni el recordatorio de lo sacado, que aparece solo al abrir.
+   */
+  const ocupado = () => !!((pregunta && !pregunta.sugerencia && pregunta.tipo !== 'recordatorio') || espera || estado.trabajando)
+
+  /** Una consulta de la charla: mientras corre no entra otra frase. */
+  async function ocupar(tarea) {
+    poner({ trabajando: true, buscando: true })
+    try {
+      return await tarea()
+    } finally {
+      poner({ trabajando: false, buscando: false })
+    }
+  }
+
   return {
     suscribir: (f) => { oyentes.add(f); return () => oyentes.delete(f) },
     leer: () => estado,
@@ -834,5 +851,7 @@ export function crearMotor(puertos) {
     // La charla de las otras pantallas se escribe en la misma conversación.
     dicho,
     decir,
+    ocupado,
+    ocupar,
   }
 }

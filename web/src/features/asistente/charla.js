@@ -1,39 +1,48 @@
 /**
  * LA CHARLA EN TODA LA APP (plan 59 §14), sin React: decide quién contesta cada frase. En Reparto del
- * día contesta el motor de siempre; en las demás pantallas, por ahora sólo se lleva a otra.
+ * día contesta el motor de siempre, salvo una consulta que no puede ser para él; en las demás
+ * pantallas se contesta la consulta (consultor.js) o se lleva a otra. Fuera de Reparto no cambia nada.
  *
  * La conversación la guarda el motor (`dicho` y `decir`), así es una sola aunque cambie la pantalla.
  *
  * `datos()`: rol, permisos, idEmpresa (null si no hay una sola elegida), idUsuario, esTodas, equipo,
- * quien, comercios, movil
+ * quien, comercios, movil, y lo que además pide consultor.js
  */
 import { anonimizar } from '../reparto/asistente/registro'
-import { destinosDe, entenderPantalla, esDeReparto, siONo, sugeridos } from './navegacion'
+import { pideCambio } from './consultas'
+import { crearConsultor } from './consultor'
+import { destinosDe, EJEMPLO_DE, entenderPantalla, esDeReparto, hayNumero, siONo, sugeridos } from './navegacion'
 
-export function crearCharla({ motor, tienda, datos, registrar, uid }) {
+export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, hoy }) {
   let oferta = null // { frase }: un "¿Vamos?" sin contestar
 
   const lugar = () => tienda.leer().lugar
   const destinos = () => destinosDe(datos().rol, datos().permisos, lugar()?.nombres)
 
-  function anotar(frase, origen, entendio, resultado, eligio = null) {
+  function anotar(frase, origen, entendio, resultado, eligio = null, { idPedidos = [], usados } = {}) {
     const d = datos()
     if (!d.idEmpresa) return
+    // Mirando otra empresa, los comercios del catálogo en memoria son los de la propia.
+    const comercios = d.esOverride ? consultor.comerciosLeidos(d.idEmpresa) : d.comercios || []
     registrar({
       id: uid(),
       id_empresa: d.idEmpresa,
       id_usuario: d.idUsuario,
       origen,
       frase: anonimizar(frase, {
-        comercios: (d.comercios || []).map((c) => c.name).filter(Boolean),
+        comercios: comercios.map((c) => c.name).filter(Boolean),
         personas: [...(d.equipo || []), d.quien].filter(Boolean),
+        usados,
       }),
       entendio: { ...entendio, desde: lugar()?.clave || null },
       resultado,
       eligio,
-      id_pedidos: [],
+      id_pedidos: idPedidos,
     })
   }
+
+  const consultor = crearConsultor({ motor, datos, anotar, lecturas, hoy })
+  const hayReparto = () => destinos().some((d) => d.clave === 'reparto')
 
   /** En el teléfono la hoja tapa la pantalla a la que se llegó: se baja, salvo que quede algo escrito. */
   function mover(clave, conFrase = false) {
@@ -88,10 +97,29 @@ export function crearCharla({ motor, tienda, datos, registrar, uid }) {
     anotar(frase, 'texto', { accion: 'ofrece_reparto', pantalla: 'reparto' }, 'pregunto')
   }
 
-  /** Devuelve false si la frase tiene que quedar escrita para volver a mandarla. */
-  function enviar(frase) {
+  function soloConsulto(frase, { pantalla }) {
+    const destino = destinos().find((d) => d.clave === pantalla && d.clave !== lugar()?.clave)
+    motor.decir('Desde acá solo consulto.', {
+      opciones: destino ? [{ etiqueta: `Ir a ${destino.nombre}`, hacer: () => irA(destino.clave) }] : [],
+    })
+    anotar(frase, 'texto', { accion: 'solo_consulta' }, 'rechazado')
+  }
+
+  function noEntendi(frase, actual) {
+    motor.decir('No entendí. Puedo llevarte a:', {
+      lineas: EJEMPLO_DE[actual] ? [`O preguntame, por ejemplo, «${EJEMPLO_DE[actual]}».`] : [],
+      opciones: sugeridos(destinos(), actual, 6).map((d) => ({ etiqueta: d.nombre, hacer: () => irA(d.clave) })),
+    })
+    anotar(frase, 'texto', { accion: 'no_entendio' }, 'no_entendio')
+  }
+
+  /**
+   * Devuelve false si la frase tiene que quedar escrita para volver a mandarla. `rotulo`: lo que se
+   * muestra cuando la frase la manda un botón.
+   */
+  function enviar(frase, origen = 'texto', rotulo = null) {
     const texto = String(frase || '').trim()
-    if (!texto) return false
+    if (!texto || motor.leer().trabajando) return false
     const actual = lugar()?.clave
     const enReparto = !!tienda.leer().reparto
 
@@ -115,7 +143,15 @@ export function crearCharla({ motor, tienda, datos, registrar, uid }) {
     }
 
     if (enReparto) {
-      motor.enviar(texto)
+      // Con una pregunta a medio contestar, o si puede ser un pueblo, un repartidor o un pedido, es del
+      // motor. Una tarjeta sin confirmar no lo impide: consultar no la toca.
+      const consulta = !motor.ocupado() && !esDeReparto(texto) && consultor.entender(texto, { enReparto: true })
+      if (!consulta) {
+        motor.enviar(texto)
+        return true
+      }
+      motor.dicho(rotulo || texto)
+      consultor.correr(consulta, { frase: texto, origen })
       return true
     }
     if (actual === 'reparto') {
@@ -128,16 +164,16 @@ export function crearCharla({ motor, tienda, datos, registrar, uid }) {
       return false
     }
 
-    motor.dicho(texto)
-    if (esDeReparto(texto) && destinos().some((d) => d.clave === 'reparto')) {
-      ofrecerReparto(texto)
-      return true
-    }
-    // PARTE 2: las consultas de Pedidos, Clientes, Reportes y Catálogo van acá, antes de decir que no.
-    motor.decir('No entendí. Puedo llevarte a:', {
-      opciones: sugeridos(destinos(), actual, 6).map((d) => ({ etiqueta: d.nombre, hacer: () => irA(d.clave) })),
-    })
-    anotar(texto, 'texto', { accion: 'no_entendio' }, 'no_entendio')
+    motor.dicho(rotulo || texto)
+    const cambio = pideCambio(texto)
+    const consulta = !cambio && consultor.entender(texto)
+    if (cambio) soloConsulto(texto, cambio)
+    // "Cuentas corrientes atrasadas" habla de cobranzas, no de los atrasados del reparto.
+    else if (consulta?.tipo !== 'sin_dato' && esDeReparto(texto) && hayReparto()) ofrecerReparto(texto)
+    else if (consulta) consultor.correr(consulta, { frase: texto, origen })
+    // Un número que no es de ninguna consulta es un pedido del que se quiere hacer algo.
+    else if (hayNumero(texto) && hayReparto()) ofrecerReparto(texto)
+    else noEntendi(texto, actual)
     return true
   }
 

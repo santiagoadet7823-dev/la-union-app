@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Asistente from '../reparto/asistente/Asistente'
 import { montar } from '../reparto/asistente/pantallaDePrueba'
+import { Conversacion } from '../reparto/asistente/PanelAsistente'
 import AsistenteFlotante from './AsistenteFlotante'
 import { crearCharla } from './charla'
 import { Contexto } from './contexto'
@@ -99,7 +100,7 @@ describe('quién ve el botón flotante', () => {
 function armar({ lugar = 'clientes', enReparto = false } = {}) {
   const m = montar()
   const tienda = crearTienda()
-  const nombres = { clientes: 'Clientes', pedidos: 'Pedidos', reparto: 'Reparto del día' }
+  const nombres = { clientes: 'Clientes', pedidos: 'Pedidos', reparto: 'Reparto del día', zonas: 'Zonas', dash: 'Dashboard', catalogo: 'Catálogo' }
   const id = {}
   const estar = (clave) => tienda.ponerLugar(id, { clave, nombre: nombres[clave], ir: () => {} })
   const datos = { rol: 'superadmin', permisos: [], idEmpresa: 'emp', idUsuario: 'u1', esTodas: false, equipo: [], quien: 'Nora', comercios: [], movil: false }
@@ -126,15 +127,27 @@ describe('la ventana', () => {
     expect(salida).toContain('z-index:var(--z-asistente)')
   })
 
-  it('en otra pantalla ofrece llevar y no promete nada más', () => {
-    const salida = armar().ver()
-    expect(salida).toContain('Desde acá te llevo a las pantallas de tu menú.')
+  it('en una pantalla sin consultas propias ofrece llevar', () => {
+    const salida = armar({ lugar: 'zonas' }).ver()
+    expect(salida).toContain('Contesto ventas, pedidos, clientes y precios, y te llevo a las pantallas de tu menú.')
+    expect(salida).toContain('placeholder="Escribí tu consulta"')
     expect(salida).toContain('aria-label="Llevame a"')
     expect(salida).toContain('>Reparto del día<')
-    expect(salida).toContain('>Pedidos<')
-    expect(salida).not.toContain('>Clientes<')
+    expect(salida).toContain('>Clientes<')
     expect(salida).not.toContain('Los de prioridad')
     expect(salida).not.toContain('Ver la demostración')
+  })
+
+  it.each([
+    ['pedidos', ['Buscar un pedido', 'Pedidos de un comercio', 'El primero de hoy']],
+    ['clientes', ['Sin comprar hace 30 días', 'Sin visitar esta semana', 'Buscar un comercio']],
+    ['dash', ['Ventas de hoy', 'Ventas de la semana', 'Por vendedor', 'Por rubro', 'Lo más vendido']],
+    ['catalogo', ['Precio de un artículo']],
+  ])('en %s van sus consultas en lugar de «Llevame a»', (lugar, botones) => {
+    const salida = armar({ lugar }).ver()
+    for (const boton of botones) expect(salida).toContain(`>${boton}<`)
+    expect(salida).not.toContain('Llevame a')
+    expect(salida).not.toContain('>Reparto del día<')
   })
 
   it('en Reparto del día es el de siempre', () => {
@@ -146,11 +159,11 @@ describe('la ventana', () => {
 
   it('la charla sigue al cambiar de menú: cambian «Estás en» y los botones', () => {
     const t = armar()
-    t.charla.enviar('ventas de hoy')
+    t.charla.enviar('contame un chiste')
     expect(t.ver()).toContain('No entendí. Puedo llevarte a:')
     t.estar('pedidos')
     const salida = t.ver()
-    expect(salida).toContain('ventas de hoy')
+    expect(salida).toContain('contame un chiste')
     expect(salida).toContain('Estás en: Pedidos')
     expect(salida).not.toContain('Estás en: Clientes')
   })
@@ -220,6 +233,38 @@ describe('la ventana', () => {
     expect(sesion.hoja).toMatchObject({ open: true, variant: 'sheet', botonCerrar: false, tapaAsistente: false, zIndex: 'var(--z-asistente)' })
     sesion.hoja.onClose()
     expect(t.tienda.leer().ventana).toBe('minimizada')
+  })
+
+  it('mientras consulta dice «Buscando…» y no deja mandar otra cosa', () => {
+    const t = armar({ lugar: 'dash' })
+    expect(t.ver()).not.toContain('Buscando…')
+    t.charla.enviar('ventas de hoy')
+    const salida = t.ver()
+    expect(salida).toMatch(/role="status"[^>]*>Buscando…</)
+    expect(salida).toMatch(/<button type="submit"[^>]*disabled=""/)
+  })
+
+  it('consultando con la tarjeta abierta, la tarjeta queda trabada pero no dice que guarda', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const t = armar({ lugar: 'reparto', enReparto: true })
+    await t.motor.enviar('asigná los de Quebrachal a Gabriel')
+    t.charla.enviar('ventas de hoy')
+    const salida = t.ver()
+    expect(salida).toContain('>Buscando…<')
+    expect(salida).toMatch(/<button[^>]*disabled=""[^>]*>Asignar 2</)
+    expect(salida).not.toContain('Guardando…')
+    await new Promise((r) => setTimeout(r, 0))
+    vi.restoreAllMocks()
+  })
+
+  it('en Reparto el campo dice lo de siempre', () => {
+    expect(armar({ lugar: 'reparto', enReparto: true }).ver()).toContain('placeholder="Escribí qué querés hacer"')
+  })
+
+  it('con una tarjeta abierta se ven los botones de una consulta y no los de Reparto', () => {
+    const botones = (mensaje) => html(<Conversacion conTarjeta mensajes={[{ id: 1, de: 'asistente', texto: '¿Cuál?', opciones: [{ etiqueta: 'Juan Paz', hacer: () => {} }], ...mensaje }]} />)
+    expect(botones({ consulta: true })).toContain('>Juan Paz<')
+    expect(botones({})).not.toContain('>Juan Paz<')
   })
 
   it('con otra ventana encima queda atrás', () => {

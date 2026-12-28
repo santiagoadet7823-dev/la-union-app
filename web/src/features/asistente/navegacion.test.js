@@ -1,6 +1,6 @@
 /** A dónde lleva cada frase según quién la dice, y qué frases son de Reparto del día. */
 import { describe, expect, it } from 'vitest'
-import { destinosDe, entenderPantalla, esDeReparto, siONo, sugeridos } from './navegacion'
+import { destinosDe, entenderPantalla, esDeReparto, hayNumero, siONo, sugeridos } from './navegacion'
 
 const claves = (rol, permisos) => destinosDe(rol, permisos).map((d) => d.clave)
 const de = (rol) => destinosDe(rol, [])
@@ -79,8 +79,8 @@ describe('las frases de Reparto dichas en otra pantalla', () => {
     'los que faltan asignar',
     'los de prioridad',
     'descargar para preparar',
-    'el 677',
-    'seis, siete, siete',
+    'cambiale el repartidor al 677',
+    'el 677 no va',
     'deshacer',
   ])('«%s» se hace en Reparto del día', (frase) => {
     expect(esDeReparto(frase)).toBe(true)
@@ -91,9 +91,16 @@ describe('las frases de Reparto dichas en otra pantalla', () => {
     'clientes sin comprar hace 30 días',
     'precio de la yerba',
     'quiero dar de alta un cliente',
+    'pedido 677',
+    'el 677',
     'hola',
   ])('«%s» no', (frase) => {
     expect(esDeReparto(frase)).toBe(false)
+  })
+
+  it('el número se mira aparte: así no le gana a la búsqueda del pedido', () => {
+    for (const texto of ['el 677', '677', 'seis, siete, siete', 'pedido 000845']) expect(hayNumero(texto)).toBe(true)
+    for (const texto of ['el 77', 'sin comprar hace 30 días', 'hola']) expect(hayNumero(texto)).toBe(false)
   })
 })
 

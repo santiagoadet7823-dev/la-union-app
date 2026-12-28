@@ -17,7 +17,8 @@ export const BOTONES = [
  * props: mensajes, conTarjeta (con una tarjeta abierta las opciones viejas se esconden), idDeshacer,
  * onDeshacer, inerte, destacada (la demostración marca la opción que toca), children (la tarjeta, al
  * final).
- * Un mensaje: `{ id, de: 'persona'|'asistente', texto, lineas, opciones, deshacer }`.
+ * Un mensaje: `{ id, de: 'persona'|'asistente', texto, lineas, opciones, deshacer, consulta }`. Con
+ * `consulta`, sus opciones no tocan nada y se ven aunque haya una tarjeta.
  */
 export function Conversacion({ mensajes, conTarjeta = false, idDeshacer = null, onDeshacer, inerte = false, destacada = null, children }) {
   const ultimo = [...mensajes].reverse().find((m) => m.de === 'asistente')?.id
@@ -29,10 +30,10 @@ export function Conversacion({ mensajes, conTarjeta = false, idDeshacer = null, 
           <span className="lu-ui-oculto">Vos: </span>{m.texto}
         </p>
       ) : (
-        <div key={m.id} style={sx('display:flex;flex-direction:column;gap:var(--sp-1);min-width:0')}>
-          <p style={{ ...renglon, fontWeight: 600 }}><span className="lu-ui-oculto">Asistente: </span>{m.texto}</p>
-          {m.lineas?.map((l, i) => <p key={i} style={{ ...renglon, color: 'var(--muted)' }}>{l}</p>)}
-          {!conTarjeta && m.id === ultimo && m.opciones?.length > 0 && (
+        <div key={m.id} data-consulta={m.consulta ? '' : undefined} style={sx('display:flex;flex-direction:column;gap:var(--sp-1);min-width:0')}>
+          <p style={{ ...renglon, fontWeight: 600 }}><span className="lu-ui-oculto">Asistente: </span>{conMonto(m.texto)}</p>
+          {m.lineas?.map((l, i) => <p key={i} style={{ ...renglon, color: 'var(--muted)' }}>{conMonto(l)}</p>)}
+          {(!conTarjeta || m.consulta) && m.id === ultimo && m.opciones?.length > 0 && (
             <div style={sx('display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-1)')}>
               {m.opciones.map((o) => (
                 <button key={o.etiqueta} type="button" className="lu-press" onClick={() => o.hacer()} tabIndex={foco} style={o.etiqueta === destacada ? { ...botonSuave, borderColor: 'var(--primary)', background: 'var(--primary-tint)' } : botonSuave}>{o.etiqueta}</button>
@@ -50,7 +51,7 @@ export function Conversacion({ mensajes, conTarjeta = false, idDeshacer = null, 
 }
 
 /**
- * props: texto, onTexto(v), onEnviar(), onBoton({ rotulo, frase }), inputRef, trabajando, inerte, botones,
+ * props: texto, onTexto(v), onEnviar(), onBoton(boton: `{ rotulo, … }`), inputRef, trabajando, inerte, botones,
  * titulo (rótulo a la vista delante de los botones), ejemplo (lo que se lee con el campo vacío)
  */
 export function Entrada({
@@ -64,7 +65,7 @@ export function Entrada({
         <div role="group" aria-label={titulo || 'Pedidos frecuentes'} style={sx('display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1)')}>
           {titulo && <span aria-hidden="true" style={sx('flex:none;margin-right:var(--sp-1);font-size:var(--fs-sm);color:var(--muted)')}>{titulo}</span>}
           {botones.map((b) => (
-            <button key={b.frase} type="button" className="lu-press" onClick={() => onBoton?.(b)} disabled={trabajando} tabIndex={foco} style={botonSuave}>{b.rotulo}</button>
+            <button key={b.rotulo} type="button" className="lu-press" onClick={() => onBoton?.(b)} disabled={trabajando} tabIndex={foco} style={botonSuave}>{b.rotulo}</button>
           ))}
         </div>
       )}
@@ -113,6 +114,9 @@ export function PildoraFiltro({ texto, onSacar, inerte = false, chica = false })
     </div>
   )
 }
+
+/** Que el signo no quede solo al final del renglón. */
+const conMonto = (t) => String(t).replace(/\$ (?=\d)/g, '$\u00a0')
 
 const renglon = sx('margin:0;font-size:var(--fs-sm);line-height:1.45;overflow-wrap:anywhere')
 const botonSuave = sx('flex:none;max-width:100%;min-height:2.75rem;min-width:2.75rem;padding:var(--sp-1) var(--sp-3);border:1px solid var(--line2);border-radius:var(--r-md);background:var(--surface);color:var(--text);font-family:inherit;font-size:var(--fs-sm);font-weight:600;text-align:left;cursor:pointer;overflow-wrap:anywhere')

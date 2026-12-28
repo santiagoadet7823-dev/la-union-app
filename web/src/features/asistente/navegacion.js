@@ -1,10 +1,11 @@
 /**
  * A DÓNDE LLEVA EL ASISTENTE (plan 59 §14), sin React: qué pantallas tiene cada persona, cómo se
- * piden con palabras y qué frases son de Reparto del día.
+ * piden con palabras, qué ofrece en cada una y qué frases son de Reparto del día.
  */
 import { itemsDeGestion } from '../../lib/gestion'
 import {
-  ATRASADOS, CANCELA, CONFIRMA, DE_LA_LISTA, palabrasDe, parecido, SIN_REPARTIDOR, tokenizar, VERBOS,
+  ATRASADOS, CAMBIAR_REPARTIDOR, CANCELA, CONFIRMA, DE_LA_LISTA, NO_VA, palabrasDe, parecido, SACAR_REPARTIDOR,
+  SIN_REPARTIDOR, tokenizar, VERBOS,
 } from '../reparto/asistente/vocabulario'
 
 // Además de las pantallas de Gestión, todas las supervisiones tienen mapa y números.
@@ -52,6 +53,41 @@ export function sugeridos(destinos, actual, cuantos = 4) {
     .slice(0, cuantos)
 }
 
+// `manda` corre la consulta; `escribe` deja el comienzo en el campo para completarlo.
+const DE_VENTAS = [
+  { rotulo: 'Ventas de hoy', manda: 'ventas de hoy' },
+  { rotulo: 'Ventas de la semana', manda: 'ventas de la semana' },
+  { rotulo: 'Por vendedor', manda: 'ventas por vendedor' },
+  { rotulo: 'Por rubro', manda: 'ventas por rubro' },
+  { rotulo: 'Lo más vendido', manda: 'lo más vendido' },
+]
+
+/** Los botones del pie en las pantallas que contestan consultas. En las demás va "Llevame a". */
+export const CONSULTAS_DE = {
+  pedidos: [
+    { rotulo: 'Buscar un pedido', escribe: 'pedido ' },
+    { rotulo: 'Pedidos de un comercio', escribe: 'pedidos de ' },
+    { rotulo: 'El primero de hoy', manda: 'el primer pedido de hoy' },
+  ],
+  clientes: [
+    { rotulo: 'Sin comprar hace 30 días', manda: 'sin comprar hace 30 días' },
+    { rotulo: 'Sin visitar esta semana', manda: 'sin visitar esta semana' },
+    { rotulo: 'Buscar un comercio', escribe: 'comercio ' },
+  ],
+  dash: DE_VENTAS,
+  reportes: DE_VENTAS,
+  catalogo: [{ rotulo: 'Precio de un artículo', escribe: 'precio de ' }],
+}
+
+/** Un ejemplo para el "No entendí" de esas mismas pantallas. */
+export const EJEMPLO_DE = {
+  pedidos: 'pedido 677',
+  clientes: 'sin comprar hace 30 días',
+  dash: 'ventas de hoy',
+  reportes: 'ventas de hoy',
+  catalogo: 'precio de la yerba',
+}
+
 function claveDicha(resto) {
   const claves = Object.keys(DICHOS)
   const igual = claves.find((c) => DICHOS[c].some((d) => sinDeMas(d) === resto))
@@ -82,15 +118,19 @@ const GENERICAS = new Set('dar pone poner manda mandar anota anotar deja dejar'.
 const VERBOS_DE_REPARTO = new Set(
   [...VERBOS.asignar, ...VERBOS.sacar, ...VERBOS.bajar, ...VERBOS.deshacer, 'tilda', 'tildar', 'tildalos'].filter((w) => !GENERICAS.has(w)),
 )
-const FRASES_DE_REPARTO = [...SIN_REPARTIDOR, ...ATRASADOS, ...DE_LA_LISTA]
+const FRASES_DE_REPARTO = [...SIN_REPARTIDOR, ...ATRASADOS, ...DE_LA_LISTA, ...CAMBIAR_REPARTIDOR, ...SACAR_REPARTIDOR]
 
-/** Lo que se hace en Reparto del día: asignar, sacar, lo que no tiene repartidor o un número de pedido. */
+/** Un número de tres cifras o más: fuera de una consulta, es un pedido del que se quiere hacer algo. */
+export const hayNumero = (texto) => tokenizar(texto).tokens.some((t) => /^\d{3,}$/.test(t.t))
+
+export const hayVerboDeReparto = (texto) => palabrasDe(texto).some((w) => VERBOS_DE_REPARTO.has(w))
+
+/** Lo que se hace en Reparto del día: asignar, sacar, lo que no tiene repartidor o un pedido que no va. */
 export function esDeReparto(texto) {
   const palabras = palabrasDe(texto)
   const seguidas = ` ${palabras.join(' ')} `
-  return palabras.some((w) => VERBOS_DE_REPARTO.has(w))
-    || FRASES_DE_REPARTO.some((f) => seguidas.includes(` ${f} `))
-    || tokenizar(texto).tokens.some((t) => /^\d{3,}$/.test(t.t))
+  const dice = (frases) => frases.some((f) => seguidas.includes(` ${f} `))
+  return hayVerboDeReparto(texto) || dice(FRASES_DE_REPARTO) || (dice(NO_VA) && hayNumero(texto))
 }
 
 const SI = new Set([...CONFIRMA, 'vamos', 'si vamos', 'dale vamos', 'llevame'])

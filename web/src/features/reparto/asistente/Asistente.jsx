@@ -9,7 +9,7 @@ import { pedidoCompleto } from '../../pedidos/usePedidos'
 import { asignarRepartidorMasivo } from '../../repartidor/useEntregas'
 import { crearCharla } from '../../asistente/charla'
 import { useDeTienda, useTienda } from '../../asistente/contexto'
-import { destinosDe, sugeridos } from '../../asistente/navegacion'
+import { CONSULTAS_DE, destinosDe, sugeridos } from '../../asistente/navegacion'
 import { ladoActual } from '../../asistente/tienda'
 import Ventana from '../../asistente/Ventana'
 import { cargarPueblos, leerPedidosPorId, registrar } from './datos'
@@ -40,7 +40,7 @@ function crearSesion(tienda) {
 
 /**
  * EL ASISTENTE DE VERDAD (plan 59): lo que va adentro de la ventana flotante. En Reparto del día
- * contesta y cambia cosas; en las demás pantallas lleva a donde se le pide (§14).
+ * contesta y cambia cosas; en las demás pantallas contesta consultas y lleva a donde se le pide (§14).
  *
  * props: movil, refBoton (para devolverle el foco al bajar o cerrar)
  */
@@ -58,8 +58,8 @@ export default function Asistente({ movil, refBoton }) {
   const nombres = useDeTienda(tienda, (e) => e.lugar?.nombres)
   const reparto = useDeTienda(tienda, (e) => e.reparto)
   const { perfil, user, rol, permisos } = useAuth()
-  const { idEmpresaActiva, esTodas } = useTenant()
-  const { clientes } = useCatalog()
+  const { idEmpresaActiva, esTodas, esOverride } = useTenant()
+  const { clientes, productosTodos, loading: cargandoCatalogo } = useCatalog()
   const equipo = usePerfilesEquipo()
   const [consolidado, setConsolidado] = useState(null)
   const [demo, setDemo] = useState(null) // null = nunca abierta
@@ -79,6 +79,7 @@ export default function Asistente({ movil, refBoton }) {
   sesion.datos = {
     rol, permisos, idEmpresa: esTodas ? null : idEmpresaActiva, idUsuario: user?.id || null,
     esTodas, equipo: nombresEquipo, quien, comercios: clientes, movil,
+    esOverride, personas: equipo, productos: productosTodos, cargandoCatalogo,
   }
   sesion.pantalla = {
     idEmpresa: idEmpresaActiva,
@@ -92,7 +93,7 @@ export default function Asistente({ movil, refBoton }) {
     descargar: (pedidos, meta) => { despejar(); setConsolidado({ pedidos, meta }) },
     enfocarEntrada: () => entrada.current?.focus(),
   }
-  const { motor, mensajes, tarjeta, trabajando } = useAsistente(sesion.motor, sesion.pantalla)
+  const { motor, mensajes, tarjeta, trabajando, buscando } = useAsistente(sesion.motor, sesion.pantalla)
   const enReparto = !!reparto
 
   // El foco va al campo. Con demora: la hoja se enfoca a sí misma al montar.
@@ -106,7 +107,12 @@ export default function Asistente({ movil, refBoton }) {
     if (!abierta) return
     if (movil) fin.current?.scrollIntoView({ block: 'nearest' })
     else if (caja.current) caja.current.scrollTop = caja.current.scrollHeight
-  }, [abierta, movil, mensajes.length, !!tarjeta])
+    // La respuesta a una consulta queda arriba de la tarjeta: que no quede fuera de la vista.
+    if (tarjeta && mensajes[mensajes.length - 1]?.consulta) {
+      const respuestas = fin.current?.parentNode.querySelectorAll('[data-consulta]')
+      respuestas?.[respuestas.length - 1]?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [abierta, movil, mensajes.length, !!tarjeta, buscando])
 
   // Al cerrarse la tarjeta o las opciones se va el botón tocado, y con él el foco: vuelve al campo.
   // En la hoja no, porque abriría el teclado del celular.
@@ -122,9 +128,20 @@ export default function Asistente({ movil, refBoton }) {
   // Al bajar o cerrar, el foco vuelve al botón (en el teléfono lo devuelve la hoja).
   const devolverFoco = () => { if (!movil) refBoton?.current?.focus() }
 
+  // En las pantallas con consultas sus botones van en lugar de "Llevame a".
+  const consultas = enReparto ? null : CONSULTAS_DE[clave]
   const respuesta = [...mensajes].reverse().find((m) => m.de === 'asistente')
-  const paraIr = respuesta?.opciones?.length ? []
-    : sugeridos(destinosDe(rol, permisos, nombres), clave).map((d) => ({ rotulo: d.nombre, frase: d.clave }))
+  const delPie = respuesta?.opciones?.length ? []
+    : consultas || sugeridos(destinosDe(rol, permisos, nombres), clave).map((d) => ({ rotulo: d.nombre, clave: d.clave }))
+
+  const tocar = (b) => {
+    if (enReparto) motor.enviar(b.frase, 'boton', b.rotulo)
+    else if (b.escribe) {
+      tienda.ponerBorrador(b.escribe)
+      entrada.current?.focus()
+    } else if (b.manda) sesion.charla.enviar(b.manda, 'boton', b.rotulo)
+    else sesion.charla.irA(b.clave)
+  }
 
   const conversacion = (
     <>
@@ -133,7 +150,7 @@ export default function Asistente({ movil, refBoton }) {
         <p style={sx('margin:0 0 var(--sp-2);font-size:var(--fs-sm);line-height:1.45;color:var(--muted)')}>
           {enReparto ? 'Escribí un pueblo, un repartidor o un número de pedido. Antes de cambiar algo te pido confirmar.'
             : clave === 'reparto' && esTodas ? 'Elegí una empresa para ver su reparto.'
-              : 'Desde acá te llevo a las pantallas de tu menú. Asignar y sacar pedidos se hace en Reparto del día.'}
+              : 'Contesto ventas, pedidos, clientes y precios, y te llevo a las pantallas de tu menú. Asignar y sacar pedidos se hace en Reparto del día.'}
         </p>
       )}
       <Conversacion mensajes={mensajes} conTarjeta={!!tarjeta} idDeshacer={enReparto ? motor.idDeshacer() : null} onDeshacer={motor.deshacer}>
@@ -141,6 +158,7 @@ export default function Asistente({ movil, refBoton }) {
           <Tarjeta
             vista={tarjeta}
             trabajando={trabajando}
+            buscando={buscando}
             onConfirmar={motor.confirmar}
             onCancelar={motor.cancelar}
             onMotivo={motor.ponerMotivo}
@@ -148,6 +166,7 @@ export default function Asistente({ movil, refBoton }) {
           />
         )}
       </Conversacion>
+      <p role="status" style={sx('margin:0;font-size:var(--fs-sm);line-height:1.45;color:var(--muted)')}>{buscando ? 'Buscando…' : ''}</p>
       <div ref={fin} />
     </>
   )
@@ -156,12 +175,12 @@ export default function Asistente({ movil, refBoton }) {
       texto={borrador}
       onTexto={tienda.ponerBorrador}
       onEnviar={enviar}
-      onBoton={(b) => (enReparto ? motor.enviar(b.frase, 'boton', b.rotulo) : sesion.charla.irA(b.frase))}
+      onBoton={tocar}
       inputRef={entrada}
       trabajando={trabajando}
-      botones={enReparto ? (tarjeta ? [] : BOTONES) : paraIr}
-      titulo={enReparto ? null : 'Llevame a'}
-      ejemplo={enReparto ? undefined : 'Escribí a dónde querés ir'}
+      botones={enReparto ? (tarjeta ? [] : BOTONES) : delPie}
+      titulo={enReparto || consultas ? null : 'Llevame a'}
+      ejemplo={enReparto ? undefined : 'Escribí tu consulta'}
     />
   )
 
