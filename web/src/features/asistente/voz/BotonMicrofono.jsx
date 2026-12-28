@@ -96,5 +96,5 @@ export function VistaMicrofono({ fase, segundos = 0, error = null, disponible = 
 }
 
 const boton = sx('flex:none;display:grid;place-items:center;width:2.75rem;min-height:2.75rem;padding:0;border:1px solid var(--line2);border-radius:var(--r-md);background:var(--surface);color:var(--text);cursor:pointer')
-const botonGrabando = sx('background:var(--danger);border-color:var(--danger);color:var(--on-danger)')
+const botonGrabando = sx('background:var(--danger);border:1px solid var(--danger);color:var(--on-danger)')
 const salida = sx('flex:none;min-height:2.75rem;min-width:2.75rem;padding:0 var(--sp-2);border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);font-family:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer')

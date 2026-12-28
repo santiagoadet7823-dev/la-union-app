@@ -1,7 +1,8 @@
 // Los dos textos de `asistente-voz`: el vocabulario que orienta a Whisper y la limpieza de lo que escribe.
 
-// Con el texto fijo del programa de voz tiene que entrar en lo que mira Whisper (unos 224 tokens).
-export const MAX_VOCABULARIO = 450
+// Con el texto fijo del programa de voz tiene que entrar en lo que mira Whisper (unos 224 tokens). Si se pasa, Whisper
+// descarta el comienzo, que es ese texto fijo.
+export const MAX_VOCABULARIO = 540
 const MAX_NOMBRES = 20
 const CONECTORES = new Set(['de', 'del', 'el', 'la', 'las', 'los', 'y'])
 
@@ -32,11 +33,21 @@ export function pueblos(zonas, clientes) {
   return [...juntos.values()].sort((a, b) => b.comercios - a.comercios || a.nombre.localeCompare(b.nombre, 'es')).map((p) => p.nombre)
 }
 
-/** Primero los nombres de pila y después tantos pueblos como entren. Nunca se corta una palabra al medio. */
+// Lo que más pide cada uno, con sus palabras. Sin esto, «cuánto vendí hoy» salió «cuánto han de ellos».
+const DE_LO_PROPIO = {
+  vendedor: '¿Cuánto vendí hoy? ¿Cuánto vendí esta semana? Mi día. ¿Cómo vengo? ¿Qué me falta visitar? Precio de la yerba. Pedido 677. Lo más vendido.',
+  repartidor: '¿Cuántas entregas me quedan? Mi día. ¿Qué me falta entregar? Pedido 677.',
+}
+const DE_QUIEN_SUPERVISA = 'Ventas de hoy. ¿Quién está en la calle? Asigná los de. Sacá el pedido 677.'
+
+/** Vendedor y repartidor consultan sólo lo suyo: no nombran a nadie ni piden por pueblo. */
+export const soloFrases = (rol) => DE_LO_PROPIO[rol] ?? null
+
+/** Las frases, los nombres de pila y tantos pueblos como entren. Nunca se corta una palabra al medio. */
 export function armarVocabulario(listaPueblos, nombresCompletos) {
   const pila = [...new Set(nombresCompletos.map((n) => String(n ?? '').trim().split(/\s+/)[0]).filter((n) => n.length > 1))]
     .slice(0, MAX_NOMBRES).map(enTitulo)
-  let texto = ''
+  let texto = DE_QUIEN_SUPERVISA
   const agregar = (rotulo, lista) => {
     const elegidos = []
     const armar = (items) => `${texto}${texto ? ' ' : ''}${rotulo}: ${items.join(', ')}.`
@@ -57,7 +68,7 @@ const ANOTACION = /\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|[♪♫]+/g
 // «…por la comunidad de Amara.org»), y a veces repite el texto con el que se lo orienta. Nada de esto pide nadie.
 const INVENTADA = /\b(subtitul\w*|amara org|www|gracias por ver|suscri(bete|banse|bite)|distribuidora de alimentos)\b/
 // Estas solo se descartan si son TODO lo que salió. «sí» y «no» no están: contestan preguntas del asistente.
-const SOLAS = new Set(['gracias', 'muchas gracias', 'chau', 'adios', 'you', 'hasta la proxima'])
+const SOLAS = new Set(['que', 'gracias', 'muchas gracias', 'chau', 'adios', 'you', 'hasta la proxima'])
 
 const normal = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 

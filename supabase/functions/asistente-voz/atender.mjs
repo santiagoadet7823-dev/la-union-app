@@ -3,7 +3,7 @@
 //
 // No guarda el audio ni el texto, y en el registro solo van códigos de error.
 
-import { armarVocabulario, limpiarTexto, pueblos } from './texto.mjs'
+import { armarVocabulario, limpiarTexto, pueblos, soloFrases } from './texto.mjs'
 
 export const SEGUNDOS = 30
 export const MAX_BYTES = 1536 * 1024 // 30 s de sobra: aun a 256 kbps son 960 KB
@@ -99,7 +99,7 @@ export function crearAtencion({ crearCliente, leerCuerpo, env, pedir = fetch, ah
 
       let vocabulario = ''
       try {
-        if (idEmpresa) vocabulario = await vocabularioDe(db, idEmpresa)
+        vocabulario = soloFrases(yo.rol) ?? (idEmpresa ? await vocabularioDe(db, idEmpresa) : '')
       } catch (e) {
         // Sin vocabulario se entiende peor, pero se entiende.
         console.error(`asistente-voz: sin vocabulario (${e?.code || e?.name || 'error'})`)

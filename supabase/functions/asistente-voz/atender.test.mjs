@@ -116,25 +116,34 @@ test('quién puede: con la empresa encendida, los cuatro roles; con la empresa a
 
 test('el vocabulario sale de la empresa del token: pueblos por cantidad de comercios y nombres de pila', async () => {
   const { llamar, pedidos, vocabulario } = armar()
-  await llamar({ consulta: `?empresa=${OTRA}` }) // un vendedor no puede pedir otra
+  await llamar({ quien: 'admin', consulta: `?empresa=${OTRA}` }) // un admin no puede pedir otra
   // Más de 1.000 comercios: se leen de a tandas, y los dos «Quebrachal» son un solo pueblo.
-  assert.equal(vocabulario(), 'Repartidores y vendedores: Juan, Martín. Localidades: El Quebrachal, Las Varas.')
+  assert.match(vocabulario(), / Repartidores y vendedores: Juan, Martín\. Localidades: El Quebrachal, Las Varas\.$/)
   assert.equal(pedidos[0].url, 'http://voz-falsa/transcribir')
-  assert.equal(pedidos[0].headers['X-Voz-Persona'], 'vendedor')
+  assert.equal(pedidos[0].headers['X-Voz-Persona'], 'admin')
   assert.equal(pedidos[0].headers['X-Voz-Por-Minuto'], '10')
   assert.equal(pedidos[0].headers['X-Voz-Max-Segundos'], '31')
   assert.ok(Number(pedidos[0].headers['X-Voz-Max-Delante']) > 0)
   assert.deepEqual([...pedidos[0].body], [...WEBM])
 
   await llamar({ quien: 'super', consulta: `?empresa=${OTRA}` })
-  assert.equal(vocabulario(1), 'Repartidores y vendedores: Daniel. Localidades: Pueblo Ajeno.')
+  assert.match(vocabulario(1), / Repartidores y vendedores: Daniel\. Localidades: Pueblo Ajeno\.$/)
   await llamar({ quien: 'super', consulta: '?empresa=cualquier-cosa' }) // sin empresa propia: sin vocabulario
   assert.equal(vocabulario(2), '')
 })
 
+test('a vendedor y repartidor los orientan sus frases, sin nombres ni pueblos', async () => {
+  const { llamar, vocabulario } = armar()
+  await llamar()
+  await llamar({ quien: 'repartidor' })
+  assert.match(vocabulario(0), /¿Cuánto vendí hoy\?/)
+  assert.match(vocabulario(1), /¿Cuántas entregas me quedan\?/)
+  for (const i of [0, 1]) assert.doesNotMatch(vocabulario(i), /Juan|Martín|Quebrachal/)
+})
+
 test('si el vocabulario falla, el audio se transcribe igual', async () => {
   const { llamar, vocabulario } = armar({ fallaEn: 'zonas' })
-  const r = await llamar()
+  const r = await llamar({ quien: 'admin' })
   assert.deepEqual([r.status, r.texto, vocabulario()], [200, 'cuánto vendí hoy', ''])
 })
 
@@ -194,8 +203,7 @@ test('el vocabulario no pasa del tope ni corta palabras', () => {
   const muchos = Array.from({ length: 200 }, (_, i) => `Pueblo Inventado ${String.fromCharCode(65 + (i % 26))}${i}`)
   const texto = armarVocabulario(muchos, ['Juan Paz', 'Juan Vera', 'Martín Vera'])
   assert.ok(texto.length <= MAX_VOCABULARIO)
-  assert.match(texto, /^Repartidores y vendedores: Juan, Martín\. Localidades: Pueblo Inventado A0, .*\d\.$/)
-  assert.equal(armarVocabulario([], []), '')
+  assert.match(texto, / Repartidores y vendedores: Juan, Martín\. Localidades: Pueblo Inventado A0, .*\d\.$/)
   assert.deepEqual(pueblos([{ id: 'a', nombre: ' PAMPA  DE LOS TOROS 2 ' }, { id: 'b', nombre: '7' }], []), ['Pampa de los Toros'])
 })
 
@@ -207,4 +215,9 @@ test('nada de lo dicho ni de los nombres queda en el registro', async (t) => {
   await armar({ voz: () => Response.json({ error: 'x' }, { status: 500 }) }).llamar()
   assert.ok(registro.length > 0)
   assert.doesNotMatch(registro.join('\n'), /Juan|Martín|Quebrachal|vendí/)
+})
+
+test('con silencio Whisper escribe «¿Qué?»: solo eso no se manda, dentro de una frase sí', () => {
+  assert.equal(limpiarTexto('¿Qué?'), '')
+  assert.equal(limpiarTexto('¿Qué me falta visitar?'), '¿Qué me falta visitar?')
 })
