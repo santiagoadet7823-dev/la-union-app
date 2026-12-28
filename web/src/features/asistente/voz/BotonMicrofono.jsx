@@ -12,7 +12,7 @@ import useMicrofono from './useMicrofono'
 
 export const MENSAJES = {
   permiso: 'No tengo permiso para usar el micrófono. Habilitalo en los permisos de este sitio y volvé a tocar.',
-  'permiso-app': 'En la app instalada todavía no puedo grabar. Tocá el micrófono del teclado del teléfono y hablá: lo que digas aparece en el campo.',
+  'permiso-app': 'No pude grabar. Revisá en los ajustes del teléfono que la app tenga permiso de micrófono. Si ahí no figura, tocá el micrófono del teclado y hablá: lo que digas aparece en el campo.',
   'sin-microfono': 'No encuentro un micrófono en este equipo.',
   microfono: 'No pude usar el micrófono. Cerrá lo que lo esté usando y volvé a probar.',
   'sin-formato': 'Este navegador no puede grabar audio. Escribí el pedido.',

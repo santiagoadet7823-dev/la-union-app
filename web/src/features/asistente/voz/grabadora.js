@@ -33,7 +33,8 @@ export function navegadorReal() {
 }
 
 function codigoDeMicrofono(error, enLaApp) {
-  // La app instalada no tiene el permiso en el APK: diga lo que diga el WebView, la salida es el teclado.
+  // Los APK anteriores a 1.45.2 (y los piloto anteriores a 1.46.3) no traen el permiso, y el WebView no dice si falta en el
+  // APK o lo negó la persona: el mensaje sirve para los dos.
   if (enLaApp) return 'permiso-app'
   if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') return 'permiso'
   if (error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError') return 'sin-microfono'
