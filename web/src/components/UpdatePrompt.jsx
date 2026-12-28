@@ -4,6 +4,7 @@ import { sx } from '../lib/sx'
 import { isNative } from '../services/platform'
 import { otaReady, otaCheck, otaDownload, otaReload, estadoOta } from '../services/ota'
 import { apkCheck, apkStartUpdate, onApkProgreso, apkCancelar } from '../services/apkUpdate'
+import { useBarraAbajo } from '../features/asistente/barras'
 
 /**
  * Aviso de "actualización disponible". Tres flujos:
@@ -37,6 +38,8 @@ export default function UpdatePrompt() {
   // Pastilla chica en la esquina en vez del cartel entero (ver el 🩸 del encabezado).
   const [minimizado, setMinimizado] = useState(false)
   const nativo = isNative()
+  // Con el cartel a la vista, el botón del asistente sube (12 px = lo separado del borde).
+  const anotarAlto = useBarraAbajo({ ajuste: 12 })
   const updateRef = useRef(null) // web: updateSW
   const otaRef = useRef(null)    // nativo OTA: {version, url}
   const apkRef = useRef(null)    // nativo APK: {version, url}
@@ -263,6 +266,7 @@ export default function UpdatePrompt() {
   if (minimizado && enCurso) {
     return (
       <button
+        ref={anotarAlto}
         onClick={() => setMinimizado(false)}
         aria-label="Ver la actualización"
         style={sx('position:fixed;right:12px;bottom:12px;z-index:var(--z-toast);display:flex;align-items:center;gap:8px;border:1px solid var(--primary);border-radius:999px;background:var(--surface);box-shadow:var(--shadow-lg);padding:8px 12px;font-size:12px;font-weight:600;color:var(--deep);cursor:pointer')}
@@ -276,7 +280,7 @@ export default function UpdatePrompt() {
 
   return (
     <div style={sx('position:fixed;left:12px;right:12px;bottom:12px;z-index:var(--z-toast);display:flex;justify-content:center;pointer-events:none')}>
-      <div style={sx('pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:520px;width:100%;background:var(--surface);border:1px solid var(--primary);border-radius:14px;box-shadow:var(--shadow-lg);padding:12px 14px')}>
+      <div ref={anotarAlto} style={sx('pointer-events:auto;display:flex;align-items:center;gap:12px;max-width:520px;width:100%;background:var(--surface);border:1px solid var(--primary);border-radius:14px;box-shadow:var(--shadow-lg);padding:12px 14px')}>
         <span style={sx('display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:var(--primary-tint);color:var(--deep)')}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" /></svg>
         </span>

@@ -4,6 +4,7 @@ import { normalizar } from '../../lib/texto'
 import { useCatalog } from '../../context/CatalogContext'
 import { supabase } from '../../services/supabase'
 import { ChevronLeft, Subir } from '../../components/icons'
+import { useTapaAsistente } from '../asistente/contexto'
 
 /**
  * CARGAR LA PLANILLA DE ORGANIZACIÓN: la vuelta de `exportarOrganizacion.js`.
@@ -178,6 +179,7 @@ export async function cargarEquipoConCodigo(idEmpresaActiva) {
  * @param {{ idEmpresaActiva?: string|null, onClose: () => void, onToast?: (s:string)=>void }} p
  */
 export default function ImportarOrganizacion({ idEmpresaActiva, onClose, onToast }) {
+  useTapaAsistente(true) // pantalla completa con sus propios botones abajo
   const { zonas, updateZona } = useCatalog()
   const fileRef = useRef(null)
   const [equipo, setEquipo] = useState(null)

@@ -10,6 +10,8 @@ import GpsGate from './components/GpsGate'
 import ErrorBoundary from './components/ErrorBoundary'
 import UpdatePrompt from './components/UpdatePrompt'
 import SplashIntro, { yaSeVioHoy } from './components/SplashIntro'
+import AsistenteFlotante from './features/asistente/AsistenteFlotante'
+import { useLugarAsistente } from './features/asistente/contexto'
 import LoginView from './features/auth/LoginView'
 import ParearTablet from './features/vidriera/ParearTablet'
 import VidrieraTablet from './features/vidriera/VidrieraTablet'
@@ -201,6 +203,10 @@ function AuthedApp() {
     try { localStorage.setItem('lu-encargado-vista', v) } catch (_) {}
     setVista(v)
   }
+  // En "Mi jornada" el asistente no puede llevar solo: pasa al Panel y ahí termina de llegar.
+  useLugarAsistente(esEncargado && vista === 'jornada'
+    ? { clave: 'jornada', nombre: 'Mi jornada', deTraspaso: true, ir: () => cambiarVista('panel') }
+    : null)
 
   // MARKETING — una sola pantalla, la misma en la APK, en la PWA de celular y en la de escritorio.
   //
@@ -384,7 +390,10 @@ function Gate() {
       <TenantProvider>
         <CatalogProvider>
           <GpsProvider>
-            <AuthedApp />
+            {/* El botón y la ventana del asistente van una sola vez, por encima de las pantallas (plan 59 §14). */}
+            <AsistenteFlotante>
+              <AuthedApp />
+            </AsistenteFlotante>
           </GpsProvider>
         </CatalogProvider>
       </TenantProvider>

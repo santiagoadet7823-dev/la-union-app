@@ -7,6 +7,7 @@ import { codigoKey } from '../../lib/texto'
 import GuiaFotos from '../marketing/GuiaFotos'
 import { subirImagenProducto } from '../../services/data/productoImagen'
 import { ChevronLeft, Subir } from '../../components/icons'
+import { useTapaAsistente } from '../asistente/contexto'
 
 /**
  * Carga MASIVA de fotos de producto. Complementa a ImportarProductos.jsx: la planilla trae el
@@ -34,6 +35,7 @@ const CONCURRENCIA = 4 // subidas en paralelo: suficiente para ir rápido sin ah
 const codigoDeArchivo = (nombre) => codigoKey(nombre.replace(/\.[^.]+$/, ''))
 
 export default function ImportarFotos({ onClose, onToast }) {
+  useTapaAsistente(true) // pantalla completa con sus propios botones abajo
   // `productosTodos` y no `productos`: un producto DESCONTINUADO sigue teniendo código y foto, y si
   // no estuviera en el mapa de pareo su archivo aparecería como "sin producto" — mandando a
   // renombrarlo o a crear un duplicado.

@@ -20,7 +20,8 @@ import { Contraste, Lock, LogOut, Mapa, Monitor, Pin, Profile, Smartphone, Truck
 import MiPerfilModal from './MiPerfilModal'
 import CambiarContrasenaModal from './CambiarContrasenaModal'
 import CodigosRecuperacionModal from './CodigosRecuperacionModal'
-import { accesoAsistente } from '../reparto/asistente/acceso'
+import { useAccesoAsistente } from '../asistente/useAccesoAsistente'
+import { useTapaAsistente } from '../asistente/contexto'
 
 const DemoAsistente = lazy(() => import('../reparto/asistente/DemoAsistente'))
 
@@ -112,20 +113,10 @@ export default function MenuCuenta({ open, onClose, onToast, presentacion = 'hoj
   )
 }
 
-/** La demostración del asistente. Para admin y encargado se mira si su empresa ya lo tiene abierto. */
+/** La demostración del asistente. `disponible` en null: todavía no se sabe si la empresa lo tiene. */
 function Demostracion({ open, onClose }) {
-  const { rol, idEmpresa } = useAuth()
-  const depende = rol === 'admin' || rol === 'encargado'
-  const [encendido, setEncendido] = useState(null) // null = todavía no se sabe
-  useEffect(() => {
-    if (!depende) return undefined
-    let vivo = true
-    supabase?.from('empresas').select('asistente').eq('id', idEmpresa).maybeSingle()
-      .then(({ data }) => { if (vivo) setEncendido(data?.asistente === true) })
-      .catch(() => { if (vivo) setEncendido(false) })
-    return () => { vivo = false }
-  }, [depende, idEmpresa])
-  const disponible = depende && encendido === null ? null : accesoAsistente({ rol, encendido }) === 'real'
+  const acceso = useAccesoAsistente()
+  const disponible = acceso === null ? null : acceso === 'real'
   return (
     <Suspense fallback={null}>
       <DemoAsistente open={open} onClose={onClose} disponible={disponible} />
@@ -140,6 +131,7 @@ function Demostracion({ open, onClose }) {
  * debajo del mapa de Leaflet).
  */
 function PopoverCuenta({ open, onClose, children }) {
+  useTapaAsistente(open)
   // ATRÁS de Android y Escape (regla 26): el popover también se abre en una PWA en un celular
   // apaisado, y sin esto el atrás no tenía nada que cerrar.
   // `onClose` va en una ref: los que montan esto le pasan una flecha en línea, y con `onClose` en

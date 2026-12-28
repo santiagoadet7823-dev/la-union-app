@@ -9,6 +9,7 @@ import { quitarNeutralizacion } from '../../lib/csv'
 import { coord, LECTURA_CSV } from '../../lib/planillaClientes'
 import { descargarArchivo } from '../../services/download'
 import { Bajar, ChevronLeft, Subir } from '../../components/icons'
+import { useTapaAsistente } from '../asistente/contexto'
 
 /**
  * Importación masiva de clientes desde una planilla (.xlsx o .csv). Modelo "la zona lleva
@@ -78,6 +79,7 @@ const ivaDeCelda = (v) => IVA_POR_TEXTO.get(normalizar(v)) || null
 const esImportable = (f) => f.estado === 'ok' || f.estado === 'zona?' || f.estado === 'update' || f.estado === 'parecido'
 
 export default function ImportarClientes({ onClose, onToast }) {
+  useTapaAsistente(true) // pantalla completa con sus propios botones abajo
   // 🩸 LA CARTERA CONTRA LA QUE SE CRUZA SE LEE DEL SERVIDOR al elegir la planilla, no de la memoria
   // (26/10/2026, plan 28): una PC recién logueada tenía la cartera a medio bajar, el cruce no encontró
   // ningún código y 2027 filas entraron como altas. Incluye los archivados: `codigo` es UNIQUE en la

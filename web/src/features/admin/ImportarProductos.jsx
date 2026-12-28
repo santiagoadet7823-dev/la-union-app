@@ -5,6 +5,7 @@ import { filaAImportar, mapearEncabezados, resolverEscalasDelArchivo } from '../
 import { useCatalog } from '../../context/CatalogContext'
 import { descargarArchivo } from '../../services/download'
 import { Bajar, ChevronLeft, Subir } from '../../components/icons'
+import { useTapaAsistente } from '../asistente/contexto'
 
 /**
  * Importación masiva de productos desde una planilla Excel (.xlsx). Sirve para la CARGA INICIAL
@@ -32,6 +33,7 @@ import { Bajar, ChevronLeft, Subir } from '../../components/icons'
 const COLS_PREVIEW = '95px 1fr 80px 150px 100px 115px'
 
 export default function ImportarProductos({ onClose, onToast }) {
+  useTapaAsistente(true) // pantalla completa con sus propios botones abajo
   // `productosTodos` incluye los descontinuados, y tiene que ser así: uno que vuelve en la lista es
   // una ACTUALIZACIÓN (se reactiva con su foto), no un producto nuevo. Con la lista de vigentes, la
   // previsualización lo mostraría como "Nuevo" y el import crearía un duplicado sin foto.

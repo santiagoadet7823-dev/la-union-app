@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from './icons'
 import { glassBlur } from '../lib/glass'
 import { apilarAtras } from '../services/atras'
+import { useTapaAsistente } from '../features/asistente/contexto'
 
 /**
  * Overlay compartido — modal centrado o bottom-sheet.
@@ -88,6 +89,10 @@ import { apilarAtras } from '../services/atras'
  *                             overlay se escaparía del marco y taparía la pantalla
  *                             entera. En mobile real da igual, porque PhoneFrame se
  *                             expande a full screen (index/PhoneFrame.jsx:12-14).
+ *   - zIndex      string      otra capa (un token `--z-*`) en vez de la de la variante. Lo usa la ventana
+ *                             del asistente.
+ *   - tapaAsistente bool      mientras está abierto, el botón del asistente se esconde (default true).
+ *                             Sólo la propia ventana del asistente lo pone en false.
  *   - children    ReactNode   el cuerpo scrolleable
  */
 
@@ -122,6 +127,8 @@ export default function Overlay({
   botonCerrar = true,
   glass = false,
   contained = false,
+  zIndex,
+  tapaAsistente = true,
   children,
 }) {
   const [montado, setMontado] = useState(open)
@@ -133,6 +140,7 @@ export default function Overlay({
   const arrastre = useRef(null)
   const tituloId = useId()
   const esSheet = variant === 'sheet'
+  useTapaAsistente(montado && tapaAsistente)
 
   // Reacciona SOLO a los cambios de `open`, no a su valor actual.
   //
@@ -296,7 +304,7 @@ export default function Overlay({
         // fondo (menú/modal transparente encimado, tablet Cidea CM915, 22/07/2026). Misma
         // familia que el fix de build.target es2015. Vale para TODO overlay de esta app.
         top: 0, right: 0, bottom: 0, left: 0,
-        zIndex: esSheet ? 'var(--z-sheet)' : 'var(--z-modal)',
+        zIndex: zIndex || (esSheet ? 'var(--z-sheet)' : 'var(--z-modal)'),
         background: 'var(--scrim)',
         display: 'flex',
         alignItems: esSheet ? 'flex-end' : 'center',

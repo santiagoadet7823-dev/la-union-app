@@ -22,6 +22,7 @@ import { asignarRepartidorMasivo } from '../repartidor/useEntregas'
 import useListaProgresiva from '../../hooks/useListaProgresiva'
 import { useARevisar, DIAS_A_REVISAR } from './useARevisar'
 import { elegibleReparto } from '../reparto/etapas'
+import { useBarraAbajo } from '../asistente/barras'
 
 /**
  * REVISAR LOS PEDIDOS. Pantalla de gestión (encargado / admin / superadmin).
@@ -106,6 +107,7 @@ function rangoDeFechas(a, b) {
 
 export default function PedidosView({ onToast }) {
   const { user, rol, idEmpresa, perfil } = useAuth()
+  const anotarBarra = useBarraAbajo() // el botón del asistente va arriba de la barra de asignar
   const { esTodas, idEmpresaActiva } = useTenant()
   const aRevisar = useARevisar({ idEmpresa: idEmpresaActiva, esTodas, userId: user?.id })
   const [soloRevisar, setSoloRevisar] = useState(false)
@@ -773,7 +775,7 @@ export default function PedidosView({ onToast }) {
           Pegada abajo mientras se elige: el número y el botón tienen que estar a la vista aunque
           la lista sea larga. "Todos" toma los elegibles de lo que se ve, con los filtros puestos. */}
       {seleccionando && !enPapelera && (
-        <div style={sx('position:sticky;bottom:0;z-index:5;margin-top:10px;padding:11px 13px;background:var(--surface);border:1px solid var(--primary);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);display:flex;flex-wrap:wrap;gap:8px;align-items:center')}>
+        <div ref={anotarBarra} style={sx('position:sticky;bottom:0;z-index:5;margin-top:10px;padding:11px 13px;background:var(--surface);border:1px solid var(--primary);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);display:flex;flex-wrap:wrap;gap:8px;align-items:center')}>
           <b style={sx('font-size:13px;font-family:var(--font-mono)')}>{seleccionados.length} seleccionado{seleccionados.length === 1 ? '' : 's'}</b>
           <button
             onClick={() => setSeleccion(new Set(elegiblesVisibles.map((p) => p.id)))}

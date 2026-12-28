@@ -42,6 +42,7 @@ import InvitarModal from '../../components/InvitarModal'
 import useCapaCartera from './useCapaCartera'
 import LeyendaCartera from './components/LeyendaCartera'
 import TarjetaComercio from './components/TarjetaComercio'
+import { useLugarAsistente, useTapaAsistente } from '../asistente/contexto'
 const NuevoCliente = lazy(() => import('../catalog/NuevoCliente'))
 const NuevoProducto = lazy(() => import('../catalog/NuevoProducto'))
 // Mi perfil y Cambiar contraseña los abre el menú de cuenta único (perfil/MenuCuenta, 01/10/2026).
@@ -482,6 +483,21 @@ export default function SupervisionMovil({ role = 'encargado', onIrAJornada = nu
   ]
   const irADestino = (k) => { cerrarTodo(); setSection(k) }
 
+  // El asistente: dónde está la persona y cómo llevarla. En el mapa, la derecha es del rail.
+  const enMapa = !gestion && section === 'mapa'
+  useLugarAsistente({
+    clave: gestion || section,
+    nombre: gestion ? GESTION_TITLES[gestion] : { mapa: 'Mapa', equipo: 'Equipo', dash: 'Dashboard', gestion: 'Gestión' }[section],
+    ir: (k) => {
+      cerrarTodo()
+      setInmersivo(false)
+      if (k === 'mapa' || k === 'dash') { setGestion(null); setSection(k) } else setGestion(k)
+    },
+    rincon: enMapa ? 'mapa' : 'general',
+    columnaDerecha: enMapa ? RAIL_W + 12 : 0,
+  })
+  useTapaAsistente(inmersivo || datePop)
+
   // ATRÁS de Android parado en Equipo, Dashboard o Gestión: vuelve al mapa (reglas 26-27). Es lo
   // que hacía el Overlay del viejo sheet del Dashboard; sin esto el atrás minimizaba la app.
   useEffect(() => {
@@ -812,6 +828,8 @@ export default function SupervisionMovil({ role = 'encargado', onIrAJornada = nu
             style={{ alignSelf: 'stretch' }}
           />
         )}
+        {/* Las tarjetas quedan arriba del botón del asistente. */}
+        <div className="lu-hueco-boton" />
       </div>
       )}
 
@@ -854,7 +872,7 @@ export default function SupervisionMovil({ role = 'encargado', onIrAJornada = nu
       {!inmersivo && section !== 'mapa' && (
         <div
           key={section}
-          className="lu-rise"
+          className="lu-rise lu-despeje"
           style={{ position: 'absolute', top: bajoHeader(), bottom: sobreNav(), left: 0, right: 0, zIndex: 'var(--z-chrome)', overflowY: 'auto', WebkitOverflowScrolling: 'touch', background: 'var(--bg-app)', padding: '16px 14px 24px', boxSizing: 'border-box' }}
         >
           {section === 'equipo' && (

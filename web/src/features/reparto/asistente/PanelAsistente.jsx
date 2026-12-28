@@ -49,13 +49,20 @@ export function Conversacion({ mensajes, conTarjeta = false, idDeshacer = null, 
   )
 }
 
-/** props: texto, onTexto(v), onEnviar(), onBoton({ rotulo, frase }), inputRef, trabajando, inerte, botones */
-export function Entrada({ texto, onTexto, onEnviar, onBoton, inputRef, trabajando = false, inerte = false, botones = BOTONES }) {
+/**
+ * props: texto, onTexto(v), onEnviar(), onBoton({ rotulo, frase }), inputRef, trabajando, inerte, botones,
+ * titulo (rótulo a la vista delante de los botones), ejemplo (lo que se lee con el campo vacío)
+ */
+export function Entrada({
+  texto, onTexto, onEnviar, onBoton, inputRef, trabajando = false, inerte = false, botones = BOTONES,
+  titulo = null, ejemplo = 'Escribí qué querés hacer',
+}) {
   const foco = inerte ? -1 : undefined
   return (
     <div style={sx('display:flex;flex-direction:column;gap:var(--sp-2);width:100%;min-width:0')}>
       {botones.length > 0 && (
-        <div role="group" aria-label="Pedidos frecuentes" style={sx('display:flex;flex-wrap:wrap;gap:var(--sp-1)')}>
+        <div role="group" aria-label={titulo || 'Pedidos frecuentes'} style={sx('display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1)')}>
+          {titulo && <span aria-hidden="true" style={sx('flex:none;margin-right:var(--sp-1);font-size:var(--fs-sm);color:var(--muted)')}>{titulo}</span>}
           {botones.map((b) => (
             <button key={b.frase} type="button" className="lu-press" onClick={() => onBoton?.(b)} disabled={trabajando} tabIndex={foco} style={botonSuave}>{b.rotulo}</button>
           ))}
@@ -73,7 +80,7 @@ export function Entrada({ texto, onTexto, onEnviar, onBoton, inputRef, trabajand
           readOnly={inerte}
           tabIndex={foco}
           aria-label="Pedile algo al asistente"
-          placeholder="Escribí qué querés hacer"
+          placeholder={ejemplo}
           autoComplete="off"
           enterKeyHint="send"
           className="lu-input"

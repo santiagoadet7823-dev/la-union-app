@@ -24,7 +24,7 @@ export default function RutaTab({ j, onCheckIn }) {
   const abrevs = misCoberturas.map((k) => zonaPorId.get(k.id_zona)?.abrev).filter(Boolean)
 
   return (
-    <div style={sx('flex:1;overflow-y:auto;padding:10px 10px calc(96px + env(safe-area-inset-bottom))')}>
+    <div className="lu-despeje" style={sx('flex:1;overflow-y:auto;padding:10px 10px calc(96px + env(safe-area-inset-bottom))')}>
       <MapaCartera j={j} onCheckIn={onCheckIn} />
 
       {/* El mapa y la lista traen SÓLO lo del vendedor (`lib/carteraDe.js`). Para hacer la zona de

@@ -1,21 +1,19 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { crearMotor } from './motor'
+import { useEffect, useSyncExternalStore } from 'react'
 
 /**
- * El motor de la conversación enganchado a la pantalla. `pantalla` se renueva en cada dibujo; el
- * motor la lee recién cuando la necesita. `puertos` se toma al montar.
+ * El motor de la conversación enganchado a Reparto del día. `pantalla` se renueva en cada dibujo; el
+ * motor la lee recién cuando la necesita. Con `pantalla.presente` en false la persona está en otra
+ * pantalla: se muestra la charla y no se lee ni se arma nada.
  */
-export default function useAsistente(pantalla, puertos) {
-  const actual = useRef(pantalla)
-  actual.current = pantalla
-  const [motor] = useState(() => crearMotor({ ...puertos, pantalla: () => actual.current }))
-  const estado = useSyncExternalStore(motor.suscribir, motor.leer)
+export default function useAsistente(motor, pantalla) {
+  const estado = useSyncExternalStore(motor.suscribir, motor.leer, motor.leer)
+  const { presente, abierto, vista, dia, filas, error, quitados } = pantalla
 
-  useEffect(() => { motor.precargar() }, [motor])
-  useEffect(() => { motor.alCambiarPantalla() }, [pantalla.vista, pantalla.dia, pantalla.filas, pantalla.error])
+  useEffect(() => { if (presente) motor.precargar() }, [motor, presente])
+  useEffect(() => { if (presente) motor.alCambiarPantalla() }, [presente, vista, dia, filas, error])
   useEffect(() => {
-    if (pantalla.abierto && pantalla.quitados.cargado) motor.recordar()
-  }, [pantalla.abierto, pantalla.quitados.cargado])
+    if (presente && abierto && quitados.cargado) motor.recordar()
+  }, [presente, abierto, quitados?.cargado])
 
-  return { motor, mensajes: estado.mensajes, trabajando: estado.trabajando, tarjeta: motor.tarjetaVista() }
+  return { motor, mensajes: estado.mensajes, trabajando: estado.trabajando, tarjeta: presente ? motor.tarjetaVista() : null }
 }

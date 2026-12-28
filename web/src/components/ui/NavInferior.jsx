@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef } from 'react'
 import { sx } from '../../lib/sx'
 import { glassBlur } from '../../lib/glass'
 import { useTecladoAbierto } from '../../hooks/useTecladoAbierto'
+import { useBarraAbajo } from '../../features/asistente/barras'
 import { pintarIcono } from './icono'
 
 /**
@@ -54,11 +55,14 @@ export default function NavInferior({ items, activo, onCambiar, ariaLabel = 'Pri
 
   // Ref propio + el del consumidor (React 19 lo pasa como prop: puede ser objeto o función).
   const nodo = useRef(null)
+  // El botón del asistente va por encima de esta barra (el área segura ya la suma él).
+  const anotarAlto = useBarraAbajo({ sinRelleno: true })
   const unirRef = useCallback((el) => {
     nodo.current = el
+    anotarAlto(el)
     if (typeof ref === 'function') ref(el)
     else if (ref) ref.current = el
-  }, [ref])
+  }, [ref, anotarAlto])
 
   // Al ocultarse (inmersivo) con el foco ADENTRO, primero se suelta el foco: un `aria-hidden`
   // sobre un elemento enfocado deja a TalkBack parado en algo que "no existe" (y Chrome ignora

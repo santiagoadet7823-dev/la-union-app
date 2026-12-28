@@ -1,9 +1,11 @@
 /**
  * DIBUJAR LAS PANTALLAS (regla 51: un build verde no prueba que no revienten al dibujarse) y que con la
- * demostración no se monte nada del asistente de verdad.
+ * demostración no haya nada del asistente de verdad. El de verdad es la ventana flotante
+ * (`features/asistente`): Reparto del día sólo le presta lo que tiene a la vista.
  */
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { anotarEncendido, olvidarEncendidos } from '../../asistente/useAccesoAsistente'
 import ZonaReparto from '../components/ZonaReparto'
 import RepartoDelDia from '../RepartoDelDia'
 import { Controles, Cuerpo, Escena } from './DemoAsistente'
@@ -13,7 +15,7 @@ import { ESCENAS } from './guionDemo'
 import { Conversacion, Entrada, PildoraFiltro } from './PanelAsistente'
 import Tarjeta from './Tarjetas'
 
-const sesion = vi.hoisted(() => ({ rol: 'superadmin', asistente: false, montados: 0, lecturas: [] }))
+const sesion = vi.hoisted(() => ({ rol: 'superadmin', prestado: [], lecturas: [] }))
 
 vi.mock('../../../services/supabase', () => ({ supabase: {}, hasSupabase: false }))
 vi.mock('../../../context/AuthContext', () => ({
@@ -24,11 +26,14 @@ vi.mock('../../../context/TenantContext', () => ({ useTenant: () => ({ idEmpresa
 vi.mock('../../../hooks/usePerfilesEquipo', () => ({ default: () => [] }))
 vi.mock('../../../hooks/useCodigoClienteMin', () => ({ useEnvioClientesErp: () => ({ activo: false }) }))
 vi.mock('../../pedidos/DetallePedido', () => ({ default: () => null }))
-vi.mock('./Asistente', () => ({ default: () => { sesion.montados++; return <aside>asistente de verdad</aside> } }))
+vi.mock('../../asistente/contexto', async (original) => ({
+  ...(await original()),
+  useRepartoAsistente: (pantalla) => { sesion.prestado.push(pantalla) },
+}))
 vi.mock('./useQuitados', () => ({ default: (idEmpresa, activo) => { sesion.lecturas.push(activo); return { filas: [], cargado: false } } }))
 vi.mock('../useRepartoDelDia', () => ({
   default: () => ({
-    hoy: '2027-03-15', dia: '2027-03-15', rango: null, repartoDesde: null, asistente: sesion.asistente, filas: FILAS,
+    hoy: '2027-03-15', dia: '2027-03-15', rango: null, repartoDesde: null, filas: FILAS,
     error: null, leidoAt: null, actualizando: false, faltanManana: 0, atrasados: 0,
   }),
 }))
@@ -36,26 +41,39 @@ vi.mock('../useRepartoDelDia', () => ({
 const html = (nodo) => renderToStaticMarkup(nodo)
 
 describe('quién recibe el asistente en Reparto del día', () => {
-  beforeEach(() => Object.assign(sesion, { rol: 'superadmin', asistente: false, montados: 0, lecturas: [] }))
+  beforeEach(() => {
+    Object.assign(sesion, { rol: 'superadmin', prestado: [], lecturas: [] })
+    olvidarEncendidos()
+  })
 
   it.each([
     ['superadmin', false],
     ['admin', true],
     ['encargado', true],
-  ])('%s con la empresa %s: el de verdad', (rol, asistente) => {
-    Object.assign(sesion, { rol, asistente })
+  ])('%s con la empresa %s: el de verdad, sin botón propio y con la lista prestada', (rol, encendido) => {
+    sesion.rol = rol
+    anotarEncendido('emp', encendido)
     const salida = html(<RepartoDelDia />)
-    expect(salida).toContain('asistente de verdad')
     expect(salida).not.toContain('Próximamente')
+    expect(salida).not.toContain('>Asistente<')
+    expect(sesion.prestado.at(-1)).toMatchObject({ idEmpresa: 'emp', filas: FILAS })
     expect(sesion.lecturas).toContain(true)
   })
 
-  it.each(['admin', 'encargado'])('%s con la empresa cerrada: sólo la demostración, sin montar ni leer nada', (rol) => {
-    Object.assign(sesion, { rol, asistente: false })
+  it.each(['admin', 'encargado'])('%s con la empresa cerrada: sólo la demostración, sin prestar ni leer nada', (rol) => {
+    sesion.rol = rol
+    anotarEncendido('emp', false)
     const salida = html(<RepartoDelDia />)
     expect(salida).toContain('Próximamente')
-    expect(sesion.montados).toBe(0)
+    expect(sesion.prestado.at(-1)).toBeNull()
     expect(sesion.lecturas).not.toContain(true)
+  })
+
+  it('mientras no se sabe si la empresa lo tiene, no se ofrece ni la demostración ni el de verdad', () => {
+    sesion.rol = 'admin'
+    const salida = html(<RepartoDelDia />)
+    expect(salida).not.toContain('Próximamente')
+    expect(sesion.prestado.at(-1)).toBeNull()
   })
 })
 

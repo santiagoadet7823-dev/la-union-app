@@ -3,7 +3,6 @@ import { supabase } from '../../services/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useTenant } from '../../context/TenantContext'
 import { cambiosPendientesDe, EVENTO_CUARENTENA } from '../../services/sync/writeQueue'
-import { esFalloDeRed } from '../../lib/erroresAuth'
 import { codigoVendedorErp } from '../../lib/asciiPedidos'
 import { hoyStr } from '../../lib/format'
 import { mapComercio } from '../pedidos/usePedidos'
@@ -96,20 +95,10 @@ async function contarFaltan(idEmpresa, dia, pendientes) {
   return faltan.size
 }
 
-// Si la empresa tiene abierto el asistente, en memoria: sin señal vale lo último leído.
-const asistenteDe = new Map()
-
-/**
- * El día de arranque de la empresa (null si no está cargado, undefined si no se pudo leer). De paso
- * anota si tiene el asistente abierto.
- */
+/** El día de arranque de la empresa (null si no está cargado, undefined si no se pudo leer). */
 async function leerRepartoDesde(idEmpresa) {
-  const pedir = (columnas) => supabase.from('empresas').select(columnas).eq('id', idEmpresa).maybeSingle()
-  let { data, error } = await pedir('reparto_desde, asistente')
-  // Sin la columna `asistente` (db/131) falla la consulta entera: el arranque se pide solo.
-  if (error && !esFalloDeRed(error)) ({ data, error } = await pedir('reparto_desde'))
+  const { data, error } = await supabase.from('empresas').select('reparto_desde').eq('id', idEmpresa).maybeSingle()
   if (error) return undefined
-  asistenteDe.set(idEmpresa, data?.asistente === true)
   return data?.reparto_desde ? String(data.reparto_desde).slice(0, 10) : null
 }
 
@@ -259,7 +248,6 @@ export default function useRepartoDelDia(vista) {
     dia,
     rango: rangoAtrasados(desdeDe.current.get(idEmpresa), hoy),
     repartoDesde: desdeDe.current.get(idEmpresa),
-    asistente: asistenteDe.get(idEmpresa) === true,
     filas: entrada?.filas || null,
     error: entrada?.error || null,
     leidoAt: entrada?.leidoAt || null,

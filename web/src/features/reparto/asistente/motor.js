@@ -6,7 +6,8 @@
  * `puertos`: pantalla() · pueblos() · asignar(filas, idRepartidor) · leerPedido(id) ·
  * leerPedidos(ids) · registrar(fila) · uid() · ahora()
  *
- * La pantalla es una sola: acá no se dibuja ninguna lista, se maneja la de Reparto del día.
+ * La pantalla es una sola: acá no se dibuja ninguna lista, se maneja la de Reparto del día. Fuera de
+ * esa pantalla (`salir`) no queda ni se arma ninguna tarjeta: sin sus datos no se confirma nada.
  */
 import { conTimeout } from '../../../lib/conTimeout'
 import { esFalloDeRed } from '../../../lib/erroresAuth'
@@ -22,11 +23,13 @@ import {
   dudososDe, FILTRO_VACIO, hayCriterios, hayLugar, nombreParaMostrar, pasaFiltro, pueblosConPedidos, pueblosDeZonas, textoFiltro,
 } from './lugares'
 import { filaRegistro } from './registro'
+import { ESPERA_RELECTURA_MS } from './tiempos'
 import { palabrasDe, parecido, RELLENO, VERBOS } from './vocabulario'
 
+export { ESPERA_RELECTURA_MS }
 const PIDEN_DIA = new Set(['mostrar', 'seleccionar', 'descargar', 'asignar', 'sacar', 'buscar', 'dudoso', 'termine', 'anular'])
 const ESPERA_PUEBLOS_MS = 1500
-export const ESPERA_RELECTURA_MS = 3000 // con mala señal el cliente reintenta mucho: pasado esto, vale lo de la pantalla
+export const AVISO_SALIO = 'Saliste de Reparto del día: descarté la tarjeta. No cambié nada.'
 const TOPE_MENSAJES = 60
 
 const limpia = (s) => palabrasDe(String(s).replace(/\(\d+\)\s*$/, '')).filter((w) => !['el', 'la', 'los', 'las'].includes(w)).join(' ')
@@ -55,8 +58,9 @@ const sueltos = (e) => !e.pedidos.length && !e.numeros.length && !hayCriterios(e
 export function crearMotor(puertos) {
   let estado = { mensajes: [], tarjeta: null, trabajando: false }
   const oyentes = new Set()
+  let afuera = false // la persona no está en Reparto del día
   const poner = (cambio) => {
-    estado = { ...estado, ...cambio }
+    estado = { ...estado, ...cambio, ...(afuera && cambio.tarjeta ? { tarjeta: null } : null) }
     oyentes.forEach((f) => f())
   }
 
@@ -444,6 +448,7 @@ export function crearMotor(puertos) {
         decir('La lista cambió y ya no queda ninguno para cambiar.')
         return { resultado: 'rechazado', e: t.e }
       }
+      if (afuera) { decir(AVISO_SALIO); return { resultado: 'cancelado', e: t.e } }
       poner({ tarjeta: { ...t, plan, firma } })
       decir('Cambió la lista desde que armé la tarjeta. Revisala y confirmá de nuevo.')
       return { resultado: 'pregunto', e: t.e }
@@ -643,6 +648,7 @@ export function crearMotor(puertos) {
     if (!texto || estado.trabajando) return
     dicho(rotulo || texto)
     await leerPueblos()
+    if (afuera) { decir('Saliste de Reparto del día: no hice nada.'); return }
     const previa = pregunta
     pregunta = null
     espera = null
@@ -708,11 +714,15 @@ export function crearMotor(puertos) {
     try {
       recordados = await ver().leerAlDia(() => puertos.leerPedidos(lista.map((q) => q.id_pedido)))
     } catch (_) { /* sin señal: con lo leído la vez anterior */ }
+    if (afuera) return
     const s = ver()
     const pendientes = pendientesDeRecordar(lista, recordados, s.hoy)
     if (!pendientes.length || estado.tarjeta) return
     const clave = pendientes.map((x) => x.pedido.id).join()
-    if (estado.mensajes[estado.mensajes.length - 1]?.recordatorio === clave) return
+    const ultimoMensaje = estado.mensajes[estado.mensajes.length - 1]
+    if (ultimoMensaje?.recordatorio === clave && ultimoMensaje.opciones.length) return
+    // El que quedó sin botones al salir de la pantalla se cambia por uno nuevo.
+    poner({ mensajes: estado.mensajes.filter((m) => !(m.recordatorio === clave && !m.opciones.length)) })
     const base = pendientes.map((x) => x.pedido)
     const uno = base.length === 1
     const opciones = [
@@ -744,6 +754,19 @@ export function crearMotor(puertos) {
       opciones,
       recordatorio: clave,
     })
+  }
+
+  /**
+   * La persona se fue de Reparto del día. Lo que estaba sin confirmar se descarta, y las preguntas y
+   * sus botones dejan de valer. Lo que ya se había confirmado termina de guardarse.
+   */
+  function salir() {
+    afuera = true
+    pregunta = null
+    espera = null
+    const sinConfirmar = !!estado.tarjeta && !estado.trabajando
+    poner({ tarjeta: null, mensajes: estado.mensajes.map((m) => (m.opciones?.length ? { ...m, opciones: [] } : m)) })
+    if (sinConfirmar) decir(AVISO_SALIO)
   }
 
   /** La pantalla cambió de día o terminó de leer. */
@@ -806,5 +829,10 @@ export function crearMotor(puertos) {
     alCambiarPantalla,
     idDeshacer: () => ultima?.id || null,
     precargar: leerPueblos,
+    salir,
+    volver: () => { afuera = false },
+    // La charla de las otras pantallas se escribe en la misma conversación.
+    dicho,
+    decir,
   }
 }

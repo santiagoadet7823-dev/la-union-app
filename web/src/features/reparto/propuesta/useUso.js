@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { conTimeout } from '../../../lib/conTimeout'
-import { ESPERA_RELECTURA_MS } from '../asistente/motor'
+import { ESPERA_RELECTURA_MS } from '../asistente/tiempos'
 import { faltanAsignar } from '../etapas'
 import {
   aplicarPlan, cuantos, estadoDeRecorridos, fueraDeLaPropuesta, guardarUsado, leerUsado, planDeDeshacer, planDeUso,

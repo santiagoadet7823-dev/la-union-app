@@ -11,6 +11,7 @@ import { sx } from '../lib/sx'
  *  - Global: envolver <Gate/> → nunca pantalla en blanco.
  *  - Por vista/mapa (prop `compact`): un fallo acotado (típico offline con Leaflet)
  *    muestra una tarjeta chica sin tumbar la vista entera.
+ *  - Con `fallback={(reintentar) => …}`: el que envuelve dibuja su propio aviso.
  */
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -30,6 +31,8 @@ export default class ErrorBoundary extends Component {
 
   render() {
     if (!this.state.error) return this.props.children
+
+    if (this.props.fallback) return this.props.fallback(this.reset)
 
     if (this.props.compact) {
       return (

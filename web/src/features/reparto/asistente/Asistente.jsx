@@ -2,89 +2,141 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { sx } from '../../../lib/sx'
 import { uid } from '../../../lib/uid'
 import { useAuth } from '../../../context/AuthContext'
+import { useCatalog } from '../../../context/CatalogContext'
+import { useTenant } from '../../../context/TenantContext'
 import usePerfilesEquipo from '../../../hooks/usePerfilesEquipo'
-import Overlay from '../../../components/Overlay'
-import { X } from '../../../components/icons'
 import { pedidoCompleto } from '../../pedidos/usePedidos'
 import { asignarRepartidorMasivo } from '../../repartidor/useEntregas'
+import { crearCharla } from '../../asistente/charla'
+import { useDeTienda, useTienda } from '../../asistente/contexto'
+import { destinosDe, sugeridos } from '../../asistente/navegacion'
+import { ladoActual } from '../../asistente/tienda'
+import Ventana from '../../asistente/Ventana'
 import { cargarPueblos, leerPedidosPorId, registrar } from './datos'
-import { Conversacion, Entrada } from './PanelAsistente'
+import { crearMotor } from './motor'
+import { BOTONES, Conversacion, Entrada } from './PanelAsistente'
 import Tarjeta from './Tarjetas'
 import useAsistente from './useAsistente'
 
 const ConsolidadoSheet = lazy(() => import('../../pedidos/ConsolidadoSheet'))
+const DemoAsistente = lazy(() => import('./DemoAsistente'))
 
-/**
- * EL ASISTENTE DE VERDAD (plan 59): el panel al lado de la lista, o una hoja si no entra. Queda
- * montado aunque esté cerrado, para no perder la conversación ni la tarjeta.
- *
- * props: abierto, onCerrar(), cabe (entra al lado), arriba (alto del encabezado fijo), pantalla
- * (lo que maneja de Reparto del día), onToast, onVerDemo()
- */
-export default function Asistente({ abierto, onCerrar, cabe, arriba, pantalla, onToast, onVerDemo }) {
-  const { perfil } = useAuth()
-  const equipo = usePerfilesEquipo()
-  const [texto, setTexto] = useState('')
-  const [consolidado, setConsolidado] = useState(null)
-  const entrada = useRef(null)
-  const fin = useRef(null)
-  const caja = useRef(null)
-
-  // En la hoja, lo que abre algo encima la cierra primero.
-  const despejar = () => { if (!cabe) onCerrar() }
-  const [puertos] = useState(() => ({
-    pueblos: () => cargarPueblos(pantalla.idEmpresa),
+/** La charla y su motor. Viven en la tienda: bajar la ventana no los borra. */
+function crearSesion(tienda) {
+  const sesion = { pantalla: null, datos: null }
+  sesion.motor = crearMotor({
+    pantalla: () => sesion.pantalla,
+    pueblos: () => cargarPueblos(sesion.pantalla.idEmpresa),
     asignar: asignarRepartidorMasivo,
     leerPedido: pedidoCompleto,
     leerPedidos: leerPedidosPorId,
     registrar,
     uid,
     ahora: () => new Date().toISOString(),
-  }))
-  const { motor, mensajes, tarjeta, trabajando } = useAsistente({
-    ...pantalla,
-    abierto,
-    equipo: equipo.map((u) => u.nombre),
-    quien: perfil?.nombre || '',
-    abrirPedido: (p) => { despejar(); pantalla.abrirPedido(p) },
+  })
+  sesion.charla = crearCharla({ motor: sesion.motor, tienda, datos: () => sesion.datos, registrar, uid })
+  return sesion
+}
+
+/**
+ * EL ASISTENTE DE VERDAD (plan 59): lo que va adentro de la ventana flotante. En Reparto del día
+ * contesta y cambia cosas; en las demás pantallas lleva a donde se le pide (§14).
+ *
+ * props: movil, refBoton (para devolverle el foco al bajar o cerrar)
+ */
+export default function Asistente({ movil, refBoton }) {
+  const tienda = useTienda()
+  const abierta = useDeTienda(tienda, (e) => e.ventana === 'abierta')
+  const tapada = useDeTienda(tienda, (e) => e.tapado > 0)
+  const capa = useDeTienda(tienda, (e) => e.capa)
+  const borrador = useDeTienda(tienda, (e) => e.borrador)
+  const lado = useDeTienda(tienda, ladoActual)
+  const clave = useDeTienda(tienda, (e) => e.lugar?.clave || null)
+  const estasEn = useDeTienda(tienda, (e) => e.lugar?.nombre || null)
+  const margenIzq = useDeTienda(tienda, (e) => e.lugar?.margenIzq || 0)
+  const columnaDerecha = useDeTienda(tienda, (e) => e.lugar?.columnaDerecha || 0)
+  const nombres = useDeTienda(tienda, (e) => e.lugar?.nombres)
+  const reparto = useDeTienda(tienda, (e) => e.reparto)
+  const { perfil, user, rol, permisos } = useAuth()
+  const { idEmpresaActiva, esTodas } = useTenant()
+  const { clientes } = useCatalog()
+  const equipo = usePerfilesEquipo()
+  const [consolidado, setConsolidado] = useState(null)
+  const [demo, setDemo] = useState(null) // null = nunca abierta
+  const entrada = useRef(null)
+  const fin = useRef(null)
+  const caja = useRef(null)
+  const [sesion] = useState(() => tienda.sesion(idEmpresaActiva, () => crearSesion(tienda)))
+
+  const quien = perfil?.nombre || ''
+  const nombresEquipo = equipo.map((u) => u.nombre)
+  // En la hoja del teléfono, lo que abre algo encima la baja primero.
+  const despejar = () => { if (movil) tienda.minimizar() }
+
+  // Sin la pantalla a la vista queda la última, sólo para terminar de guardar lo ya confirmado.
+  const ultima = tienda.ultimoReparto()
+  const vista = reparto || (ultima?.idEmpresa === idEmpresaActiva ? ultima : null)
+  sesion.datos = {
+    rol, permisos, idEmpresa: esTodas ? null : idEmpresaActiva, idUsuario: user?.id || null,
+    esTodas, equipo: nombresEquipo, quien, comercios: clientes, movil,
+  }
+  sesion.pantalla = {
+    idEmpresa: idEmpresaActiva,
+    quitados: { filas: [], cargado: false },
+    ...vista,
+    presente: !!reparto,
+    abierto: abierta,
+    equipo: nombresEquipo,
+    quien,
+    abrirPedido: (p) => { despejar(); vista.abrirPedido(p) },
     descargar: (pedidos, meta) => { despejar(); setConsolidado({ pedidos, meta }) },
     enfocarEntrada: () => entrada.current?.focus(),
-  }, puertos)
+  }
+  const { motor, mensajes, tarjeta, trabajando } = useAsistente(sesion.motor, sesion.pantalla)
+  const enReparto = !!reparto
 
   // El foco va al campo. Con demora: la hoja se enfoca a sí misma al montar.
   useEffect(() => {
-    if (!abierto) return undefined
+    if (!abierta) return undefined
     const t = setTimeout(() => entrada.current?.focus(), 80)
     return () => clearTimeout(t)
-  }, [abierto, cabe])
+  }, [abierta, movil, capa])
 
   useEffect(() => {
-    if (!abierto) return
-    if (cabe) { if (caja.current) caja.current.scrollTop = caja.current.scrollHeight }
-    else fin.current?.scrollIntoView({ block: 'nearest' })
-  }, [abierto, cabe, mensajes.length, !!tarjeta])
+    if (!abierta) return
+    if (movil) fin.current?.scrollIntoView({ block: 'nearest' })
+    else if (caja.current) caja.current.scrollTop = caja.current.scrollHeight
+  }, [abierta, movil, mensajes.length, !!tarjeta])
 
   // Al cerrarse la tarjeta o las opciones se va el botón tocado, y con él el foco: vuelve al campo.
   // En la hoja no, porque abriría el teclado del celular.
   useEffect(() => {
-    if (abierto && cabe && document.activeElement === document.body) entrada.current?.focus()
-  }, [abierto, cabe, mensajes, tarjeta])
+    if (abierta && !movil && !tapada && document.activeElement === document.body) entrada.current?.focus()
+  }, [abierta, mensajes, tarjeta, clave])
 
   const enviar = () => {
-    if (!texto.trim() || trabajando) return
-    motor.enviar(texto)
-    setTexto('')
+    if (!borrador.trim() || trabajando) return
+    if (sesion.charla.enviar(borrador)) tienda.ponerBorrador('')
   }
+
+  // Al bajar o cerrar, el foco vuelve al botón (en el teléfono lo devuelve la hoja).
+  const devolverFoco = () => { if (!movil) refBoton?.current?.focus() }
+
+  const respuesta = [...mensajes].reverse().find((m) => m.de === 'asistente')
+  const paraIr = respuesta?.opciones?.length ? []
+    : sugeridos(destinosDe(rol, permisos, nombres), clave).map((d) => ({ rotulo: d.nombre, frase: d.clave }))
 
   const conversacion = (
     <>
-      <button type="button" className="lu-press" onClick={() => { despejar(); onVerDemo() }} style={enlace}>Ver la demostración</button>
+      {enReparto && <button type="button" className="lu-press" onClick={() => { despejar(); setDemo(true) }} style={enlace}>Ver la demostración</button>}
       {!mensajes.length && !tarjeta && (
         <p style={sx('margin:0 0 var(--sp-2);font-size:var(--fs-sm);line-height:1.45;color:var(--muted)')}>
-          Escribí un pueblo, un repartidor o un número de pedido. Antes de cambiar algo te pido confirmar.
+          {enReparto ? 'Escribí un pueblo, un repartidor o un número de pedido. Antes de cambiar algo te pido confirmar.'
+            : clave === 'reparto' && esTodas ? 'Elegí una empresa para ver su reparto.'
+              : 'Desde acá te llevo a las pantallas de tu menú. Asignar y sacar pedidos se hace en Reparto del día.'}
         </p>
       )}
-      <Conversacion mensajes={mensajes} conTarjeta={!!tarjeta} idDeshacer={motor.idDeshacer()} onDeshacer={motor.deshacer}>
+      <Conversacion mensajes={mensajes} conTarjeta={!!tarjeta} idDeshacer={enReparto ? motor.idDeshacer() : null} onDeshacer={motor.deshacer}>
         {tarjeta && (
           <Tarjeta
             vista={tarjeta}
@@ -101,55 +153,56 @@ export default function Asistente({ abierto, onCerrar, cabe, arriba, pantalla, o
   )
   const pie = (
     <Entrada
-      texto={texto}
-      onTexto={setTexto}
+      texto={borrador}
+      onTexto={tienda.ponerBorrador}
       onEnviar={enviar}
-      onBoton={(b) => motor.enviar(b.frase, 'boton', b.rotulo)}
+      onBoton={(b) => (enReparto ? motor.enviar(b.frase, 'boton', b.rotulo) : sesion.charla.irA(b.frase))}
       inputRef={entrada}
       trabajando={trabajando}
-      botones={tarjeta ? [] : undefined}
+      botones={enReparto ? (tarjeta ? [] : BOTONES) : paraIr}
+      titulo={enReparto ? null : 'Llevame a'}
+      ejemplo={enReparto ? undefined : 'Escribí a dónde querés ir'}
     />
   )
 
   return (
     <>
-      {cabe ? abierto && (
-        <aside
-          aria-label="Asistente"
-          onKeyDown={(ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); onCerrar() } }}
-          style={{
-            ...sx('flex:0 0 min(22rem, 40%);position:sticky;align-self:flex-start;display:flex;flex-direction:column;box-sizing:border-box;margin:var(--sp-2) var(--sp-2) var(--sp-2) 0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)'),
-            top: `calc(${arriba}px + var(--sp-2))`,
-            height: `calc(100vh - ${arriba}px - var(--sp-4))`,
-          }}
-        >
-          <div style={sx('flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3);border-bottom:1px solid var(--line)')}>
-            <h2 style={sx('margin:0;font-size:var(--fs-lg)')}>Asistente</h2>
-            <button type="button" className="lu-press" onClick={onCerrar} aria-label="Cerrar el asistente" style={cerrar}><X /></button>
-          </div>
-          <div ref={caja} style={sx('flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--sp-2) var(--sp-3)')}>{conversacion}</div>
-          <div style={sx('flex:none;padding:var(--sp-3);border-top:1px solid var(--line)')}>{pie}</div>
-        </aside>
-      ) : (
-        <Overlay open={abierto} onClose={onCerrar} variant="sheet" alto="medio" title="Asistente" footer={pie}>
-          {conversacion}
-        </Overlay>
-      )}
+      <Ventana
+        abierta={abierta}
+        movil={movil}
+        tapada={tapada}
+        capa={capa}
+        lado={lado}
+        margenIzq={margenIzq}
+        columnaDerecha={columnaDerecha}
+        estasEn={estasEn}
+        onMinimizar={() => { tienda.minimizar(); devolverFoco() }}
+        onCerrar={() => { tienda.cerrar(); devolverFoco() }}
+        onCambiarLado={() => tienda.ponerLado(lado === 'izq' ? 'der' : 'izq')}
+        cuerpoRef={caja}
+        pie={pie}
+      >
+        {conversacion}
+      </Ventana>
       {consolidado && (
         <Suspense fallback={null}>
           <ConsolidadoSheet
             pedidos={consolidado.pedidos}
             meta={consolidado.meta}
             onCerrar={() => setConsolidado(null)}
-            onToast={onToast}
-            nombreRepartidor={pantalla.nombres}
-            onAbrirPedido={pantalla.abrirPedido}
+            onToast={vista?.onToast}
+            nombreRepartidor={vista?.nombres}
+            onAbrirPedido={vista?.abrirPedido}
           />
+        </Suspense>
+      )}
+      {demo !== null && (
+        <Suspense fallback={null}>
+          <DemoAsistente open={demo} onClose={() => setDemo(false)} disponible />
         </Suspense>
       )}
     </>
   )
 }
 
-const cerrar = sx('flex:none;display:grid;place-items:center;width:2.75rem;height:2.75rem;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);cursor:pointer')
 const enlace = sx('display:block;margin-left:auto;min-height:2.75rem;padding:0 var(--sp-1);border:0;background:transparent;color:var(--primary);font-family:inherit;font-size:var(--fs-sm);text-decoration:underline;cursor:pointer')

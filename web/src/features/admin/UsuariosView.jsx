@@ -18,6 +18,7 @@ import Arbol, { ListaEquipo } from './usuarios/Arbol'
 import Ficha from './usuarios/Ficha'
 import ResumenEmpresa from './usuarios/ResumenEmpresa'
 import { BarraCambios, PanelResultado, Revision, DialogoPeligro, AltaUsuario, AvisoDescartar } from './usuarios/Dialogos'
+import { useBarraAbajo } from '../asistente/barras'
 import { IcoAtras, IcoQr, IcoMapa, mono } from './usuarios/ui'
 import { EstadoVacio } from '../../components/ui'
 
@@ -63,6 +64,7 @@ export default function UsuariosView({ onToast, onIrA, onVerEnMapa }) {
   const esSuper = rol === 'superadmin'
   const esAdmin = rol === 'admin'
   const soloLectura = !esSuper && !esAdmin
+  const anotarBarra = useBarraAbajo({ ajuste: 16 }) // el botón del asistente va arriba de la de guardar
 
   const { datos, cargando, error, actualizadoTs, recargar } = useUsuariosDatos()
   const bor = useBorrador(uid)
@@ -415,7 +417,7 @@ export default function UsuariosView({ onToast, onIrA, onVerEnMapa }) {
             red={{ error: !!error, sinRed, actualizadoTs, onReintentar: recargar }} />
         )}
         {!soloLectura && (bor.resumen.n > 0 || resultado) && (
-          <div style={sx('position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:var(--z-chrome);display:flex;flex-direction:column;gap:8px')}>
+          <div ref={anotarBarra} style={sx('position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:var(--z-chrome);display:flex;flex-direction:column;gap:8px')}>
             {panel}
             {barra}
           </div>
@@ -463,11 +465,11 @@ export default function UsuariosView({ onToast, onIrA, onVerEnMapa }) {
           <button type="button" onClick={recargar} disabled={cargando} className="lu-ui-btn"
             style={sx('flex:none;min-height:2.75rem;padding:0 var(--sp-3);border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface2);cursor:pointer;font-family:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--muted)')}>{cargando ? 'Actualizando…' : '↻ Actualizar'}</button>
         </div>
-        <div style={{ ...sx('flex:1;overflow:auto;padding:18px 20px'), paddingBottom: bor.resumen.n || resultado ? 110 : 24 }}>
+        <div className="lu-despeje" style={{ ...sx('flex:1;overflow:auto;padding:18px 20px'), paddingBottom: bor.resumen.n || resultado ? 110 : 24 }}>
           {contenido}
         </div>
         {!soloLectura && (bor.resumen.n > 0 || resultado) && (
-          <div style={sx('position:absolute;left:20px;right:20px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none')}>
+          <div ref={anotarBarra} style={sx('position:absolute;left:20px;right:20px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none')}>
             {resultado && <div style={sx('width:420px;max-width:100%;pointer-events:auto')}>{panel}</div>}
             {bor.resumen.n > 0 && <div style={sx('width:100%;pointer-events:auto')}>{barra}</div>}
           </div>

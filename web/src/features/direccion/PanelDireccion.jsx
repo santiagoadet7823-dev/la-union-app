@@ -45,6 +45,7 @@ import { GESTION_TITLES, itemsDeGestion } from '../../lib/gestion'
 import useCapaCartera from '../supervision/useCapaCartera'
 import LeyendaCartera from '../supervision/components/LeyendaCartera'
 import TarjetaComercio from '../supervision/components/TarjetaComercio'
+import { useLugarAsistente, useTapaAsistente } from '../asistente/contexto'
 
 // Modales de alta que abren Clientes y Catálogo. Van por Overlay (--z-modal, 500), o sea por
 // encima del GestionHost (--z-screen, 400) — mismo apilamiento que en SupervisionMovil.
@@ -84,6 +85,9 @@ const DashboardEquipo = lazy(() => import('../dashboard/DashboardEquipo'))
  * "Menú" de gestión, que abre las mismas pantallas que las dos supervisiones a través del despacho
  * compartido (`supervision/components/DespachoGestion`, regla 31).
  */
+// Cómo se llama acá cada pantalla a la que lleva el asistente.
+const NOMBRES_ASISTENTE = { dash: 'Resumen' }
+
 const HORIZONTES = [
   { id: 'hoy', label: 'Hoy' },
   { id: 'semana', label: 'Semana' },
@@ -398,6 +402,22 @@ export default function PanelDireccion() {
     setDestino(k)
   }
 
+  // El asistente: dónde está la persona y cómo llevarla. Acá el Dashboard es el "Resumen".
+  const lugarClave = gestion || (mapaAbierto ? 'mapa' : destino === 'resumen' ? 'dash' : destino)
+  useLugarAsistente({
+    clave: lugarClave,
+    nombre: gestion ? GESTION_TITLES[gestion] : { mapa: 'Mapa', dash: 'Resumen', gestion: 'Gestión' }[lugarClave],
+    nombres: NOMBRES_ASISTENTE,
+    ir: (k) => {
+      setPersonaSel(null)
+      setCuentaAbierta(false)
+      if (k === 'mapa') { setGestion(null); setMapaAbierto(true); return }
+      setMapaAbierto(false)
+      if (k === 'dash') { setGestion(null); setDestino('resumen') } else setGestion(k)
+    },
+  })
+  useTapaAsistente(mapaAbierto)
+
   return (
     <div style={sx('position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg-app);color:var(--text)')}>
       {/* ---- Header fijo. Sin bottom-nav, sin tabs: no hay segundo nivel del que volver. ---- */}
@@ -469,7 +489,7 @@ export default function PanelDireccion() {
 
       {/* ---- Cuerpo ---- */}
       {/* El área segura de abajo ya la suma la barra inferior: acá solo el aire del final. */}
-      <div style={sx('flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px 28px')}>
+      <div className="lu-despeje" style={sx('flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px 28px')}>
         {destino === 'gestion' ? (
           <>
             <h1 style={sx('font-family:var(--font-display);font-size:var(--fs-xl);font-weight:700;line-height:1.2;margin:18px 0 16px')}>Gestión</h1>

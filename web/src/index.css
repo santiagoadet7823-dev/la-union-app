@@ -128,6 +128,9 @@
   --z-popover: 200;   /* menús de cuenta, selector de fecha, menú "+" */
   --z-sheet: 300;     /* bottom-sheets (dashboard, entrega) */
   --z-screen: 400;    /* pantallas full-screen (GestionHost, ImportarClientes) */
+  --z-asistente: 450; /* botón y ventana del asistente (plan 59 §14): arriba de las pantallas completas
+                         y abajo de las confirmaciones. Con una hoja o un menú abierto, la ventana baja a
+                         --z-chrome para quedar detrás. */
   --z-modal: 500;     /* modales centrados */
   --z-aviso: 550;     /* 🩸 el cartel de "el cliente está mirando esto" (vidriera, 18/08/2026).
                          Tiene que verse SOBRE el pedido abierto: en la primera jornada real el
@@ -539,6 +542,16 @@ body {
   white-space: nowrap;
   border: 0;
 }
+
+/* EL LUGAR DEL BOTÓN DEL ASISTENTE (plan 59 §14). Sólo para quien lo tiene (`data-asistente`): las
+   listas suman aire al final y se puede desplazar hasta dejar libre lo que quedaba debajo.
+   · `lu-despeje`      contenedores que terminan arriba de la barra de menús.
+   · `lu-despeje-pie`  contenedores que llegan al borde de abajo (ahí se suma lo pegado abajo).
+   · `lu-hueco-boton`  columnas apoyadas abajo (la tarjeta del mapa): las empuja por encima. */
+html[data-asistente] .lu-despeje::after { content: ''; display: block; flex: none; height: 80px; }
+html[data-asistente] .lu-despeje-pie::after { content: ''; display: block; flex: none; height: calc(80px + var(--asistente-abajo, 0px)); }
+.lu-hueco-boton { display: none; }
+html[data-asistente] .lu-hueco-boton { display: block; flex: none; height: 56px; }
 
 /* Feedback de presión sutil (0.97) para elementos tocables. */
 .lu-press { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }

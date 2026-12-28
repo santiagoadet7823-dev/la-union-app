@@ -1,5 +1,6 @@
 import { sx } from '../../../lib/sx'
 import { apagado, btnPrimario } from '../../../lib/botones'
+import { useBarraAbajo } from '../../asistente/barras'
 
 /**
  * La barra pegada abajo mientras hay pedidos elegidos.
@@ -8,8 +9,10 @@ import { apagado, btnPrimario } from '../../../lib/botones'
  */
 export default function BarraAsignar({ n, repartidores, valor, onValor, onAsignar, asignando, cambian }) {
   const trabado = !valor || asignando
+  const anotarAlto = useBarraAbajo()
   return (
     <div
+      ref={anotarAlto}
       role="group"
       aria-label="Asignar repartidor"
       style={{

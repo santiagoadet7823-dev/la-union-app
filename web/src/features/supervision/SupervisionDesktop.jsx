@@ -33,6 +33,7 @@ import MenuCuenta from '../perfil/MenuCuenta'
 import { etiquetaRol } from '../../lib/roles'
 import { Alerta, AlertaCirculo, Calendario, Check, ChevronDown, Dashboard, Gestion, Mapa, Menu, Pin, Refrescar, Reloj, Truck } from '../../components/icons'
 import useCapaCartera from './useCapaCartera'
+import { useLugarAsistente, useTapaAsistente } from '../asistente/contexto'
 import LeyendaCartera from './components/LeyendaCartera'
 import TarjetaComercio from './components/TarjetaComercio'
 
@@ -390,6 +391,16 @@ export default function SupervisionDesktop({ role = 'admin', vista = null, onIrA
   // Elegir una sección desde el rail o el panel (cierra el drawer y el menú de cuenta).
   const irA = (k) => { setView(k); setPinId(null); setAcctOpen(false); setDrawerOpen(false) }
 
+  // El asistente: dónde está la persona, cómo llevarla y cuánto ocupa la barra del costado.
+  useLugarAsistente({
+    clave: view,
+    nombre: view === 'mapa' ? 'Mapa' : title,
+    ir: irA,
+    rincon: view === 'mapa' ? 'mapa' : 'general',
+    margenIzq: isMobile ? 0 : (railAbierto ? 208 : 72) + (esGestion && panelGestion && gestionGrupos.length ? SIDEBAR_W : 0),
+  })
+  useTapaAsistente(inmersivo || (isMobile && drawerOpen))
+
   // Gestión en el rail: desde otra sección abre la ÚLTIMA pantalla de gestión que se usó (o la
   // primera del rol) con el panel a la vista; estando ya en Gestión, muestra u oculta el panel para
   // devolverle ese ancho a la pantalla. En el drawer el panel está siempre al lado del rail.
@@ -587,7 +598,7 @@ export default function SupervisionDesktop({ role = 'admin', vista = null, onIrA
         {/* ===== ÁREA CENTRAL ===== */}
         {/* Acá se desplaza la página, no este `main`: con `overflow` propio, la barra de asignar (sticky)
             se pegaba al final de la lista y no al borde de la ventana. */}
-        <main style={{ flex: 1, minWidth: 0, overflowY: view === 'reparto' || view === 'pedidos' ? 'visible' : 'auto' }}>
+        <main className="lu-despeje-pie" style={{ flex: 1, minWidth: 0, overflowY: view === 'reparto' || view === 'pedidos' ? 'visible' : 'auto' }}>
           {esGestion ? (
             <DespachoGestion
               vista={view}

@@ -8,6 +8,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useDevice } from '../context/DeviceContext'
 import { ROUTE_COLOR, CENTRO } from '../data/demoGeo'
 import { apilarAtras } from '../services/atras'
+import { useTapaAsistente } from '../features/asistente/contexto'
 import { Muestra } from './MuestraEstado'
 import { usableBasemaps, getBasemap, setBasemap, basemapById, onBasemapChange } from '../services/maps/basemap'
 
@@ -80,6 +81,7 @@ export default function MapaComercios({
   const { theme } = useTheme()
   const { isMobile } = useDevice()
   const [abierto, setAbierto] = useState(false)
+  useTapaAsistente(abierto) // con el mapa a pantalla completa no va el botón del asistente
   const [focus, setFocus] = useState(null)
   const enfocar = (points) => setFocus({ points, nonce: Date.now() })
 

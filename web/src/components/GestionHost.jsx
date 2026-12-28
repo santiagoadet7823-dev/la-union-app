@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { apilarAtras } from '../services/atras'
 
 /**
@@ -30,7 +30,12 @@ export default function GestionHost({ title, onClose, children }) {
   // Botón ATRÁS de Android: acá es donde más se espera, porque esto se ve como una
   // pantalla propia. Va apilado, así que si arriba hay un modal abierto (ej. "Nuevo
   // cliente"), el atrás cierra ese primero y recién después esta pantalla.
-  useEffect(() => apilarAtras(onClose), [onClose])
+  // Se apila UNA vez: las supervisiones pasan una flecha nueva en cada dibujo, y con
+  // `[onClose]` esto se volvía a poner arriba de la hoja que tuviera encima (la del
+  // asistente, la ficha de un pedido) y el atrás cerraba la pantalla entera.
+  const cerrar = useRef(onClose)
+  cerrar.current = onClose
+  useEffect(() => apilarAtras(() => cerrar.current()), [])
 
   return (
     <div className="lu-rise" style={{ position: 'fixed', top: 'var(--cartel-h, 0px)', right: 0, bottom: 0, left: 0, zIndex: 'var(--z-screen)', background: 'var(--bg-app)', color: 'var(--text)', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-body)' }}>
@@ -49,7 +54,7 @@ export default function GestionHost({ title, onClose, children }) {
       </div>
 
       {/* ===== CUERPO SCROLLEABLE ===== */}
-      <div style={{ flex: 1, minWidth: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      <div className="lu-despeje-pie" style={{ flex: 1, minWidth: 0, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {children}
       </div>
     </div>

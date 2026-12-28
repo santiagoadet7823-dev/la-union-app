@@ -25,6 +25,7 @@ import { supabase } from '../../services/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useChrome } from '../../components/AppShell'
 import { apilarAtras } from '../../services/atras'
+import { useMapaAsistente, useTapaAsistente } from '../asistente/contexto'
 
 // Pantallas de catálogo: lazy, igual que en las supervisiones. Un vendedor sin el permiso nunca
 // las descarga — no tiene sentido meterle el bundle del catálogo en el arranque de la jornada.
@@ -39,6 +40,9 @@ export default function VendedorView() {
   const { isMobile } = useDevice()
   const { pos: livePos } = useGps()
   const j = useJornada()
+  // El catálogo se le muestra al cliente y tiene abajo el botón de confirmar: ahí no va el asistente.
+  useTapaAsistente(j.tab === 'catalogo')
+  useMapaAsistente(j.tab === 'ruta')
   const [modalCliente, setModalCliente] = useState(false)
   const [editCliId, setEditCliId] = useState(null)
   // Edición del catálogo para quien tenga el permiso extra. La pantalla es la MISMA que usa
