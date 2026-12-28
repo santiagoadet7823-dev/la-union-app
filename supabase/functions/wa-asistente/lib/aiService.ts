@@ -27,7 +27,7 @@ const SISTEMA = (DEF.sistema as string[]).join('\n')
 // El modelo no alcanza para esto: en la prueba del 07/11, "anula el pedido 687" eligió buscar_pedido y
 // mostró el pedido sin aclarar nada, y quien lo pidió podía creer que se había anulado. Solo mira el
 // comienzo del mensaje, para no confundir preguntas como "cuántos pedidos se anularon".
-const PIDE_CAMBIO = /^(?:(?:che|dale|hola|por favor|porfa|podes|podrias|quiero|quisiera|necesito|hay que|me)[\s,]+)*(?:anul|borr|elimin|cancel|modific|cambi|agreg|asign|carg|cre)(?:a|ar|ame|alo|ala|alos|alas|arlo|arla)\b/
+const PIDE_CAMBIO = /^(?:(?:che|dale|hola|por favor|porfa|podes|podrias|quiero|quisiera|necesito|hay que|me)[\s,]+)*(?:anul|borr|elimin|cancel|modific|cambi|agreg|asign|carg|cre)(?:a|ar|ame|ale|ales|alo|ala|alos|alas|arle|arles|arlo|arla)\b/
 
 /** Preguntas que el modelo confunde con ventas aunque el sistema no tenga el dato (plan 40: "¿cuánto
  * cobramos hoy?" daba el total vendido en 2 de 2 pruebas). Se resuelven antes del modelo, con las

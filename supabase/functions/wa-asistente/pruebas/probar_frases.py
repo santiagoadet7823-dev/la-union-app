@@ -29,7 +29,7 @@ CON_CIFRAS = {'ventas_resumen', 'ventas_por_vendedor', 'ventas_por_categoria', '
               'entregas_reparto', 'incidentes_reparto', 'clientes_sin_visitar', 'primer_pedido_dia'}
 
 # Copia de PIDE_CAMBIO (lib/aiService.ts): en producción esas frases ni llegan al modelo.
-PIDE_CAMBIO = re.compile(r'^(?:(?:che|dale|hola|por favor|porfa|podes|podrias|quiero|quisiera|necesito|hay que|me)[\s,]+)*(?:anul|borr|elimin|cancel|modific|cambi|agreg|asign|carg|cre)(?:a|ar|ame|alo|ala|alos|alas|arlo|arla)\b')
+PIDE_CAMBIO = re.compile(r'^(?:(?:che|dale|hola|por favor|porfa|podes|podrias|quiero|quisiera|necesito|hay que|me)[\s,]+)*(?:anul|borr|elimin|cancel|modific|cambi|agreg|asign|carg|cre)(?:a|ar|ame|ale|ales|alo|ala|alos|alas|arle|arles|arlo|arla)\b')
 
 
 def norm(t):
