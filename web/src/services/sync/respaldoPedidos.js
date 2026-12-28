@@ -6,7 +6,7 @@ import { enqueueMutacion, flushMutaciones, cuarentenaMutaciones, EVENTO_PEDIDO_N
 /**
  * 🩸 UN ARCHIVO POR PEDIDO, FUERA DE LA COLA (23/10/2026, plan 22).
  *
- * Gabriel tomó 7 pedidos sin señal y llegaron 3. Ya con el candado y la lectura estricta del plan
+ * Daniel tomó 7 pedidos sin señal y llegaron 3. Ya con el candado y la lectura estricta del plan
  * 19, los 4 que faltan no dejaron rastro en el servidor —ni el pedido ni su visita—: la app se
  * cerró a las 12:00, al reabrir pidió login, y la cola que subió a las 14:04 era la de las 11:11.
  * Todo lo encolado después se perdió en el teléfono, en la capa de SQLite/localStorage.

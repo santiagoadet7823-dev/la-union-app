@@ -65,7 +65,7 @@ const lineas = (a: unknown) => (Array.isArray(a) ? a : []) as any[]
 // ── Textos fijos ─────────────────────────────────────────────────────────────────────────────────
 export const TEXTOS = {
   fueraDeTema: 'Solo puedo consultar datos de La Unión: ventas, pedidos, clientes, precios, equipo, visitas, reparto y zonas. No puedo cambiar nada.',
-  ayuda: 'Hola. Podés preguntarme por escrito o por audio, por ejemplo:\n• ¿Cuánto vendimos hoy?\n• ¿Quién vendió más esta semana?\n• ¿En qué anda el pedido 687?\n• ¿Qué le vendimos a Supermercado Olé?\n• ¿A cuánto está el aceite Prado?\n• ¿Quién está en la calle?\n• ¿Qué clientes hace un mes que no compran?\n• ¿Cómo viene Juan este mes?\n• ¿Desde dónde toma los pedidos Juan?\n• ¿A qué hora arrancó cada vendedor hoy?\n• ¿Cuántas entregas hizo cada repartidor hoy?\n• ¿Hubo incidentes graves en el reparto esta semana?\n• ¿Qué zona conviene pasar a WhatsApp?',
+  ayuda: 'Hola. Podés preguntarme por escrito o por audio, por ejemplo:\n• ¿Cuánto vendimos hoy?\n• ¿Quién vendió más esta semana?\n• ¿En qué anda el pedido 687?\n• ¿Qué le vendimos a Supermercado Olé?\n• ¿A cuánto está el aceite Prado?\n• ¿Quién está en la calle?\n• ¿Qué clientes hace un mes que no compran?\n• ¿Cómo viene el equipo este mes?\n• ¿Quién toma pedidos lejos del comercio?\n• ¿A qué hora arrancó cada vendedor hoy?\n• ¿Cuántas entregas hizo cada repartidor hoy?\n• ¿Hubo incidentes graves en el reparto esta semana?\n• ¿Qué zona conviene pasar a WhatsApp?',
   stock: 'No tengo datos de stock: DisT-At no lleva existencias. Sí puedo decirte precios y ventas.',
   soloTextoOAudio: 'Por ahora solo entiendo mensajes de texto y audios.',
   audioLargo: 'El audio es muy largo. Mandame uno de menos de 2 minutos.',
@@ -74,7 +74,7 @@ export const TEXTOS = {
   errorConsulta: 'No pude leer ese dato en este momento. Probá de nuevo en unos minutos.',
   // Plan 48: el 11/11 a «yo no te pregunté por la venta» le volvió a mandar las ventas.
   disculpa: 'Perdón, me equivoqué. ¿Me lo preguntás de otra forma? Si es un dato que no tengo, te lo digo.',
-  ejemplos: '• ¿Cuánto vendimos hoy?\n• ¿Quién vendió más esta semana?\n• ¿En qué anda el pedido 687?\n• ¿A cuánto está el aceite Prado?\n• ¿Quién está en la calle?\n• ¿Cómo viene Juan este mes?\n• ¿Desde dónde toma los pedidos Juan?\n• ¿Hubo incidentes graves en el reparto esta semana?\n• ¿Qué zona conviene pasar a WhatsApp?',
+  ejemplos: '• ¿Cuánto vendimos hoy?\n• ¿Quién vendió más esta semana?\n• ¿En qué anda el pedido 687?\n• ¿A cuánto está el aceite Prado?\n• ¿Quién está en la calle?\n• ¿Cómo viene el equipo este mes?\n• ¿Quién toma pedidos lejos del comercio?\n• ¿Hubo incidentes graves en el reparto esta semana?\n• ¿Qué zona conviene pasar a WhatsApp?',
   sinCupo: 'Se terminaron los mensajes gratis de este mes. Vuelvo a responder el 1.º del mes que viene.',
   precioServicio: 'El precio del servicio lo va a cotizar Santiago cuando termine este mes de prueba. Mientras tanto, lo podés usar gratis.',
 }
@@ -175,7 +175,7 @@ const horaTs = (iso: unknown) => iso
   ? new Intl.DateTimeFormat('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(String(iso)))
   : null
 
-/** Primer pedido del día por vendedor (plan 48): Javier lo pidió 5 veces entre el 09 y el 13/11. */
+/** Primer pedido del día por vendedor (plan 48): Carlos lo pidió 5 veces entre el 09 y el 13/11. */
 export function primerPedido(filas: any[], dia: string, lejosM: number): Respuesta {
   const f = lineas(filas)
   if (!f.length) return ambos(`Nadie de tu equipo tomó pedidos ${dia}.`)

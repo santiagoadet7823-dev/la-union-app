@@ -1,7 +1,7 @@
 -- 102_wa_alcance_encargado.sql — el asistente de WhatsApp respeta la jerarquía (07/11/2026, plan 38).
 --
--- EL PEDIDO. Sumar a Javier (encargado) al asistente, pero que vea solo a su gente, igual que en la
--- app. Darsh (admin) sigue viendo toda la empresa. Cada número tiene su propia charla: nadie ve lo
+-- EL PEDIDO. Sumar a Carlos (encargado) al asistente, pero que vea solo a su gente, igual que en la
+-- app. Renzo (admin) sigue viendo toda la empresa. Cada número tiene su propia charla: nadie ve lo
 -- que pregunta otro (eso ya era así en db/101, porque el historial se lee por `wa_id`).
 --
 -- POR QUÉ SE TOCA `ids_a_mi_cargo()`. La regla de "a quién veo" vive ahí (db/40) y lee la sesión

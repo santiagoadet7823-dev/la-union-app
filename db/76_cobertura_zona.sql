@@ -18,9 +18,9 @@
 --    ahora la app con un solo criterio (`lib/carteraDe.js`): dueño directo, dueño de la zona, o
 --    zona cubierta hoy. Los sin dueño ya no son "de todos": arrancan ocultos y se llegan a mano.
 --
--- 2) No había dónde guardar "hoy Agustín cubre BURELA". Va en `coberturas_zona`, UNA fila por
+-- 2) No había dónde guardar "hoy Martín cubre BURELA". Va en `coberturas_zona`, UNA fila por
 --    (zona, persona, día). La ve toda la empresa: el supervisor (la capa de cartera del monitoreo
---    dibuja la zona cubierta como de Agustín) y el dueño de la zona. La escribe sólo el que cubre,
+--    dibuja la zona cubierta como de Martín) y el dueño de la zona. La escribe sólo el que cubre,
 --    con su propio id. Vence sola: es por `fecha`, y mañana la consulta de hoy no la trae.
 --
 -- ⚠️ La `fecha` la manda la app con su `hoyStr()` (hora LOCAL del teléfono, regla 23). El default

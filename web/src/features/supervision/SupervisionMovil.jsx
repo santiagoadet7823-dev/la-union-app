@@ -386,7 +386,7 @@ export default function SupervisionMovil({ role = 'encargado', onIrAJornada = nu
   // GUARD DE FRESCURA (24/07/2026): solo se acepta batería de puntos de los últimos 30 min. Sin esto,
   // cuando los puntos recientes venían con `bateria=null` (el uploader nativo <1.5.48 no la mandaba),
   // el escaneo hacia atrás encontraba un valor de HORAS antes y mostraba una batería rancia y falsa
-  // (Gabriel figuraba 92% teniendo 78%). Al pasar la ventana → null (no se muestra nada, ni "—" ni "0%").
+  // (Daniel figuraba 92% teniendo 78%). Al pasar la ventana → null (no se muestra nada, ni "—" ni "0%").
   const pinBateria = useMemo(() => {
     const pts = (pinId && byUser[pinId]?.points) || null
     if (!pts) return null

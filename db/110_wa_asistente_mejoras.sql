@@ -1,6 +1,6 @@
 -- 110_wa_asistente_mejoras.sql — mejoras del asistente de CONSULTAS (15/11/2026, plan 48).
 --
--- Sale de la auditoría del 15/11 (`auditor\auditoria-2026-11-15.md`): Javier pidió 5 veces la hora y el lugar
+-- Sale de la auditoría del 15/11 (`auditor\auditoria-2026-11-15.md`): Carlos pidió 5 veces la hora y el lugar
 -- del primer pedido de cada vendedor (no existía) y Santiago, el ranking de TODOS los productos y los menos
 -- vendidos de un vendedor (solo había los 5 más vendidos de la empresa).
 --

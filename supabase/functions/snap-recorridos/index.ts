@@ -128,7 +128,7 @@ const CONECTOR_VEL_MIN_MPS = 8
  * los tramos de la persona, así que compartiendo el pote de 40 serían los primeros en quedarse sin
  * cupo — y justo en los días cargados, que son los que más tramos de ruta tienen. La feature
  * funcionaría los días tranquilos y fallaría en silencio los demás, que es el peor modo de fallar.
- * Son pocos por definición (el día más movido de Javier da 4) y son la diferencia entre "cruza el
+ * Son pocos por definición (el día más movido de Carlos da 4) y son la diferencia entre "cruza el
  * campo" y "va por la ruta": se les reserva su propio cupo. */
 const MAX_RUTEOS_CONECTOR = 8
 /* 🩸 LA GUARDA DE LARGO ERA UN PROXY, Y DEJÓ DE HACER FALTA (ALGO 10, 04/08/2026). Estaba en 4.000 m
@@ -315,11 +315,11 @@ Deno.serve(async (req) => {
          * error, un tramo caminado de un par de cuadras la cumple. Medido sobre la jornada del
          * 12/08, metros que desaparecían con el snap prendido:
          *
-         *   Nelson rojas    1 de 1 segmento  ·  6.446 m  ·  **el 100 % de su día**
-         *   Luis Mendoza    3 de 5           ·  5.230 m  ·  62 %
-         *   Gabriel tevez   1 de 3           ·  1.591 m  ·  18 %
-         *   Javier          3 de 7           ·     47 m  ·   0 %
-         *   Orlando · Agustin (precisión 1,6 m)  ·  0 m  ·   0 %
+         *   Walter luna    1 de 1 segmento  ·  6.446 m  ·  **el 100 % de su día**
+         *   Tomas Herrera    3 de 5           ·  5.230 m  ·  62 %
+         *   Daniel ponce   1 de 3           ·  1.591 m  ·  18 %
+         *   Carlos          3 de 7           ·     47 m  ·   0 %
+         *   Ricardo · Martin (precisión 1,6 m)  ·  0 m  ·   0 %
          *
          * La correlación es con el RUIDO, no con la persona: los de 14-20 m de mediana perdían el
          * trazo, los de 1,6 m no perdían nada.
@@ -366,7 +366,7 @@ Deno.serve(async (req) => {
           // se perdía la ruta de González a Lajitas. **Medido con el código real sobre el día real:
           // no es acá.** Un hueco de 27 min supera `GAP_MS`, así que el tramo mudo ni siquiera es
           // parte de un `run` — es el borde ENTRE dos segmentos, y se arregla ruteando el CONECTOR
-          // (ver el 🩸 más abajo). Los 2.073 puntos de Javier del 17/08 dan 2 tramos ciegos, de 1,8 y
+          // (ver el 🩸 más abajo). Los 2.073 puntos de Carlos del 17/08 dan 2 tramos ciegos, de 1,8 y
           // 1,1 km: ninguna relajación de este umbral los habría tocado. Queda anotado para que nadie
           // vuelva a intentarlo por acá.
           if (fraccionCiega(run.pts) > CIEGO_MAX_FRAC) { usarCrudo('ciego'); continue }
@@ -396,7 +396,7 @@ Deno.serve(async (req) => {
        * rechazaba. **Se probó con el código real contra el día real y es FALSA**: un hueco de 27 min
        * supera `GAP_MS`, así que `splitGaps` corta ahí y los 25 km **nunca son parte de ningún
        * segmento** — son el borde ENTRE dos. `fraccionCiega` no los ve porque no están adentro de
-       * nada. De los 2.073 puntos de Javier del 17/08 salen 2 tramos ciegos, de 1,8 y 1,1 km.
+       * nada. De los 2.073 puntos de Carlos del 17/08 salen 2 tramos ciegos, de 1,8 y 1,1 km.
        *
        * Lo que dibuja la línea a campo traviesa es el CONECTOR del front (`trazos.js`), que es
        * sólido desde 1.14.3 —a pedido explícito— y une las dos puntas con una recta.

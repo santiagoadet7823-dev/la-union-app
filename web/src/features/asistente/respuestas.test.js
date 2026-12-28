@@ -7,7 +7,7 @@ const hoy = { clave: 'hoy', desde: HOY, hasta: HOY }
 const semana = { clave: 'semana', desde: '2027-03-15', hasta: HOY }
 const mes = { clave: 'mes', desde: '2027-03-01', hasta: HOY }
 const PAZ = { id: 'v-paz', nombre: 'Juan Paz' }
-const nombres = new Map([['v-paz', 'Juan Paz'], ['v-vera', 'Agustín Vera']])
+const nombres = new Map([['v-paz', 'Juan Paz'], ['v-vera', 'Martín Vera']])
 /** La hora local de un día, para que las pruebas no dependan de la zona de la máquina. */
 const a = (dia, hora = '10:00') => new Date(`${dia}T${hora}:00`).toISOString()
 
@@ -80,9 +80,9 @@ describe('ventas', () => {
   it('por vendedor: quién más, quién menos y «Sin nombre» como en el Dashboard', () => {
     const del = FILAS.filter((f) => f.dia === HOY)
     const r = R.vendedores(del, { periodo: hoy, hoy: HOY, nombres })
-    expect(r.texto).toBe('Hoy (17/03): vendió más Agustín Vera, $ 5.000 en 1 pedido.')
+    expect(r.texto).toBe('Hoy (17/03): vendió más Martín Vera, $ 5.000 en 1 pedido.')
     expect(r.lineas).toEqual([
-      '1. Agustín Vera: $ 5.000 (1 pedido)', '2. Juan Paz: $ 3.000 (3 pedidos)', '3. Sin nombre: $ 100 (1 pedido)', 'Total: $ 8.100 en 5 pedidos.',
+      '1. Martín Vera: $ 5.000 (1 pedido)', '2. Juan Paz: $ 3.000 (3 pedidos)', '3. Sin nombre: $ 100 (1 pedido)', 'Total: $ 8.100 en 5 pedidos.',
     ])
     const menos = R.vendedores(del, { periodo: semana, hoy: HOY, nombres, orden: 'menos' })
     expect(menos.texto).toContain('vendió menos Sin nombre')
@@ -249,16 +249,16 @@ describe('el primer pedido del día', () => {
     id_vendedor: idVendedor, created_at: a(HOY, hora), numero, cliente: { nombre_comercio: comercio }, vendedor: { nombre },
   })
   const DEL_DIA = [
-    fila('v-vera', 'Agustín Vera', '08:05', '000001', 'Kiosco La Loma'),
+    fila('v-vera', 'Martín Vera', '08:05', '000001', 'Kiosco La Loma'),
     fila('v-paz', 'Juan Paz', '08:40', '000002', 'Almacén La Loma'),
-    fila('v-vera', 'Agustín Vera', '09:00', '000003', 'Supermercado Olmo'),
+    fila('v-vera', 'Martín Vera', '09:00', '000003', 'Supermercado Olmo'),
   ]
 
   it('el de cada uno, con hora, comercio, número y cuántos lleva', () => {
     const r = R.primero(DEL_DIA, { periodo: hoy, hoy: HOY })
-    expect(r.texto).toBe('Hoy (17/03): el primero fue Agustín Vera, a las 08:05.')
+    expect(r.texto).toBe('Hoy (17/03): el primero fue Martín Vera, a las 08:05.')
     expect(r.lineas).toEqual([
-      'Agustín Vera: 08:05 · Kiosco La Loma · 000001 · 2 pedidos',
+      'Martín Vera: 08:05 · Kiosco La Loma · 000001 · 2 pedidos',
       'Juan Paz: 08:40 · Almacén La Loma · 000002 · 1 pedido',
       'La hora es la del primer pedido tomado.',
     ])
@@ -299,7 +299,7 @@ describe('sin visitar', () => {
     tocaban: 40, visitados: 15, sin_visitar: 25, sin_dias: 3,
     vendedores: [
       { id: 'v-paz', nombre: 'Juan Paz', tocaban: 30, visitados: 10, sin_visitar: 20, lista: lista(15) },
-      { id: 'v-vera', nombre: 'Agustín Vera', tocaban: 10, visitados: 5, sin_visitar: 5, lista: lista(5) },
+      { id: 'v-vera', nombre: 'Martín Vera', tocaban: 10, visitados: 5, sin_visitar: 5, lista: lista(5) },
     ],
   }
   const NOTA = '3 comercios no tienen días de visita cargados y no entran en la cuenta.'
@@ -307,7 +307,7 @@ describe('sin visitar', () => {
   it('por vendedor, con un botón para ver la lista de cada uno', () => {
     const r = R.sinVisitar(DATOS, { periodo: semana, hoy: HOY })
     expect(r.texto).toBe('Esta semana (lunes 15/03 a hoy): 25 comercios sin visitar de 40 que tocaban.')
-    expect(r.lineas).toEqual(['Juan Paz: 20 de 30', 'Agustín Vera: 5 de 10', NOTA])
+    expect(r.lineas).toEqual(['Juan Paz: 20 de 30', 'Martín Vera: 5 de 10', NOTA])
     expect(r.seguir[0]).toMatchObject({ etiqueta: 'Los de Juan Paz', consulta: { tipo: 'sin_visitar', periodo: semana, persona: PAZ } })
   })
 

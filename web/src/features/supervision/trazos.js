@@ -111,7 +111,7 @@ function largoDe(linea) {
  *
  * Desde el 18/08 lo único que el front usa de `snap-recorridos` son los CONECTORES (ver el 🩸 de
  * `construirLeaflet`): la ruta por calle de un hueco largo, que aparece un puñado de veces por día
- * (el día más movido de Javier da 4) y muchos días ninguna. Y sin embargo las tres vistas la
+ * (el día más movido de Carlos da 4) y muchos días ninguna. Y sin embargo las tres vistas la
  * invocaban con `setInterval` cada 60 s, también mirando días PASADOS: 1 invocación/min × 3 vistas
  * × 10 h ≈ 1.800 invocaciones por día, y cada una relee del lado del servidor las ~20.000
  * posiciones de la jornada (21 páginas) y hace un upsert por persona, para devolver un dato que
@@ -165,7 +165,7 @@ export function firmaConectores(byUser) {
  * anti-detour de la propia Edge Function ya rechaza lo que se alargue más de ×1,5/×1,8).
  *
  * El umbral sale de los datos del 12/08: los recorridos sanos daban 100 % de cobertura y los rotos
- * 0 % (Nelson) y 38 % (Luis). Con 0,75 los dos casos malos caen del lado correcto y queda margen
+ * 0 % (Walter) y 38 % (Tomas). Con 0,75 los dos casos malos caen del lado correcto y queda margen
  * para el adelgazado normal del snap, que sobre un día 100 % crudo ya da ~×0,86.
  */
 const COBERTURA_MIN = 0.75
@@ -269,8 +269,8 @@ export function construirLeaflet({ trails, snapped = {}, focoId = null, tramos =
     // que con un teléfono de 20 m de error se cumple caminando un par de cuadras. Medido sobre la
     // jornada del 12/08, metros que desaparecían al prender "Calles":
     //
-    //   Nelson rojas  6.446 m — **el 100 % de su día**  ·  Luis Mendoza 5.230 m (62 %)
-    //   Gabriel tevez 1.591 m (18 %)  ·  Orlando y Agustin (precisión 1,6 m): 0 m
+    //   Walter luna  6.446 m — **el 100 % de su día**  ·  Tomas Herrera 5.230 m (62 %)
+    //   Daniel ponce 1.591 m (18 %)  ·  Ricardo y Martin (precisión 1,6 m): 0 m
     //
     // Lo reportó el cliente con el mecanismo exacto: *"al tener un ruido de gps el pegado a calles no
     // sabe a cuál va y elimina el trazo"*.
@@ -283,7 +283,7 @@ export function construirLeaflet({ trails, snapped = {}, focoId = null, tramos =
      *
      * Textual: *"hay trazos que toman caminos que nunca recorrió, así que lo ideal es sacarlo y
      * borrar, porque hay teléfonos que son muy fieles a la ubicación que envían"*. Y tiene razón
-     * medida: Orlando y Agustin trabajan con p90 de 1,9 y 5,0 m de precisión, y sobre un rastro así
+     * medida: Ricardo y Martin trabajan con p90 de 1,9 y 5,0 m de precisión, y sobre un rastro así
      * el ruteo solo puede AGREGAR error — OSRM reencamina entre waypoints y elige el camino más
      * corto, que no siempre es el que se hizo. El botón "Calles" además se retiró de la interfaz:
      * los encargados no entendían qué prendía y lo confundían con otras cosas.
@@ -337,7 +337,7 @@ export function construirLeaflet({ trails, snapped = {}, focoId = null, tramos =
     // cliente y lo que yo iba a hacer. Los umbrales parten los SEGMENTOS, y los segmentos los
     // consume algo más: `features/reportes/informe.js` saca los "huecos de señal" de los bordes
     // entre segmentos (`huecosDeSenal`). Subir los umbrales habría hecho desaparecer del informe el
-    // silencio de 28 minutos de la ruta de Javier — o sea, habría borrado la medición del problema
+    // silencio de 28 minutos de la ruta de Carlos — o sea, habría borrado la medición del problema
     // que estamos persiguiendo, para que el mapa se viera lindo. El punteado nunca estuvo en los
     // datos: lo dibujaba esta línea. Cambiando SOLO el estilo, el mapa queda continuo y el modelo
     // sigue diciendo la verdad: `segmentos`, `puntos`, los km, el informe y el snap no se enteran.

@@ -3,7 +3,7 @@
 -- 🩸 POR QUÉ AHORA. Hasta 1.13.2 el servicio nativo descartaba todo fix peor que 30 m, así que en
 -- `posiciones` casi no existían filas imprecisas (364 en 57.242, todas del carril de triangulación
 -- de 1.9.0) y ninguna RPC necesitaba filtrarlas. Desde 1.13.3 el techo de CAPTURA sube a 120 m
--- —porque tirarlos estaba vaciando recorridos enteros: Alejandro mercado perdió 39,6 km de ruta en
+-- —porque tirarlos estaba vaciando recorridos enteros: Marcelo campos perdió 39,6 km de ruta en
 -- un día con el 66 % de sus fixes descartados— y el que decide qué se CONFÍA pasa a ser el
 -- consumidor, no el teléfono.
 --

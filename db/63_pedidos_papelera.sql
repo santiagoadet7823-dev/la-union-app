@@ -335,7 +335,7 @@ select cron.schedule(
 -- 8. LIMPIEZA DE LOS PEDIDOS DE PRUEBA — EJECUTADO EL 11/09/2026
 -- ─────────────────────────────────────────────────────────────────────────────────────────────
 -- Decisión del dueño, el mismo día: de los 26 pedidos que había en la base, los únicos reales eran
--- los DOS de ese día (#000042 y #000043, de Javier). Los otros 24 eran pruebas de la puesta en
+-- los DOS de ese día (#000042 y #000043, de Carlos). Los otros 24 eran pruebas de la puesta en
 -- marcha — del 31/08 al 10/09, varios con montos de siete cifras que ensuciaban todos los KPI.
 --
 -- No se borraron: se ANULARON, que es la única forma de sacarlos de las ventas dejando rastro de

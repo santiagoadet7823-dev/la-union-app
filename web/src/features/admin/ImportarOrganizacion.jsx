@@ -21,8 +21,8 @@ import { useTapaAsistente } from '../asistente/contexto'
  * QUÉ LEE. Dos hojas, por nombre; las demás se ignoran.
  *   · **Zonas** → columna **Vendedor dueño**. La zona se reconoce por **N°**, y si no viene, por
  *     **Abrev** o por **Zona** (el nombre). El dueño se busca por nombre entre vendedores y
- *     encargados de la empresa: completo, o un pedazo que identifique a uno solo ("Eduardo"
- *     alcanza si hay un solo Eduardo). Vacío = no se toca; **sin vendedor** (o "ninguno") limpia.
+ *     encargados de la empresa: completo, o un pedazo que identifique a uno solo ("Roberto"
+ *     alcanza si hay un solo Roberto). Vacío = no se toca; **sin vendedor** (o "ninguno") limpia.
  *   · **Equipo** → columna **Código ERP**. La persona se reconoce por **Nombre** (misma búsqueda).
  *     Sólo dígitos → `perfiles.numero` (sale con 3 cifras: 2 → "002", ver `codigoVendedorErp`) y
  *     se limpia `codigo_erp` para que no lo pise; cualquier otro texto → `codigo_erp` tal cual.

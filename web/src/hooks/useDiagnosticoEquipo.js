@@ -27,21 +27,21 @@ import usePerfilesEquipo from './usePerfilesEquipo'
  * las sube el SERVICIO NATIVO, que sobrevive. Este hook leía solo el latido, así que un teléfono
  * con el WebView muerto y el uploader trabajando aparecía como **"Sin actividad hoy"**.
  *
- * Medido el 12/08, que es el caso que lo destapó: **Nelson rojas tenía el último latido del 11/08
+ * Medido el 12/08, que es el caso que lo destapó: **Walter luna tenía el último latido del 11/08
  * a las 00:51 y su último punto a las 17:34 del 12 — 41 horas de desfase**, con 1.666 posiciones
- * ese día. El panel lo daba por apagado mientras estaba en la calle. Luis 5,5 h de desfase,
- * Gabriel 1,5 h.
+ * ese día. El panel lo daba por apagado mientras estaba en la calle. Tomas 5,5 h de desfase,
+ * Daniel 1,5 h.
  *
  * Desde hoy el estado lo decide `ultimo_punto_equipo` (db/36) y el latido pasa a ser lo que de
  * verdad es: la prueba de que la APP está viva, no de que el teléfono esté reportando.
  *
  * ⚠️ Y por eso los campos que vienen del latido —`gps_ok`, `permiso`, `app_version`, la cola— **son
- * tan viejos como él**. Sobre un latido rancio no se pueden afirmar: `gps_ok` de Nelson decía
+ * tan viejos como él**. Sobre un latido rancio no se pueden afirmar: `gps_ok` de Walter decía
  * `false` mientras subía puntos. Se usan solo si `latidoFresco`.
  */
 const RECIENTE_MS = 5 * 60000 // sin un punto (ni un latido) más nuevo que esto = "sin señal"
 // A partir de esta profundidad de cola local, avisamos "cola trabada": el móvil late pero
-// no está drenando posiciones a la base (caso Agustín: conectado, pero dejó de enviar). Un
+// no está drenando posiciones a la base (caso Martín: conectado, pero dejó de enviar). Un
 // puñado de puntos en cola es normal entre flushes; esto marca una acumulación real.
 const UMBRAL_COLA = 10
 // Primer APK que trae el plugin nativo de push (watchdog). Un equipo con APK < esto NO corre el
@@ -149,7 +149,7 @@ export default function useDiagnosticoEquipo({ tick: conTick = false } = {}) {
     // el latido muerto, la captura en 2º plano no es que esté sin confirmar — está **probada**,
     // porque esos puntos solo los pudo mandar el servicio nativo con el WebView congelado. Es mejor
     // evidencia que el propio flag.
-    // Sin esto, Nelson —que subía 1.666 puntos con el latido de hacía 41 horas— salía con
+    // Sin esto, Walter —que subía 1.666 puntos con el latido de hacía 41 horas— salía con
     // "aún NO grabó en 2º plano → revisá el permiso", mandando a revisar algo que ya funciona.
     const bgConfirmado = !!(e && e.bg_ok) || (reportando && !latidoFresco)
 
@@ -160,12 +160,12 @@ export default function useDiagnosticoEquipo({ tick: conTick = false } = {}) {
      * 15-25 m, o sea que **pasan** el techo de 30 y se ven sanos. Lo que de verdad los separa es
      * que NUNCA consiguen un fix de GPS real. Medido sobre la jornada del 12/08, % de fixes ≤ 5 m:
      *
-     *   Nelson 0,0 (2.116 pts) · Gabriel 0,0 (1.024) │ Javier 7,8 · Luis 56,4 · Orlando 91,2 · Agustin 98,4
+     *   Walter 0,0 (2.116 pts) · Daniel 0,0 (1.024) │ Carlos 7,8 · Tomas 56,4 · Ricardo 91,2 · Martin 98,4
      *
      * El corte es un salto limpio entre 0,0 y 7,8, y por eso la condición es **exactamente cero**
      * y no un porcentaje: en 200 puntos, no haber bajado ni una vez de 5 m no es mala suerte.
      *
-     * ⚠️ Y NO sirve `min(accuracy)` con un umbral, que fue el primer intento: Gabriel tiene su
+     * ⚠️ Y NO sirve `min(accuracy)` con un umbral, que fue el primer intento: Daniel tiene su
      * mejor fix en 5,8 m —debajo de cualquier corte razonable— y aun así tiene CERO fixes buenos en
      * mil puntos. El mínimo lo salva un único fix afortunado; el conteo no.
      *
@@ -206,7 +206,7 @@ export default function useDiagnosticoEquipo({ tick: conTick = false } = {}) {
       color = 'var(--success)'
     } else if (latidoFresco && e && !e.gps_ok) {
       // La app está en pantalla AHORA, así que a este flag SÍ se le puede creer. Con el latido
-      // rancio no: el `gps_ok=false` de Nelson convivía con 1.666 puntos subidos ese día.
+      // rancio no: el `gps_ok=false` de Walter convivía con 1.666 puntos subidos ese día.
       estado = 'gps-off'
       motivo = `GPS apagado${e.gps_desde ? ` desde ${hhmm(new Date(e.gps_desde).getTime())}` : ''}`
       color = 'var(--warning)'

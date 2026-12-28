@@ -238,7 +238,7 @@ export async function recibir(cliente: any, msg: any) {
   if (!usuario) { console.warn('wa-asistente: número no autorizado'); return }
   const usados = await enviadosDelMes(cliente)
   if (usados >= TOPE_RESPUESTAS) return sinCupo(cliente, msg, usados)
-  // Solo el primer nombre: "Darsh Lajitas" → "Darsh".
+  // Solo el primer nombre: "Renzo Ferro" → "Renzo".
   const nombre = String(usuario.perfiles?.nombre ?? '').trim().split(/\s+/)[0] || ''
   await procesar(cliente, msg, usuario.id_empresa, usuario.id_perfil, nombre, usuario.perfiles?.rol === 'superadmin')
 }

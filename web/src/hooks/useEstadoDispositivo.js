@@ -96,7 +96,7 @@ function computeGpsOk(pos, error) {
 /**
  * Último día en que el teléfono capturó una posición ESTANDO EN SEGUNDO PLANO.
  *
- * 🩸 Existe por el caso de Zura (18/08/2026). `bgRef` se reinicia todos los días y vive en RAM, así
+ * 🩸 Existe por el caso de Rivas (18/08/2026). `bgRef` se reinicia todos los días y vive en RAM, así
  * que nadie fuera de este hook podía saber si el rastreo de fondo alguna vez funcionó — y el aviso
  * que pide "Permitir siempre" (`PermisoSiemprePrompt`) estaba decidiendo si reaparecer mirando
  * SOLO la exención de batería. Resultado: quien concedía la batería pero no el permiso de fondo no

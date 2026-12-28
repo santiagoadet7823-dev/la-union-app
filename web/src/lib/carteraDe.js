@@ -13,7 +13,7 @@
  *
  * 🩸 SIN DUEÑO YA NO ES "DE TODOS" (18/09/2026). Hasta hoy el comercio sin dueño entraba en la
  * lista y el mapa de TODOS los vendedores (930 de 2.042 al 18/09, con 249 ubicados): cada teléfono
- * cargaba los suyos más esos 930, y Eduardo, con 29 propios, scrolleaba 959. El dueño decidió que
+ * cargaba los suyos más esos 930, y Roberto, con 29 propios, scrolleaba 959. El dueño decidió que
  * arranquen ocultos y se lleguen a mano —el buscador de Inicio y un interruptor en el mapa— y que
  * quien ubica uno se lo quede (eso no cambió: `ubicarComercio`). `conSinDueno` es esa mano.
  */

@@ -1,7 +1,7 @@
 -- 40_jerarquia_encargados.sql — Jerarquía entre encargados (13/08/2026).
 --
--- EL PEDIDO (Zura, encargado 1): que los encargados tengan jerarquía. Zura ve a todo el mundo;
--- Javier —encargado 2— no puede ver a Zura.
+-- EL PEDIDO (Rivas, encargado 1): que los encargados tengan jerarquía. Rivas ve a todo el mundo;
+-- Carlos —encargado 2— no puede ver a Rivas.
 --
 -- POR QUÉ NO ES UN BOOLEANO EN UNA PANTALLA. Hoy "el encargado ve todo" no está escrito en un
 -- lugar: está escrito en NUEVE, y la mitad no son policies. Verificado contra la base viva antes
@@ -12,7 +12,7 @@
 --   RLS (UPDATE)      visitas_upd  — el encargado además EDITA visitas ajenas
 --   SECURITY DEFINER  metricas_actividad — saltea RLS por completo, filtra solo por empresa
 --
--- Si se arreglan ocho y se olvida una, Javier deja de ver a Zura en el mapa pero lo sigue viendo
+-- Si se arreglan ocho y se olvida una, Carlos deja de ver a Rivas en el mapa pero lo sigue viendo
 -- en las métricas, o en la campanita. Por eso la regla vive en UNA función —`ids_a_mi_cargo()`—
 -- y los demás lugares la obedecen en vez de repetirla.
 --
@@ -31,7 +31,7 @@
 -- condición de la policy y no se toca nunca — está antes que cualquier otra cosa a propósito.
 --
 -- APLICA AL INSTANTE Y SIN APK. Todo el recorte pasa en el servidor, así que rige aunque el
--- teléfono esté en una versión vieja (Zura estaba en 1.11.0 el día que se escribió esto). Lo único
+-- teléfono esté en una versión vieja (Rivas estaba en 1.11.0 el día que se escribió esto). Lo único
 -- que necesita bundle nuevo es el selector para asignar niveles, y ese corre en el panel.
 
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ create policy estado_disp_sel on public.estado_dispositivo
   );
 
 -- 3.4 · visitas — lectura Y escritura. La escritura importa tanto como la lectura: sin esto
--- Javier no vería las visitas de Zura pero podría editarlas a ciegas por id.
+-- Carlos no vería las visitas de Rivas pero podría editarlas a ciegas por id.
 drop policy if exists visitas_sel on public.visitas;
 create policy visitas_sel on public.visitas
   for select
@@ -344,4 +344,4 @@ $function$;
 -- está POR ENCIMA.
 -- ─────────────────────────────────────────────────────────────────────────────
 update public.perfiles set nivel = 2
-where rol = 'encargado' and nombre in ('Zura', 'Santiago Adet 2');
+where rol = 'encargado' and nombre in ('Rivas', 'Encargado 2');

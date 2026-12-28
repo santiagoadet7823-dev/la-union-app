@@ -450,7 +450,7 @@ export function entender(frase, contexto = {}) {
   else if (tiene('buscar')) r.accion = !hayPedido && criterios() ? 'mostrar' : 'buscar'
   else if (tiene('termine')) r.accion = 'termine'
   else if (tiene('mostrar') || conPreguntas) r.accion = hayPedido ? 'buscar' : 'mostrar'
-  // Con una palabra sin entender no se supone una asignación: "quitale todo a Gabriel" dice lo contrario.
+  // Con una palabra sin entender no se supone una asignación: "quitale todo a Daniel" dice lo contrario.
   else if (haciaAlguien && !desconocidas.length) r.accion = 'asignar'
   else if (tiene('cancelar')) r.accion = 'cancelar'
   else if (hayPedido) r.accion = 'buscar'
@@ -532,7 +532,7 @@ export function entender(frase, contexto = {}) {
       ],
     })
   }
-  // "Sacale a Gabriel…" puede ser dejarlos sin repartidor o sacarlos del reparto.
+  // "Sacale a Daniel…" puede ser dejarlos sin repartidor o sacarlos del reparto.
   if (r.accion === 'sacar' && !r.motivo && haciaAlguien) {
     r.dudas.unshift({
       tipo: 'accion',

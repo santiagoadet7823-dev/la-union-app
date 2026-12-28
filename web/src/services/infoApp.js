@@ -29,8 +29,8 @@ export async function primerInstallMs() {
  * 🩸 POR QUÉ HACE FALTA (13/08/2026, db/39). El parque NO registraba en ninguna tabla qué teléfono
  * es cada uno, así que la hipótesis del cliente —"creo que ellos tienen samsung a07"— no se podía ni
  * probar ni descartar. Y es la hipótesis que más importa, porque la diferencia entre los dos grupos
- * parece de HARDWARE: el 12-13/08, mismo día y misma ciudad, Gabriel tuvo 3 fixes de menos de 5 m en
- * 4.973 y Agustin 5.555 en 5.642. Si los cuatro que fallan comparten modelo y los dos sanos son
+ * parece de HARDWARE: el 12-13/08, mismo día y misma ciudad, Daniel tuvo 3 fixes de menos de 5 m en
+ * 4.973 y Martin 5.555 en 5.642. Si los cuatro que fallan comparten modelo y los dos sanos son
  * otro, la respuesta no es una constante de GPS.
  *
  * Sale de la UA y no de `@capacitor/device` para no sumar una dependencia, y sobre todo para que

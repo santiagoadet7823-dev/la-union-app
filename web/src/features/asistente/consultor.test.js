@@ -14,7 +14,7 @@ const HOY = '2027-03-15'
 const PERSONAS = [
   { id: 'r-paz', nombre: 'Juan Paz', rol: 'vendedor' },
   { id: 'r-per', nombre: 'Juan Pérez', rol: 'vendedor' },
-  { id: 'v-vera', nombre: 'Agustín Vera', rol: 'vendedor' },
+  { id: 'v-vera', nombre: 'Martín Vera', rol: 'vendedor' },
 ]
 const COMERCIOS = [{ id: 'c1', codigo: '12', name: 'Almacén La Loma', loc: 'Gaona' }]
 const PRODUCTOS = [{ id: 'p', codigo: '41', name: 'Yerba del Norte', price: 4000, oferta: false, precioOferta: null, escalas: [], descontinuado: false }]
@@ -84,7 +84,7 @@ describe('una consulta', () => {
     await t.decir('ventas de hoy')
     await t.tocar('Por vendedor')
     expect(t.mensajes().some((x) => x.de === 'persona' && x.texto === 'Por vendedor')).toBe(true)
-    expect(t.ultimo().texto).toBe('Hoy (15/03): sólo vendió Agustín Vera, $ 5.000 en 2 pedidos.')
+    expect(t.ultimo().texto).toBe('Hoy (15/03): sólo vendió Martín Vera, $ 5.000 en 2 pedidos.')
     expect(t.filas()[1]).toMatchObject({ origen: 'boton', frase: '', entendio: { consulta: 'vendedores', periodo: 'hoy' } })
   })
 
@@ -98,7 +98,7 @@ describe('una consulta', () => {
 
   it('a la RPC de lo más vendido le van la persona, el orden y el límite', async () => {
     const t = armar()
-    await t.decir('los 20 menos vendidos por agustin del mes pasado')
+    await t.decir('los 20 menos vendidos por martin del mes pasado')
     expect(t.lecturas.masVendido).toHaveBeenCalledWith('emp', { desde: '2027-02-01', hasta: '2027-02-28', persona: 'v-vera', orden: 'menos', limite: 20 })
   })
 
@@ -152,8 +152,8 @@ describe('una consulta', () => {
     ['ventas desde el lunes', 'No entendí «desde».'],
     ['sin visitar en los últimos 60 días', 'Sin visitar lo miro de hasta 31 días. Probá con esta semana o este mes.'],
     ['el primer pedido de esta semana pasada', 'El primer pedido lo busco de a un día: hoy, ayer, el viernes o una fecha como 15/12.'],
-    ['sin comprar de agustin', 'La lista de sin comprar es de toda la empresa: no la separo por vendedor.'],
-    ['ventas por rubro de agustin', 'Por rubro no separo por vendedor.'],
+    ['sin comprar de martin', 'La lista de sin comprar es de toda la empresa: no la separo por vendedor.'],
+    ['ventas por rubro de martin', 'Por rubro no separo por vendedor.'],
     ['pedido', 'Decime el número: por ejemplo, «pedido 677».'],
   ])('«%s» → %s', async (frase, texto) => {
     const t = armar({ lugar: 'dash' })
@@ -382,11 +382,11 @@ describe('en Reparto del día', () => {
 
   it.each(['ventas de hoy', 'precio de la yerba'])('con una tarjeta abierta «%s» se contesta, y la tarjeta queda para confirmar', async (frase) => {
     const sinConsultar = armarReparto()
-    await sinConsultar.motor.enviar('asigná los de Quebrachal a Gabriel')
+    await sinConsultar.motor.enviar('asigná los de Quebrachal a Daniel')
     await sinConsultar.motor.confirmar()
 
     const t = armarReparto()
-    await t.motor.enviar('asigná los de Quebrachal a Gabriel')
+    await t.motor.enviar('asigná los de Quebrachal a Daniel')
     const antes = t.motor.tarjetaVista()
     const enviar = vi.spyOn(t.motor, 'enviar')
     await t.decir(frase)
@@ -405,7 +405,7 @@ describe('en Reparto del día', () => {
     let soltar
     const metricas = vi.fn(() => new Promise((r) => { soltar = () => r([]) }))
     const t = armar({ lugar: 'reparto', enReparto: true, lecturas: { metricas } })
-    await t.motor.enviar('asigná los de Quebrachal a Gabriel')
+    await t.motor.enviar('asigná los de Quebrachal a Daniel')
     await t.decir('ventas de hoy')
     await t.motor.confirmar()
     await t.motor.enviar('sí')

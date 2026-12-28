@@ -3,7 +3,7 @@
 -- Reportes no mostraba NADA del repartidor (solo GPS y pedidos tomados por vendedor): 37 entregas de
 -- repartidor3 en 30 días y ni una en pantalla. Y el pedido del usuario: foto del comprobante de pago o
 -- del ticket en CADA entrega (obligatoria), observación libre, y que lo grave llegue al informe
--- quincenal y al bot de Javier.
+-- quincenal y al bot de Carlos.
 --
 -- 1. `entrega_comprobantes`: una fila por foto de comprobante (pago | ticket). Va APARTE de
 --    `entrega_novedades` a propósito: si el comprobante fuera una novedad, cada entrega contaría como

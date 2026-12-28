@@ -98,9 +98,9 @@ describe('filtro', () => {
   })
 
   it('el texto de la píldora', () => {
-    const nombres = new Map([['r-gab', 'Gabriel Medina']])
+    const nombres = new Map([['r-gab', 'Daniel Medina']])
     expect(textoFiltro(filtro({ pueblos: ['Gaona'], repartidores: ['r-gab'], sinRepartidor: true, etapa: 'en_erp' }), nombres))
-      .toBe('Gaona · reparte Gabriel Medina · sin repartidor · en el erp')
+      .toBe('Gaona · reparte Daniel Medina · sin repartidor · en el erp')
   })
 
   it('un filtro nuevo no comparte listas con otro', () => {

@@ -38,7 +38,7 @@ export default function LeyendaCartera({ modo, conteo, zonasEnMapa = null, sinUb
   const pintar = (k) => pintarComercio(k, { isDark })
   // DE QUIÉN es lo que se cuenta (18/09/2026): con una persona enfocada la capa muestra SU cartera
   // (`useCapaCartera.focoId`), y la leyenda tiene que decirlo — "3 zonas" a secas se lee como "la
-  // empresa tiene 3 zonas" cuando lo que hay en el mapa es lo de Agustín. Nombre de pila solo: la
+  // empresa tiene 3 zonas" cuando lo que hay en el mapa es lo de Martín. Nombre de pila solo: la
   // píldora es angosta y el apellido no distingue a nadie en un equipo de nueve.
   const quien = deQuien ? String(deQuien).trim().split(/\s+/)[0] : null
   const deQuienTxt = quien ? <span style={{ color: 'var(--primary)' }}>{quien}</span> : null

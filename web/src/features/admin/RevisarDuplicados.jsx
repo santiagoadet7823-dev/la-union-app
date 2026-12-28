@@ -9,8 +9,8 @@ import { panel, label10, EmptyState } from './ui'
  * Revisión de clientes posiblemente repetidos que YA están en la cartera.
  *
  * El aviso al cargar (NuevoCliente) frena los duplicados NUEVOS, pero no hace nada con los que ya
- * entraron. Al 28/07/2026 la base tenía al menos 8 pares vivos —`SA MARTINEZ MARIELA` /
- * `SA MARIELA MARTINEZ`, `LJ CARLOS RODRIGUEZ` / `LJ RODRIGUEZ CARLOS`, `TP 1 KIOSCO TITA` dos
+ * entraron. Al 28/07/2026 la base tenía al menos 8 pares vivos —`SA LOPEZ NORMA` /
+ * `SA NORMA LOPEZ`, `LJ OMAR FUNES` / `LJ FUNES OMAR`, `TP 1 KIOSCO NENA` dos
  * veces— que ninguna pantalla mostraba, porque el único chequeo que existía era por `codigo`
  * exacto y estos tienen códigos distintos.
  *

@@ -40,7 +40,7 @@ export default function useCapaCartera({ cartera, zonas, idEmpresa, fecha, isDar
 
   // 🩸 CON UNA PERSONA ENFOCADA, LA CAPA ES SU CARTERA Y NO LA DE TODA LA EMPRESA (18/09/2026).
   //
-  // Tocar la burbuja de Agustín y seguirlo dejaba en el mapa los 700 comercios de todos, y la
+  // Tocar la burbuja de Martín y seguirlo dejaba en el mapa los 700 comercios de todos, y la
   // leyenda listaba todas las zonas: justo cuando la pregunta es "qué le toca a ÉL", el mapa
   // contestaba por el equipo entero. `focoId` es el mismo foco que encuadra su recorrido; sin él
   // (o si el llamador decide no filtrar —un repartidor no tiene cartera—) se dibuja todo.
@@ -48,14 +48,14 @@ export default function useCapaCartera({ cartera, zonas, idEmpresa, fecha, isDar
   // "Ser de alguien" tiene DOS formas en el modelo y se toman las dos: el dueño directo del cliente
   // (`clientes.id_vendedor`, lo que la RLS le muestra al vendedor en su teléfono) O el dueño de su
   // zona (`zonas.id_vendedor`, "Vendedor dueño de la zona" en el menú Zonas). Con una sola, un
-  // comercio metido en la zona de Agustín pero sin dueño propio —lo normal al armar zonas— no
+  // comercio metido en la zona de Martín pero sin dueño propio —lo normal al armar zonas— no
   // aparecería como suyo. Sin filtro por día de visita: en modo estado el "hoy no toca" ya se ve
   // hueco, y en modo zona la pregunta es "qué zonas tiene", no "cuáles le tocan hoy".
   //
   // Todo lo de abajo (marcadores, badge, leyenda, sin ubicar) sale de ESTA cartera: la leyenda
   // cuenta lo que se dibuja, y con el foco puesto lo que se dibuja es lo de la persona.
   //
-  // Y LO QUE CUBRE ESE DÍA (db/76): si Agustín tomó BURELA por esta jornada, BURELA se dibuja
+  // Y LO QUE CUBRE ESE DÍA (db/76): si Martín tomó BURELA por esta jornada, BURELA se dibuja
   // como suya y la leyenda la cuenta — es cómo el supervisor ve el reemplazo sin pantalla nueva.
   // El criterio de dueño es `duenoDe`, el mismo que usa el teléfono del vendedor.
   const { coberturas } = useCoberturasZona({ idEmpresa, fecha, activo: !!focoId })

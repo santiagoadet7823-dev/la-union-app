@@ -30,7 +30,7 @@
  * **El 99 % del tiempo estaba acá**, y el arreglo de capas de Leaflet del 10/08 —que sirvió— no
  * podía tocarlo. Peor: el costo creció SOLO, sin que nadie modificara este archivo, porque depende
  * del cuadrado de los puntos de una parada. Medido: 200 puntos → 55 ms; 800 → 682 ms; 1.200 →
- * 1.561 ms; **2.152 → 5.607 ms**. Y el 11/08 Nelson rojas tenía 2.152 puntos con la racha quieta
+ * 1.561 ms; **2.152 → 5.607 ms**. Y el 11/08 Walter luna tenía 2.152 puntos con la racha quieta
  * más larga de 2.152: su jornada entera era UNA ventana, y él solo costaba ~7 segundos.
  * El comentario de `LeafletMap.jsx` que decía "~410 ms por persona-día" era cierto cuando un día
  * traía ~850 puntos. Con 2,5× los puntos costaba 17× más.

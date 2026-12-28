@@ -74,30 +74,30 @@ const CASOS = [
   ['mostrame los de gana', mostrar({ nose: ['gana'], bloquea: true })],
   ['los de la zona norte', { accion: 'no_entendio', nose: ['norte'] }],
   ['mostrame salta', mostrar({ nose: ['salta'], bloquea: true })],
-  ['asigná los de Salta a Gabriel', asignar({ destino: 'r-gab', nose: ['Salta'], bloquea: true })],
+  ['asigná los de Salta a Daniel', asignar({ destino: 'r-gab', nose: ['Salta'], bloquea: true })],
 
   // Repartidores
-  ['los de Gabriel', mostrar({ reps: ['r-gab'] })],
-  ['qué lleva Gabriel', mostrar({ reps: ['r-gab'] })],
+  ['los de Daniel', mostrar({ reps: ['r-gab'] })],
+  ['qué lleva Daniel', mostrar({ reps: ['r-gab'] })],
   ['cuántos tiene Medina', mostrar({ reps: ['r-gab'] })],
   ['los de gonzalez', mostrar({ reps: ['r-mar'] })],
-  ['mostrame lo que le toca a Gabriel', mostrar({ reps: ['r-gab'] })],
+  ['mostrame lo que le toca a Daniel', mostrar({ reps: ['r-gab'] })],
   ['los de juan', mostrar({ dudas: ['repartidor'] })],
   ['los de Juan Pérez', mostrar({ reps: ['r-per'] })],
   ['los de paz', mostrar({ reps: ['r-paz'] })],
 
   // Asignar
-  ['asignalos a Gabriel', asignar({ destino: 'r-gab', ref: 'plural' })],
-  ['A Gabriel', asignar({ destino: 'r-gab' })],
-  ['dale a Gabriel', asignar({ destino: 'r-gab' })],
-  ['asigná los de Quebrachal a Gabriel', asignar({ pueblos: Q, destino: 'r-gab' })],
-  ['pasale los de Gabriel a Juan Paz', asignar({ reps: ['r-gab'], destino: 'r-paz' })],
+  ['asignalos a Daniel', asignar({ destino: 'r-gab', ref: 'plural' })],
+  ['A Daniel', asignar({ destino: 'r-gab' })],
+  ['dale a Daniel', asignar({ destino: 'r-gab' })],
+  ['asigná los de Quebrachal a Daniel', asignar({ pueblos: Q, destino: 'r-gab' })],
+  ['pasale los de Daniel a Juan Paz', asignar({ reps: ['r-gab'], destino: 'r-paz' })],
   ['mandaselos a gonzales', asignar({ destino: 'r-mar', ref: 'plural' })],
-  ['que Gabriel lleve los de Gaona', asignar({ pueblos: ['Gaona'], destino: 'r-gab' })],
+  ['que Daniel lleve los de Gaona', asignar({ pueblos: ['Gaona'], destino: 'r-gab' })],
   ['los de lajitas para Marta', asignar({ pueblos: ['Las Lajitas'], destino: 'r-mar' })],
   ['asigná a Juan', asignar({ dudas: ['repartidor'] })],
-  ['asigná los sin repartidor a Gabriel', asignar({ sinRep: true, destino: 'r-gab' })],
-  ['asigná el 677 a Gabriel', asignar({ pedidos: ['p1'], destino: 'r-gab' })],
+  ['asigná los sin repartidor a Daniel', asignar({ sinRep: true, destino: 'r-gab' })],
+  ['asigná el 677 a Daniel', asignar({ pedidos: ['p1'], destino: 'r-gab' })],
   ['asigná los de Gaona a Pepe', asignar({ pueblos: ['Gaona'], nose: ['Pepe'] })],
   ['asignar', asignar({})],
   ['asigná todo', asignar({ todos: true })],
@@ -106,9 +106,9 @@ const CASOS = [
   ['dejá sin repartidor el 677', asignar({ pedidos: ['p1'], destino: 'sin' })],
   ['asigná a Ramón', asignar({ inactivo: 'Ramón Ibáñez' })],
   ['reasigná los de Quebrachal a Juan Pérez', asignar({ pueblos: Q, destino: 'r-per' })],
-  ['ponelos a Gabriel', asignar({ destino: 'r-gab', ref: 'plural' })],
+  ['ponelos a Daniel', asignar({ destino: 'r-gab', ref: 'plural' })],
   ['asigna a los de taco pozo', asignar({ pueblos: ['Taco Pozo'] })],
-  ['asiga los de gaona a gabriel', asignar({ pueblos: ['Gaona'], destino: 'r-gab' })],
+  ['asiga los de gaona a daniel', asignar({ pueblos: ['Gaona'], destino: 'r-gab' })],
   ['Asignáselos a González.', asignar({ destino: 'r-mar', ref: 'plural' })],
 
   // Sacar
@@ -161,7 +161,7 @@ const CASOS = [
   // Negaciones: nunca ejecutan
   ['no lo saques', solo('negado')],
   ['no saques el 677', { accion: 'negado', pedidos: ['p1'] }],
-  ['no asignes nada a Gabriel', { accion: 'negado', reps: ['r-gab'] }],
+  ['no asignes nada a Daniel', { accion: 'negado', reps: ['r-gab'] }],
   ['no quiero que saques el 677', { accion: 'negado', pedidos: ['p1'] }],
   ['ni se te ocurra borrar el 677', { accion: 'negado', pedidos: ['p1'] }],
   ['no descargues nada', solo('negado')],
@@ -204,7 +204,7 @@ const CASOS = [
   ['ya está preparado', solo('termine')],
   ['listo', solo('termine')],
   ['terminé de preparar', solo('termine')],
-  ['terminé, a Gabriel', asignar({ destino: 'r-gab' })],
+  ['terminé, a Daniel', asignar({ destino: 'r-gab' })],
 
   // Control
   ['sí', solo('confirmar')],
@@ -223,21 +223,21 @@ const CASOS = [
   ['qué calor hace', { accion: 'no_entendio', nose: ['calor'] }],
   ['no canceles el 677', { accion: 'negado', pedidos: ['p1'] }],
   ['sacalo', sacar({ ref: 'singular' })],
-  ['pasaselos a Gabriel', asignar({ destino: 'r-gab', ref: 'plural' })],
+  ['pasaselos a Daniel', asignar({ destino: 'r-gab', ref: 'plural' })],
   ['mandalos a Marta', asignar({ destino: 'r-mar', ref: 'plural' })],
   // Lo que podría alcanzar más de lo pedido se marca y no se ejecuta
-  ["asigná todos menos el 677 a Gabriel", asignar({ pedidos: ["p1"], destino: "r-gab", todos: true, excepcion: "menos" })],
+  ["asigná todos menos el 677 a Daniel", asignar({ pedidos: ["p1"], destino: "r-gab", todos: true, excepcion: "menos" })],
   ["sacá todos salvo Gaona", sacar({ pueblos: ["Gaona"], todos: true, excepcion: "salvo" })],
   ["mostrame los de Quebrachal sin los entregados", mostrar({ pueblos: Q, etapa: "entregado", excepcion: "sin" })],
-  ["asigná los que no son de Gaona a Gabriel", asignar({ pueblos: ["Gaona"], destino: "r-gab", excepcion: "no" })],
-  ["asigná los de Quebrachal a Gabriel y los de Gaona a Juan Paz", asignar({ pueblos: ["El Quebrachal", "Gaona"], varios: true })],
+  ["asigná los que no son de Gaona a Daniel", asignar({ pueblos: ["Gaona"], destino: "r-gab", excepcion: "no" })],
+  ["asigná los de Quebrachal a Daniel y los de Gaona a Juan Paz", asignar({ pueblos: ["El Quebrachal", "Gaona"], varios: true })],
   ["sacá el 12 de Gaona", sacar({ pueblos: ["Gaona"], corto: "12", pedidoCorto: "12" })],
   ["mostrame los 12 de Gaona", mostrar({ pueblos: ["Gaona"], corto: "12" })],
-  ["cargale los de Gaona a Gabriel", asignar({ pueblos: ["Gaona"], destino: "r-gab" })],
+  ["cargale los de Gaona a Daniel", asignar({ pueblos: ["Gaona"], destino: "r-gab" })],
   // Lo que no puede entenderse al revés
-  ["quitale todo a Gabriel", sacar({ reps: ["r-gab"], todos: true, dudas: ["accion"] })],
-  ["sacale a Gabriel los de Gaona", sacar({ pueblos: ["Gaona"], reps: ["r-gab"], dudas: ["accion"] })],
-  ["descontale a Gabriel los de Gaona", mostrar({ pueblos: ["Gaona"], reps: ["r-gab"], nose: ["descontale"] })],
+  ["quitale todo a Daniel", sacar({ reps: ["r-gab"], todos: true, dudas: ["accion"] })],
+  ["sacale a Daniel los de Gaona", sacar({ pueblos: ["Gaona"], reps: ["r-gab"], dudas: ["accion"] })],
+  ["descontale a Daniel los de Gaona", mostrar({ pueblos: ["Gaona"], reps: ["r-gab"], nose: ["descontale"] })],
   ["cambiale el repartidor al 677 por Juan Paz", asignar({ pedidos: ["p1"], destino: "r-paz" })],
   ["pasá el 677 para mañana", { accion: "reprogramar", pedidos: ["p1"], nose: ["pasá"] }],
   ["dejalo para mañana al 677", { accion: "reprogramar", pedidos: ["p1"], ref: "singular" }],
@@ -285,7 +285,7 @@ describe('las iniciales de un pueblo', () => {
   })
 
   it('sirven también para un cambio', () => {
-    expect(resumen(entender('asigná los de JVG a Gabriel', ctx))).toEqual(asignar({ pueblos: G, destino: 'r-gab' }))
+    expect(resumen(entender('asigná los de JVG a Daniel', ctx))).toEqual(asignar({ pueblos: G, destino: 'r-gab' }))
   })
 
   it('el apellido solo sigue preguntando', () => {
@@ -334,7 +334,7 @@ describe('dudas', () => {
   it('pregunta en singular cuando es un solo pedido', () => {
     expect(entender('bajame el 677', CONTEXTO).dudas[0].pregunta).toBe('¿Querés la lista para preparar o sacarlo del reparto?')
     expect(entender('bajá los de Gaona', CONTEXTO).dudas[0].pregunta).toBe('¿Querés la lista para preparar o sacarlos del reparto?')
-    expect(entender('sacale a Gabriel el 677', CONTEXTO).dudas[0].pregunta).toBe('¿Lo dejo sin repartidor o lo saco del reparto?')
+    expect(entender('sacale a Daniel el 677', CONTEXTO).dudas[0].pregunta).toBe('¿Lo dejo sin repartidor o lo saco del reparto?')
   })
 
   it('el número que no está en el día no propone otro', () => {

@@ -86,7 +86,7 @@ export const ACC_GPS_MAX = 30
  * elige el camino más corto y teje por calles por las que la persona no pasó. Ese es el zigzag.
  *
  * 🩸 Y EL CRITERIO ES EL TIEMPO, NO LA DISTANCIA. La primera versión de esta guarda miraba la
- * separación mediana en metros, y NO HABRÍA ATAJADO NI UN CASO: la mediana de Gabriel ese día es
+ * separación mediana en metros, y NO HABRÍA ATAJADO NI UN CASO: la mediana de Daniel ese día es
  * 7,8 m —muy por debajo de cualquier techo razonable— porque los racimos de cuando está parado la
  * hunden, y los saltos ciegos quedan escondidos en la cola de la distribución.
  *
@@ -100,7 +100,7 @@ export const ACC_GPS_MAX = 30
  *
  * CALIBRACIÓN, medida sobre los cuatro teléfonos que trabajaron el 03/08/2026 — qué porcentaje del
  * largo de su día se recorrió a ciegas:
- *   Gabriel Tevez 80,6 %  ·  Emanuel Arias 23,3 %  ·  Luis Mendoza 9,0 %  ·  Orlando Chavez 0,4 %
+ *   Daniel Ponce 80,6 %  ·  Ezequiel Soto 23,3 %  ·  Tomas Herrera 9,0 %  ·  Ricardo Molina 0,4 %
  * El 35 % cae justo entre el único teléfono que está fallando y los tres que andan bien: tres de los
  * cuatro días se siguen pegando a la calle, y el que no tiene datos se dibuja crudo. Si algún día
  * TODOS quedan crudos, el umbral está mal — pero antes de aflojarlo hay que mirar si lo que se rompió

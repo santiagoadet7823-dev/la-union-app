@@ -6,7 +6,7 @@
 --
 -- ── EL PROBLEMA ──────────────────────────────────────────────────────────────────────────────
 -- El cliente reportó metros falsos estando parado. Es real y está medido: entre **1 y 1,8 km por
--- persona por día**, y en quien camina poco llega al **45 %** del total (Zura 10/08: 0,65 de 1,44 km).
+-- persona por día**, y en quien camina poco llega al **45 %** del total (Rivas 10/08: 0,65 de 1,44 km).
 --
 -- La causa está en `UploaderGpsService.java`: el ancla del filtro de movimiento (`lastLat`/`lastLng`)
 -- se actualiza INCONDICIONALMENTE, también cuando el punto se guardó solo por el keepAlive estando
@@ -25,9 +25,9 @@
 -- dos son necesarios y ninguno reemplaza al otro.
 --
 -- ── MEDIDO, con el código real sobre días guardados ──────────────────────────────────────────
---   Gabriel tevez 10/08   7,812 → 6,776 km   (-13 %)
---   Agustin Vasquez 10/08 7,084 → 6,372 km   (-10 %)
---   Luis Mendoza 10/08   11,636 → 11,081 km  (-5 %)
+--   Daniel ponce 10/08   7,812 → 6,776 km   (-13 %)
+--   Martin Gimenez 10/08 7,084 → 6,372 km   (-10 %)
+--   Tomas Herrera 10/08   11,636 → 11,081 km  (-5 %)
 --
 -- ⚠️ EL ESPEJO EN JS es `kmDePuntos` en `src/lib/geo.js`, que es ahora el ÚNICO lugar donde el front
 -- suma kilómetros (antes estaba duplicado en `MetricasEquipo.kmDeTrazo` y en `trazos.construirTrails`).

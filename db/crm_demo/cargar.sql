@@ -63,7 +63,7 @@ begin
     (emp, c3, 'entra', 'cliente', null, null, 'texto', 'Si llevo 20 me hacen precio?', null, false, ahora - interval '27 min'),
     (emp, c3, 'interno', 'sistema', null, null, 'sistema', sa_n || ' tomó el control', null, false, ahora - interval '25 min'),
     (emp, c3, 'sale', 'persona', sa, sa_n, 'texto', 'Hola! Te consulto con el encargado y te confirmo en un rato.', 'leido', false, ahora - interval '24 min'),
-    (emp, c3, 'interno', 'persona', sa, sa_n, 'texto', 'Preguntarle a Javier si hay escala para 20 unidades.', null, true, ahora - interval '20 min');
+    (emp, c3, 'interno', 'persona', sa, sa_n, 'texto', 'Preguntarle a Carlos si hay escala para 20 unidades.', null, true, ahora - interval '20 min');
 
   -- 4. Cerrada con el pedido confirmado (simulado: no crea un pedido real).
   insert into public.crm_conversaciones (id_empresa, id_contacto, estado, demo, created_at)

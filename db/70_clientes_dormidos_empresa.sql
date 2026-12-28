@@ -5,7 +5,7 @@
 -- días que no". Sirve para su tablero. Para el supervisor la pregunta es otra: "¿a qué comercio
 -- hace más de N días que NADIE de la empresa le vende?". Con la RPC por vendedor eso serían tantas
 -- llamadas como vendedores por cada apertura del mapa, y encima un comercio que dejó de comprarle
--- a Gabriel pero le compra a Nelson saldría "dormido" por error.
+-- a Daniel pero le compra a Walter saldría "dormido" por error.
 --
 -- Calcada de db/57 con tres diferencias:
 --   1. la última compra es de CUALQUIER vendedor de la empresa;

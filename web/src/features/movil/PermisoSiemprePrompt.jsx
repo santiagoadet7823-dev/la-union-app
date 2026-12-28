@@ -43,7 +43,7 @@ function ultimoVisto() {
  * únicamente la batería. O sea que quien concedía la batería y no el permiso de fondo dejaba de ver
  * el cartel para siempre — y su teléfono seguía marcando solo con la app abierta.
  *
- * Le pasó a Zura: exención concedida, `bg_ok` en false, el servicio nativo sin entregar un fix en
+ * Le pasó a Rivas: exención concedida, `bg_ok` en false, el servicio nativo sin entregar un fix en
  * 14 h con el latido del JS fresco, y **2.250 m de recorrido dibujados como una línea recta** entre
  * el depósito y el destino, porque guardó el teléfono en el bolsillo y el WebView se congeló.
  *

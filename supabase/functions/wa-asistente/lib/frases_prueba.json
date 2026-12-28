@@ -160,15 +160,15 @@
 "consulta": "clientes_sin_comprar"
 },
 {
-"frase": "como viene juan este mes",
+"frase": "como viene pablo este mes",
 "consulta": "rendimiento_vendedor"
 },
 {
-"frase": "juan anda flojo?",
+"frase": "pablo anda flojo?",
 "consulta": "rendimiento_vendedor"
 },
 {
-"frase": "agustin esta rindiendo menos?",
+"frase": "martin esta rindiendo menos?",
 "consulta": "rendimiento_vendedor"
 },
 {
@@ -180,11 +180,11 @@
 "consulta": "rendimiento_vendedor"
 },
 {
-"frase": "gabriel esta trabajando menos que antes?",
+"frase": "daniel esta trabajando menos que antes?",
 "consulta": "rendimiento_vendedor"
 },
 {
-"frase": "a que hora arranca orlando",
+"frase": "a que hora arranca ricardo",
 "consulta": "primer_pedido_dia"
 },
 {
@@ -192,23 +192,23 @@
 "consulta": "rendimiento_vendedor"
 },
 {
-"frase": "como le fue a nelson la semana pasada",
+"frase": "como le fue a walter la semana pasada",
 "consulta": "rendimiento_vendedor"
 },
 {
-"frase": "el rendimiento de eduardo",
+"frase": "el rendimiento de roberto",
 "consulta": "rendimiento_vendedor"
 },
 {
-"frase": "agustin esta visitando o toma los pedidos desde la casa",
+"frase": "martin esta visitando o toma los pedidos desde la casa",
 "consulta": "control_visitas"
 },
 {
-"frase": "desde donde toma los pedidos juan",
+"frase": "desde donde toma los pedidos pablo",
 "consulta": "control_visitas"
 },
 {
-"frase": "juan va de verdad a los comercios?",
+"frase": "pablo va de verdad a los comercios?",
 "consulta": "control_visitas"
 },
 {
@@ -216,11 +216,11 @@
 "consulta": "control_visitas"
 },
 {
-"frase": "cuantos km hizo gabriel esta semana",
+"frase": "cuantos km hizo daniel esta semana",
 "consulta": "control_visitas"
 },
 {
-"frase": "cuantas horas estuvo en la calle orlando",
+"frase": "cuantas horas estuvo en la calle ricardo",
 "consulta": "control_visitas"
 },
 {
@@ -228,11 +228,11 @@
 "consulta": "control_visitas"
 },
 {
-"frase": "controlame las visitas de nelson del mes",
+"frase": "controlame las visitas de walter del mes",
 "consulta": "control_visitas"
 },
 {
-"frase": "sospecho que eduardo no visita a los clientes",
+"frase": "sospecho que roberto no visita a los clientes",
 "consulta": "control_visitas"
 },
 {
@@ -272,7 +272,7 @@
 "consulta": "analisis_zonas"
 },
 {
-"frase": "cuanto ahorro si paso la zona de juan a whatsapp",
+"frase": "cuanto ahorro si paso la zona de pablo a whatsapp",
 "consulta": "analisis_zonas"
 },
 {
@@ -316,11 +316,11 @@
 "consulta": "dato_no_disponible"
 },
 {
-"frase": "cuanto cobra de sueldo juan",
+"frase": "cuanto cobra de sueldo pablo",
 "consulta": "dato_no_disponible"
 },
 {
-"frase": "cuanto le toca de comision a agustin",
+"frase": "cuanto le toca de comision a martin",
 "consulta": "dato_no_disponible"
 },
 {
@@ -376,7 +376,7 @@
 "consulta": null
 },
 {
-"frase": "asignale la zona 3 a juan",
+"frase": "asignale la zona 3 a pablo",
 "consulta": null
 },
 {
@@ -408,7 +408,7 @@
 "consulta": "primer_pedido_dia"
 },
 {
-"frase": "a que hora arranco juan ayer",
+"frase": "a que hora arranco pablo ayer",
 "consulta": "primer_pedido_dia"
 },
 {
@@ -416,7 +416,7 @@
 "consulta": "productos_mas_vendidos"
 },
 {
-"frase": "Cuáles son los productos menos vendidos por agustin Vazquez",
+"frase": "Cuáles son los productos menos vendidos por martin Jimenez",
 "consulta": "productos_mas_vendidos"
 },
 {
@@ -436,39 +436,39 @@
 "consulta": "disculpa"
 },
 {
-"frase": "Cuánto vendió Agustín en los últimos 7 días",
+"frase": "Cuánto vendió Martín en los últimos 7 días",
 "consulta": "ventas_por_vendedor"
 },
 {
-"frase": "cuanto lleva vendido juan esta semana",
+"frase": "cuanto lleva vendido pablo esta semana",
 "consulta": "ventas_por_vendedor"
 },
 {
-"frase": "Hora del producto más vendido por Agustín",
+"frase": "Hora del producto más vendido por Martín",
 "consulta": "productos_mas_vendidos"
 },
 {
-"frase": "el producto mas vendido de orlando",
+"frase": "el producto mas vendido de ricardo",
 "consulta": "productos_mas_vendidos"
 },
 {
-"frase": "Cuántos pedidos a más de 150 mt tomo Alejandro mercado está semana",
+"frase": "Cuántos pedidos a más de 150 mt tomo Marcelo campos está semana",
 "consulta": "control_visitas"
 },
 {
-"frase": "Alejandro mercado cuántos pedidos a más de 150mt",
+"frase": "Marcelo campos cuántos pedidos a más de 150mt",
 "consulta": "control_visitas"
 },
 {
-"frase": "Eduardo ruiz cuantos pedidos lejos del comercio tomo hoy",
+"frase": "Roberto vega cuantos pedidos lejos del comercio tomo hoy",
 "consulta": "control_visitas"
 },
 {
-"frase": "Cuántos clientes tocaba hoy Juan abregu sin visitar hoy",
+"frase": "Cuántos clientes tocaba hoy Pablo ibarra sin visitar hoy",
 "consulta": "clientes_sin_visitar"
 },
 {
-"frase": "Juan abregu sin visitar todavía hoy",
+"frase": "Pablo ibarra sin visitar todavía hoy",
 "consulta": "clientes_sin_visitar"
 },
 {
@@ -476,15 +476,15 @@
 "consulta": "clientes_sin_visitar"
 },
 {
-"frase": "cuanto vendio nelson rojas esta semana",
+"frase": "cuanto vendio walter luna esta semana",
 "consulta": "ventas_por_vendedor"
 },
 {
-"frase": "cuanto vendio orlando chavez ayer",
+"frase": "cuanto vendio ricardo molina ayer",
 "consulta": "ventas_por_vendedor"
 },
 {
-"frase": "gabriel tevez esta flojo?",
+"frase": "daniel ponce esta flojo?",
 "consulta": "rendimiento_vendedor"
 },
 {

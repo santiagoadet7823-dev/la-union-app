@@ -1,12 +1,12 @@
 -- 115_wa_asistente_plan53.sql — asistente de consultas, plan 53 (26/11/2026).
 --
--- 1. `wa_clientes_sin_visitar`: Javier preguntó «cuántos clientes tocaba hoy Juan Abregu sin visitar» y no
+-- 1. `wa_clientes_sin_visitar`: Carlos preguntó «cuántos clientes tocaba hoy Pablo Ibarra sin visitar» y no
 --    había consulta para eso (contestó otra cosa). Los clientes del vendedor (`clientes.id_vendedor`) cuyo
 --    `dias_visita` incluye el día (formato «LU · JU», ≈ 80 % cargado) y que ese día no tuvieron visita ni
 --    pedido. Mismo alcance que el resto (db/102): el admin ve la empresa, el encargado a su gente.
 --
--- 2. `wa_buscar_personas` sin los perfiles de prueba (cardix1-3, «Prueba tablet vendedor»): «Gabriel»
---    siempre repreguntaba por «Gabriel Tévez DisT-At». Se excluyen por nombre (no hay marca de prueba).
+-- 2. `wa_buscar_personas` sin los perfiles de prueba (cardix1-3, «Prueba tablet vendedor»): «Daniel»
+--    siempre repreguntaba por «Daniel Ponce DisT-At». Se excluyen por nombre (no hay marca de prueba).
 --
 -- Solo service_role, como todas las wa_*. Sin begin/commit: probar con `begin; \i …; rollback;`.
 

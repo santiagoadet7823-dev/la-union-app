@@ -19,7 +19,7 @@ function armar({ rol = 'superadmin', movil = false, lugar = 'clientes', enRepart
   const registrar = vi.fn()
   const datos = {
     rol, permisos: [], idEmpresa: 'emp', idUsuario: 'u1', esTodas: false,
-    equipo: ['Gabriel Medina'], quien: 'Nora Quiroga', comercios: [{ name: 'Kiosco La Esquina' }], movil,
+    equipo: ['Daniel Medina'], quien: 'Nora Quiroga', comercios: [{ name: 'Kiosco La Esquina' }], movil,
   }
   const sesion = tienda.sesion('emp', () => ({
     motor: m.motor,
@@ -102,7 +102,7 @@ describe('antes de que termine de cargar la primera pantalla', () => {
 })
 
 describe('una frase de Reparto dicha en otra pantalla', () => {
-  const frase = 'asigná los de Quebrachal a Gabriel'
+  const frase = 'asigná los de Quebrachal a Daniel'
 
   it('ofrece ir, y sin contestar no hace nada', () => {
     const t = armar()
@@ -195,7 +195,7 @@ describe('la charla sigue al cambiar de menú', () => {
 describe('salir de Reparto del día con algo sin confirmar', () => {
   it('la tarjeta se descarta, se avisa y ya no se puede confirmar', async () => {
     const t = armar({ lugar: 'reparto', enReparto: true })
-    await t.motor.enviar('asigná los de Quebrachal a Gabriel')
+    await t.motor.enviar('asigná los de Quebrachal a Daniel')
     expect(t.motor.leer().tarjeta).not.toBeNull()
 
     t.tienda.sacarReparto()
@@ -227,7 +227,7 @@ describe('salir de Reparto del día con algo sin confirmar', () => {
 
   it('una frase que todavía se estaba leyendo no arma la tarjeta afuera', async () => {
     const t = armar({ lugar: 'reparto', enReparto: true })
-    const leyendo = t.motor.enviar('asigná los de Quebrachal a Gabriel')
+    const leyendo = t.motor.enviar('asigná los de Quebrachal a Daniel')
     t.tienda.sacarReparto()
     await leyendo
     expect(t.motor.leer().tarjeta).toBeNull()
@@ -249,7 +249,7 @@ describe('salir de Reparto del día con algo sin confirmar', () => {
     const t = armar({ lugar: 'reparto', enReparto: true })
     t.tienda.sacarReparto()
     t.tienda.ponerReparto(t.puertos.pantalla())
-    await t.motor.enviar('asigná los de Quebrachal a Gabriel')
+    await t.motor.enviar('asigná los de Quebrachal a Daniel')
     expect(t.motor.leer().tarjeta).not.toBeNull()
   })
 
@@ -286,12 +286,12 @@ describe('el recordatorio de lo que se sacó', () => {
 describe('el registro de las otras pantallas', () => {
   it('anota qué se pidió, desde dónde y sin nombres, con valores que la tabla acepta', () => {
     const t = armar()
-    t.charla.enviar('asignale a Gabriel el de Kiosco La Esquina')
+    t.charla.enviar('asignale a Daniel el de Kiosco La Esquina')
     const [fila] = t.registrar.mock.calls[0]
     expect(fila.entendio).toEqual({ accion: 'ofrece_reparto', pantalla: 'reparto', desde: 'clientes' })
     expect(fila.resultado).toBe('pregunto')
     expect(fila.origen).toBe('texto')
-    expect(fila.frase).not.toMatch(/Gabriel|Esquina/)
+    expect(fila.frase).not.toMatch(/Daniel|Esquina/)
     t.tocar('Ahora no')
     expect(t.registrar.mock.calls[1][0]).toMatchObject({ resultado: 'cancelado', eligio: 'ahora_no', origen: 'boton' })
   })

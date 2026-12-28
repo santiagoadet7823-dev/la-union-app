@@ -659,7 +659,7 @@ revoke execute on function public.sello_clientes() from public, anon;
 grant  execute on function public.sello_clientes() to authenticated, service_role;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 9) LOS VIGENTES SIN CÓDIGO RECIBEN UNO (25/10: uno solo, "TV CANCHA EL POTRERO")
+-- 9) LOS VIGENTES SIN CÓDIGO RECIBEN UNO (25/10: uno solo)
 -- ─────────────────────────────────────────────────────────────────────────────
 
 -- Uno por uno y en orden de alta: cada asignación tiene que ver la anterior.

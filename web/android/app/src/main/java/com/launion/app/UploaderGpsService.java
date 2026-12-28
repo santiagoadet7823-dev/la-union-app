@@ -149,17 +149,17 @@ public class UploaderGpsService extends Service {
      * encendía el chip nunca. Medido en `posiciones.accuracy`, 08-13/11/2026, % de puntos con
      * precisión < 8 m (o sea, de satélite):
      *
-     *   Gabriel 98 · Agustín 96 · Orlando 90 · Javier 73 · Eduardo 38 · Juan Abregu 25 ·
-     *   Repartidor1 3 · Nelson Rojas 0 · Alejandro Mercado 0
+     *   Daniel 98 · Martín 96 · Ricardo 90 · Carlos 73 · Roberto 38 · Pablo Ibarra 25 ·
+     *   Repartidor1 3 · Walter Luna 0 · Marcelo Campos 0
      *
-     * Los malos viven en 15-30 m (un tercio de los de Juan Abregu dicen 20,0 m EXACTOS, la firma de
+     * Los malos viven en 15-30 m (un tercio de los de Pablo Ibarra dicen 20,0 m EXACTOS, la firma de
      * la posición por WiFi). Y la prueba que lo cerró la hizo el usuario: con una app de satélites
      * abierta en paralelo —que pide el GPS directo y engancha en 3-11 s— el rastreo de DisT-At en ese
      * mismo teléfono anda perfecto. El chip anda; lo que no lo encendía era el fusionado.
      *
      * El respaldo que pedía GPS_PROVIDER ya existía (`encenderCarrilRed`, 1.9.0) y no actuaba nunca
      * en estos equipos: se enciende tras un silencio de fixes CONFIABLES, y un fix de WiFi de 20 m
-     * entra por debajo del techo de 30 → el servicio se creía sano (Juan Abregu: `gps_fixes_red` 0).
+     * entra por debajo del techo de 30 → el servicio se creía sano (Pablo Ibarra: `gps_fixes_red` 0).
      *
      * Ahora, dentro de la ventana, hay un pedido PERMANENTE al chip (`encenderGnss`), igual que hace
      * la otra app. El chip se pide cada `K_GNSS_INTERVALO` (1 s, para que no se enfríe) pero se
@@ -219,7 +219,7 @@ public class UploaderGpsService extends Service {
      * Ese último punto es el bug que arregla. Hasta 1.13.0 `ultimoFixAt` y `apagarCarrilRed()`
      * corrían ANTES del filtro de precisión, así que un fix de 400 m —que el filtro estaba por
      * tirar— apagaba el carril de triangulación y reseteaba el reloj del silencio. El servicio se
-     * declaraba sano mientras no guardaba un solo punto. Medido el 11/08 en Alejandro mercado:
+     * declaraba sano mientras no guardaba un solo punto. Medido el 11/08 en Marcelo campos:
      * `gps_fixes_red` = 0 y `gps_silencio_max_ms` = 0,3 min con 31 minutos y 39,6 km sin un punto.
      * El respaldo existía desde 1.9.0 y no se encendió nunca porque preguntaba lo que no era.
      */
@@ -394,7 +394,7 @@ public class UploaderGpsService extends Service {
      * nunca, `ultimoFixAt` quedaba en 0 y el silencio NO SE DETECTABA (un equipo del parque tenía
      * el 13/11 el servicio vivo con `fix_total` 0); y al reanudar a la mañana, el último fix era el
      * de la noche anterior, así que `gps_silencio_max_ms` anotaba la noche entera como "silencio"
-     * (Eduardo Ruiz: 906 min). El silencio cuenta desde lo que pase último de los dos. */
+     * (Roberto Vega: 906 min). El silencio cuenta desde lo que pase último de los dos. */
     private long capturaDesde = 0L;
 
     /**
@@ -428,7 +428,7 @@ public class UploaderGpsService extends Service {
      * 1.13.3: descartes por precisión CONSECUTIVOS, y el peor del día. `cDescPrecision` solo dice
      * cuántos se tiraron en total, y eso no distingue el goteo normal (un fix malo suelto entre
      * buenos) de la falla que costó 39,6 km de ruta: **una racha entera sin un solo fix usable**.
-     * Alejandro mercado el 11/08 tenía 66 % de descarte y aun así "0,3 min de silencio máximo" —
+     * Marcelo campos el 11/08 tenía 66 % de descarte y aun así "0,3 min de silencio máximo" —
      * ninguno de los dos números decía que había estado media hora sin poder guardar nada.
      */
     private int cDescPrecisionSeguidos = 0, cDescPrecisionRacha = 0;
@@ -791,7 +791,7 @@ public class UploaderGpsService extends Service {
          * USABLE?", y mientras lloviera basura se declaraba sano.
          *
          * El respaldo existe desde 1.9.0 y por esto no se encendía nunca. Medido el 11/08 sobre
-         * Alejandro mercado: `gps_fixes_red` = 0, `gps_silencio_max_ms` = 0,3 min —o sea "vengo
+         * Marcelo campos: `gps_fixes_red` = 0, `gps_silencio_max_ms` = 0,3 min —o sea "vengo
          * recibiendo perfecto"— y al mismo tiempo **31 minutos y 39,6 km de ruta sin un solo punto
          * guardado**, con 960 de 1.452 fixes descartados por precisión. El agujero lo hacía el
          * filtro, no el chip, y ninguna de las dos métricas del propio teléfono lo delataba.
@@ -875,7 +875,7 @@ public class UploaderGpsService extends Service {
         //
         // Medido sobre 5 días: entre 1 y 1,8 km FALSOS por persona por día, en hops de 1,5 a 5,5 m
         // —todos por debajo de minMove, o sea que entraron por keepAlive y no por movimiento—. En
-        // quien camina poco eso era hasta el 45 % de su día (Zura 10/08: 0,65 de 1,44 km).
+        // quien camina poco eso era hasta el 45 % de su día (Rivas 10/08: 0,65 de 1,44 km).
         //
         // El ancla ahora queda clavada donde la persona se detuvo y solo se corre cuando de verdad
         // se movió. `lastSentAt` SÍ se sigue actualizando: es lo que agenda el próximo keepAlive, y

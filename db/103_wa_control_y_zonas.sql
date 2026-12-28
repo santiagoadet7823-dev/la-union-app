@@ -1,6 +1,6 @@
 -- 103_wa_control_y_zonas.sql — el asistente de WhatsApp controla visitas y analiza zonas (07/11/2026, plan 40).
 --
--- EL PEDIDO. Que Darsh y Javier puedan preguntar "¿cómo viene Juan?", "¿Juan está visitando de verdad?"
+-- EL PEDIDO. Que Renzo y Carlos puedan preguntar "¿cómo viene Pablo?", "¿Pablo está visitando de verdad?"
 -- y "¿qué zona conviene pasar a WhatsApp?", con respuestas sacadas de la base y nunca inventadas.
 --
 -- LO QUE MOSTRARON LOS DATOS (07/11, últimos 30 días):
@@ -47,7 +47,7 @@ on conflict do nothing;
 
 -- ── 2. Actividad diaria (núcleo de `metricas_actividad`) ─────────────────────────────────────────
 -- 🔧 Arreglo en el mismo paso: un salto de GPS (un punto a cientos de km) sumaba esos km. En 30 días,
--- Gabriel daba 65.579 km por UN día con 44.446 km, también en Gestión. Los tramos a más de 200 km/h
+-- Daniel daba 65.579 km por UN día con 44.446 km, también en Gestión. Los tramos a más de 200 km/h
 -- (55,6 m/s) no suman km. Paradas, horario y minutos en movimiento no cambian.
 create temp table _act_antes (id_perfil uuid, dia date, id_usuario uuid, km numeric, resto text) on commit drop;
 

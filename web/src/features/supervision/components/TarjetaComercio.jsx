@@ -10,7 +10,7 @@ import { ESTADOS, pintarComercio } from '../../../lib/estadoComercio'
  * pantallas (`SupervisionMovil`, `SupervisionDesktop`, `direccion/PanelDireccion`), regla 31.
  *
  * 🩸 POR QUÉ EXISTE (17/09/2026). El código de colores salió con pines que coloreaban pero no se
- * tocaban: el supervisor veía "verde" y no podía saber si fue Gabriel a las 10 o Nelson a las 16.
+ * tocaban: el supervisor veía "verde" y no podía saber si fue Daniel a las 10 o Walter a las 16.
  * Para controlar hace falta el nombre y la hora; el color solo alcanza para mirar de lejos.
  *
  * Va en el mismo lugar que la tarjeta del móvil (`TarjetaPin`), y las dos son excluyentes: elegir

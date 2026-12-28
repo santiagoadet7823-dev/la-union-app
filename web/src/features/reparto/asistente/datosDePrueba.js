@@ -30,7 +30,7 @@ export const PUEBLOS = [
 ]
 
 export const REPARTIDORES = [
-  { id: 'r-gab', nombre: 'Gabriel Medina', activo: true },
+  { id: 'r-gab', nombre: 'Daniel Medina', activo: true },
   { id: 'r-paz', nombre: 'Juan Paz', activo: true },
   { id: 'r-per', nombre: 'Juan Pérez', activo: true },
   { id: 'r-mar', nombre: 'Marta Gonzales', activo: true },

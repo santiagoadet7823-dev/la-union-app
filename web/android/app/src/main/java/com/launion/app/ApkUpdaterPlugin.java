@@ -54,7 +54,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * 🩸 UNA SOLA DESCARGA A LA VEZ (16/09/2026). Hasta hoy cada llamada arrancaba su propio hilo
  * sobre el MISMO archivo: el cartel al abrir la app y el watchdog cada 6 h podían pisarse, y un
  * teléfono con mala señal reabría la app varias veces mientras la descarga anterior seguía viva
- * — "carga y carga como en un bucle" (Gabriel, 16/09), con 22 MB de datos móviles por cada
+ * — "carga y carga como en un bucle" (Daniel, 16/09), con 22 MB de datos móviles por cada
  * intento. Ahora la segunda llamada devuelve `{ enCurso: true }` y el JS se cuelga del evento
  * de progreso de la que ya está andando.
  */

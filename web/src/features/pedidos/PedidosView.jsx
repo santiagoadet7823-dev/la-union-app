@@ -260,7 +260,7 @@ export default function PedidosView({ onToast }) {
 
   /* RETENIDOS (18/09/2026, db/74): pedidos vivos que el canal al ERP NO va a mandar hasta que alguien
      cargue el código que falta. Se cuentan sobre la lista completa del rango (no la filtrada) y se
-     agrupan por lo que falta, con los nombres: "falta el código de vendedor de Nelson y Javier" es
+     agrupan por lo que falta, con los nombres: "falta el código de vendedor de Walter y Carlos" es
      accionable; "3 retenidos" no. Es la contracara de retenerlos en la base — que nadie los pierda. */
   const retenidos = useMemo(() => activos.filter((p) => retencion(p)), [activos, retencion])
   const avisoRetenidos = useMemo(() => {

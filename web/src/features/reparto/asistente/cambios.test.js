@@ -138,12 +138,12 @@ describe('asignar y sacar', () => {
     const plan = planAsignar(zona, 'r-gab', new Map([['p8', quitado('a', 'p8')]]))
     expect(plan.cambian.map((p) => p.id)).toEqual(['p2'])
     expect(plan).toMatchObject({ yaSon: 1, otros: 0, afuera: { salieron: 1, entregados: 1, sacados: 1, otros: 0 } })
-    expect(vistaAsignar(plan, { destino: 'r-gab', nombre: 'Gabriel Medina', pueblos: PUEBLOS })).toEqual({
-      titulo: 'Asignar a Gabriel Medina',
+    expect(vistaAsignar(plan, { destino: 'r-gab', nombre: 'Daniel Medina', pueblos: PUEBLOS })).toEqual({
+      titulo: 'Asignar a Daniel Medina',
       confirmar: 'Asignar 1',
       lineas: [
         '1 pedido: El Quebrachal.',
-        '1 ya es de Gabriel Medina.',
+        '1 ya es de Daniel Medina.',
         'Quedan afuera: 1 ya salió, 1 ya entregado, 1 sacado de ese día (no entró en el camión).',
       ],
     })

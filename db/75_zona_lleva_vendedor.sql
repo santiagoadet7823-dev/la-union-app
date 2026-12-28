@@ -2,7 +2,7 @@
 -- 18/09/2026.
 --
 -- 🔴 QUÉ PASÓ. El cliente armó sus zonas hoy (28, cada una con su vendedor dueño) y empezó a
--- asignar comercios desde Menú → Zonas. BURELA (dueña: Eduardo Ruiz) quedó con 29 comercios, 25 de
+-- asignar comercios desde Menú → Zonas. BURELA (dueña: Roberto Vega) quedó con 29 comercios, 25 de
 -- ellos SIN vendedor. La regla "los clientes de una zona son del vendedor dueño de la zona" existía
 -- en tres lugares de la app (importar, borrar zona, ficha del cliente) y faltaba en el cuarto —el
 -- select de zona de la pantalla de Zonas— y en el quinto —cambiar el dueño de una zona, que

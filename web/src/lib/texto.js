@@ -3,8 +3,8 @@
  *
  * EL PROBLEMA REAL (medido en la base viva el 28/07/2026): dos vendedores cargan el mismo comercio
  * con las palabras al revés y códigos distintos. En la cartera de 1.998 clientes ya conviven
- * `SA MARTINEZ MARIELA` con `SA MARIELA MARTINEZ`, `LJ CARLOS RODRIGUEZ` con `LJ RODRIGUEZ CARLOS`,
- * `SA 1 CLAUDIA GODOY` con `SA 1 GODOY CLAUDIA` y `TP1 PAZ DEBORA` con `TP 1 DEBORA PAZ`, más
+ * `SA LOPEZ NORMA` con `SA NORMA LOPEZ`, `LJ OMAR FUNES` con `LJ FUNES OMAR`,
+ * `SA 1 IRMA BRAVO` con `SA 1 BRAVO IRMA` y `TP1 SOSA MIRTA` con `TP 1 MIRTA SOSA`, más
  * cuatro pares escritos exactamente igual. Ninguno lo detectaba nada: el importador solo compara
  * `codigo` exacto, y una fila sin código nunca era duplicado.
  *
@@ -59,7 +59,7 @@ export function codigoKey(cod) {
 /**
  * Clave INDEPENDIENTE DEL ORDEN de las palabras: los tokens normalizados, ordenados alfabéticamente.
  *
- * Es la pieza que resuelve el caso del pedido: "ADET SANTIAGO" y "SANTIAGO ADET" producen la misma
+ * Es la pieza que resuelve el caso del pedido: "GOMEZ ANA" y "ANA GOMEZ" producen la misma
  * clave, así que se detectan aunque no compartan ni el código ni el orden. Validado contra los
  * 1.998 clientes reales: encuentra los 8 pares que existen y no marca ninguno de más.
  */
@@ -118,7 +118,7 @@ export const RADIO_MISMO_LUGAR_M = 100
  * A esta distancia se avisa "Cerca de acá" AUNQUE el nombre no se parezca (22/10/2026, plan 20).
  *
  * 🩸 POR QUÉ HACE FALTA ADEMÁS DE `buscarParecidos`. En la base de La Unión había 61 clientes sin
- * código que eran repetidos de comercios ya cargados: "335Julio jamime" era 335 "RV JULIO JAIME".
+ * código que eran repetidos de comercios ya cargados: "335Oscar riqulme" era 335 "RV OSCAR RIQUELME".
  * El nombre tipeado en la calle no se parece lo suficiente al del ERP, así que el aviso por nombre
  * no saltaba, y la cercanía sólo reforzaba un candidato que ya había matcheado por nombre. Con 50 m
  * y sin mirar el nombre, el vendedor parado en la puerta ve el comercio que ya existe.
@@ -228,8 +228,8 @@ function firmaLetras(s) {
  * La solución es BLOQUEO: no se compara todo contra todo, se compara solo dentro de cubetas donde
  * un duplicado *podría* estar. Dos pasadas, las dos O(n):
  *
- *   1. `clave()`      → mismas palabras en cualquier orden.  ("ADET SANTIAGO" / "SANTIAGO ADET")
- *   2. `firmaLetras()`→ mismas letras, ignorando separadores. ("TP1 PAZ DEBORA" / "TP 1 DEBORA PAZ")
+ *   1. `clave()`      → mismas palabras en cualquier orden.  ("GOMEZ ANA" / "ANA GOMEZ")
+ *   2. `firmaLetras()`→ mismas letras, ignorando separadores. ("TP1 SOSA MIRTA" / "TP 1 MIRTA SOSA")
  *
  * Y una tercera pasada de similitud —la que caza los errores de tipeo, donde las letras NO son las
  * mismas— acotada a cubetas por (primera letra + largo aproximado). Ahí sí se comparan todos contra

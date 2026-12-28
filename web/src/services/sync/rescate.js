@@ -13,7 +13,7 @@ import { cuarentenaMutaciones, flushMutaciones, pendingMutaciones, reencolarCuar
  *
  * 1. SUBE UNA COPIA de la cuarentena y de la jornada de hoy a `rescate_cola` (db/87). Es lo que
  *    permite ver DESDE EL SERVIDOR qué quedó aislado en cada teléfono, incluso lo que no se pueda
- *    reenviar solo — y cruzarlo con lo que el vendedor recuerda (el "151" de Agustín). Solo si
+ *    reenviar solo — y cruzarlo con lo que el vendedor recuerda (el "151" de Martín). Solo si
  *    cambió desde la última vez que se subió: no es telemetría, es una foto para revisar.
  * 2. VUELVE A ENCOLAR los pedidos, renglones y visitas de ESTA cuenta que rebotaron por algo que
  *    db/87 ya arregla (23503 visita faltante; 42501/SIN_FILAS por sesión vacía), una sola vez.

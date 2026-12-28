@@ -13,12 +13,12 @@
 --
 -- Medido sobre los 8 días de retención (mejor fix del día · % de fixes ≤ 5 m):
 --
---   SANOS   Orlando 0,8 m · 94 %    Agustin 0,8 m · 98 %    Emanuel 3,0 m · 61 %
---           Luis    1,1 m · 56 %    Javier  1,3 m ·  8 %  ← engancha, pero se le APAGA
---   ROTOS   Gabriel 5,8 m ·  0 %    Alejandro 9,6 m · 0 %   Zura 10,3 m · 0 %
---           Nelson 15,7 m · 0 %  ← y el 07/08 tenía 1,4 m y 83 %: se degradó
+--   SANOS   Ricardo 0,8 m · 94 %    Martin 0,8 m · 98 %    Ezequiel 3,0 m · 61 %
+--           Tomas    1,1 m · 56 %    Carlos  1,3 m ·  8 %  ← engancha, pero se le APAGA
+--   ROTOS   Daniel 5,8 m ·  0 %    Marcelo 9,6 m · 0 %   Rivas 10,3 m · 0 %
+--           Walter 15,7 m · 0 %  ← y el 07/08 tenía 1,4 m y 83 %: se degradó
 --
--- **Zura, Alejandro y Gabriel no produjeron UN SOLO fix de ≤ 5 m en 8 días**, sobre miles de puntos.
+-- **Rivas, Marcelo y Daniel no produjeron UN SOLO fix de ≤ 5 m en 8 días**, sobre miles de puntos.
 -- Un GNSS que funciona consigue 3-5 m en la calle sin esfuerzo; cero es un chip que no posiciona.
 --
 -- El corte va en 8 m: los sanos llegan a 0,8-3,0 y los rotos arrancan en 9,6. Y se exige una MUESTRA

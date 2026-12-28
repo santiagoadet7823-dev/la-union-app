@@ -4,7 +4,7 @@ import Overlay from '../../components/Overlay'
 
 /**
  * ELEGIR VARIAS PERSONAS (plan 42, 09/11/2026). Reemplaza al `<select>` de una sola persona de
- * Gestión → Pedidos: La Unión quiere ver (y sacar el consolidado de) "Javier y Agustín", no uno o
+ * Gestión → Pedidos: La Unión quiere ver (y sacar el consolidado de) "Carlos y Martín", no uno o
  * todos. El conjunto vacío es "Todas las personas": así un filtro recién abierto no esconde nada.
  *
  * Se edita sobre una copia y se aplica con "Listo": tildar de a uno no relee ni recalcula la lista

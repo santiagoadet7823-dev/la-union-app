@@ -247,8 +247,8 @@ Deno.serve(async (req) => {
     const vig = (filas || []) as FilaVigilancia[]
 
     // La segunda RPC mide movimiento por ruta + tramo abierto. Calibrada el 17/09/2026 sobre 7 días
-    // guardados: con 5 km / 3 min a ≥ 40 km/h dispara sólo en viajes entre pueblos (Zura, Eduardo,
-    // Javier, Gabriel) y en ningún bloque urbano. Si alguna vez suena de más, primero correr la RPC
+    // guardados: con 5 km / 3 min a ≥ 40 km/h dispara sólo en viajes entre pueblos (Rivas, Roberto,
+    // Carlos, Daniel) y en ningún bloque urbano. Si alguna vez suena de más, primero correr la RPC
     // a mano y mirar `km_neto`/`min_a_ruta` de ese día antes de mover un umbral (regla 49).
     const { data: filasT, error: errTr } = await supabase.rpc('vigilancia_transporte', {
       p_min: minTrans,

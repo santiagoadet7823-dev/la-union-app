@@ -432,7 +432,7 @@ comment on column public.app_config.whatsapp_ventas is
 -- ── 7 ─────────────────────────────────────────────────────────────────────────────────────────────
 insert into public.suscripciones (id_empresa, modulo, estado, desde, notas, creado_por)
 select '645aa685-2949-484c-bfe8-9eca57abc8b1', 'informes', 'activa', date '2026-12-01',
-       'Javier — cliente inicial (plan 56)', null
+       'Cliente inicial (plan 56)', null
  where exists (select 1 from public.empresas where id = '645aa685-2949-484c-bfe8-9eca57abc8b1')
    and not exists (select 1 from public.suscripciones
                     where id_empresa = '645aa685-2949-484c-bfe8-9eca57abc8b1' and modulo = 'informes'

@@ -22,7 +22,7 @@ export const KEEPALIVE_MS = 90000  // reenvío de cortesía aunque no se mueva (
 // (estados.js) y el intervaloMs del uploader nativo. OJO: captura ≠ guardado — cuánto se GUARDA lo decide
 // el filtro por movimiento (MIN_MOVE_M o STATIONARY_KEEPALIVE_MS), no esta constante.
 //
-// 🩸 BAJADA DE 10 s A 5 s (03/08/2026). Medido sobre un recorrido real de reparto (Emanuel Arias,
+// 🩸 BAJADA DE 10 s A 5 s (03/08/2026). Medido sobre un recorrido real de reparto (Ezequiel Soto,
 // 03/08, 09:55-10:40, 90 tramos): precisión mediana 15,6 m y distancia mediana entre puntos 10,6 m
 // —o sea que caminando la densidad estaba BIEN—, pero **32 tramos de entre 20 y 200 m** (máximo
 // 171 m) y cadencia mediana de 15 s. Esos 32 tramos son los saltitos EN VEHÍCULO entre cliente y
@@ -39,7 +39,7 @@ export const KEEPALIVE_MS = 90000  // reenvío de cortesía aunque no se mueva (
 //
 // 🩸 Y VUELTA A 10 s EL 03/08/2026, el día siguiente. El razonamiento de arriba sobre los saltos
 // cortos sigue siendo correcto; lo que estaba mal era suponer que pedir más seguido significa
-// recibir más seguido. Medido sobre el ÚNICO teléfono que llegó a correr 1.8.1 (Gabriel Tevez,
+// recibir más seguido. Medido sobre el ÚNICO teléfono que llegó a correr 1.8.1 (Daniel Ponce,
 // mismo aparato, misma persona):
 //   27/07 (1.6.x): 907 puntos/día, 0,9 % de huecos > 60 s
 //   29/07 (1.6.x): 1056 puntos/día, 0,5 %
@@ -67,13 +67,13 @@ export const KEEPALIVE_MS = 90000  // reenvío de cortesía aunque no se mueva (
 // hundió está tapado.
 //
 // El problema que viene a atacar, medido el 12/08 sobre la jornada en curso: **el 42 % de los
-// puntos de Javier son TRIANGULADOS** (170 de 408), repartidos en **46 tramos punteados sueltos**
+// puntos de Carlos son TRIANGULADOS** (170 de 408), repartidos en **46 tramos punteados sueltos**
 // que alternan con la línea llena — eso es lo que el cliente ve como "muchos puntos y no trazos".
 // Y son triangulados porque su GPS bueno llega cada ~48 s: cualquier hipo cruza el silencio de 90 s
 // y enciende el carril de red. Con la cadencia en 4 s hacen falta 22 fixes perdidos seguidos para
-// llegar ahí. Los teléfonos sanos (Orlando, Agustin) tienen **0 % de triangulados**.
+// llegar ahí. Los teléfonos sanos (Ricardo, Martin) tienen **0 % de triangulados**.
 //
-// ⚠️ **Lo que esto NO arregla**: el GNSS de Javier se apaga por minutos (`ProviderRequest[OFF]` 17
+// ⚠️ **Lo que esto NO arregla**: el GNSS de Carlos se apaga por minutos (`ProviderRequest[OFF]` 17
 // veces hoy, una de 44 min seguidos, contra CERO en los otros dos con el mismo modelo, el mismo
 // build y los mismos ajustes). Pedir más seguido no sirve cuando el proveedor está apagado. Eso se
 // dirime cambiándole el teléfono con alguien sano por un día.
@@ -128,24 +128,24 @@ export const VEL_UMBRAL_MPS = 3           // ~11 km/h: por encima de esto, activ
 // cadencia lenta, y el piso anti-churn (REPEDIDO_MIN_MS, 60 s) le impide volver — así que subir la
 // histéresis lo mantendría en la rápida. Encajaba con lo medido en movimiento ese día:
 //
-//   Agustin Vasquez  5,0 s entre puntos · 29 m mediana ·  42 m p90 · 19 km/h
-//   Javier          11,5 s              · 45 m         · 158 m p90 · 18 km/h
-//   Gabriel tevez   12,9 s              · 64 m         · 157 m p90 · 13 km/h
+//   Martin Gimenez  5,0 s entre puntos · 29 m mediana ·  42 m p90 · 19 km/h
+//   Carlos          11,5 s              · 45 m         · 158 m p90 · 18 km/h
+//   Daniel ponce   12,9 s              · 64 m         · 157 m p90 · 13 km/h
 //
 // LA HIPÓTESIS ES FALSA. Se contrastó contando, sobre 3 días, cuántos huecos de ≥25 s en movimiento
 // caen justo después de un cruce del umbral. Si el churn de modo fuera la causa, los huecos tendrían
 // que estar enriquecidos en cruces respecto de los tramos normales. No lo están:
 //
-//   Gabriel   1 cruce en 29 huecos (3 %)  vs  33 en 1181 normales (2,8 %)  → CERO enriquecimiento
-//   Javier    7 cruces en 49 huecos (14 %) vs  41 en  924 normales (4,4 %)
-//   Agustin   5 cruces en 20 huecos (25 %) vs  55 en  713 normales (7,7 %)
+//   Daniel   1 cruce en 29 huecos (3 %)  vs  33 en 1181 normales (2,8 %)  → CERO enriquecimiento
+//   Carlos    7 cruces en 49 huecos (14 %) vs  41 en  924 normales (4,4 %)
+//   Martin   5 cruces en 20 huecos (25 %) vs  55 en  713 normales (7,7 %)
 //
-// Y sobre todo: los huecos de Gabriel —el caso que reportó el cliente— pasan a 0,5-1,5 m/s, o sea
+// Y sobre todo: los huecos de Daniel —el caso que reportó el cliente— pasan a 0,5-1,5 m/s, o sea
 // CAMINANDO, muy por debajo del umbral de 3 m/s. La histéresis no lo toca ni en la vieja ni en la
 // nueva: nunca estuvo cerca de la cadencia rápida. El cambio habría sido inerte justo para el caso
 // que decía arreglar.
 //
-// Lo que sí apareció al contrastar: los huecos de Javier y Agustin vienen precedidos por fixes de
+// Lo que sí apareció al contrastar: los huecos de Carlos y Martin vienen precedidos por fixes de
 // PEOR precisión (25,8 m y 18,4 m de promedio contra 18,9 y 13,2 en los tramos normales), con el
 // techo de descarte en 30. O sea que buena parte del hueco es ACCURACY_MAX_M haciendo su trabajo —
 // el agujero es el filtro, no el GPS fallando. Y ojo con "arreglarlo" subiendo el techo: eso mete
@@ -169,20 +169,20 @@ export const ACCURACY_MAX_M = 30   // fixes menos precisos que esto NO SE CONFÍ
  * ⚠️ Los contadores son acumulados del día y el latido los sube cuando el JS corre: un corte de
  * media mañana da porcentajes muy distintos. Éstos son de cierre.
  *
- *   Alejandro mercado  960 de 1.452 (66 %) · red 0  · silencio 0,3 min → **84 % de sus km sin dibujar**
- *   Javier             457 de 1.507 (30 %) · red 30 · silencio 44,6 min → **84 % sin dibujar**
- *   Luis Mendoza       256 de   923 (28 %) · red 22 · silencio 42,2 min → 27 %
- *   Gabriel tevez      154 de 1.528 (10 %) · red 50                     → 39 %
- *   Orlando chavez      10 de 3.131 ( 0 %) · red 0  · silencio 0,5 min →  **0 %**  ← control
- *   Agustin Vasquez      0 de    62 ( 0 %) · red 0                      → 11 %     ← control
+ *   Marcelo campos  960 de 1.452 (66 %) · red 0  · silencio 0,3 min → **84 % de sus km sin dibujar**
+ *   Carlos             457 de 1.507 (30 %) · red 30 · silencio 44,6 min → **84 % sin dibujar**
+ *   Tomas Herrera       256 de   923 (28 %) · red 22 · silencio 42,2 min → 27 %
+ *   Daniel ponce      154 de 1.528 (10 %) · red 50                     → 39 %
+ *   Ricardo molina      10 de 3.131 ( 0 %) · red 0  · silencio 0,5 min →  **0 %**  ← control
+ *   Martin Gimenez      0 de    62 ( 0 %) · red 0                      → 11 %     ← control
  *
- * Alejandro es el caso que lo prueba, y los controles son los que lo cierran: su servicio **nunca
+ * Marcelo es el caso que lo prueba, y los controles son los que lo cierran: su servicio **nunca
  * estuvo más de 18 segundos sin recibir un fix**, y aun así perdió **39,6 km de ruta a 76 km/h sin
  * un solo punto**. Los fixes llegaban puntuales y venían todos peores que 30 m, así que se tiraron
  * uno por uno. No fue un silencio del chip: fue este filtro. Los dos teléfonos que descartan ~0 %
  * son exactamente los dos que dibujan bien.
  *
- * Y el parque tiene DOS poblaciones: Orlando y Agustin trabajan con precisión p90 de 1,9 y 5,0 m
+ * Y el parque tiene DOS poblaciones: Ricardo y Martin trabajan con precisión p90 de 1,9 y 5,0 m
  * (trazos perfectos); los otros seis viven en 20-28 m, **pegados al techo**. Un teléfono que se
  * ubica por antenas y WiFi —que es lo que hace el A07 adentro de un vehículo, verificado con
  * `dumpsys location`: `Location[network … hAcc=400.0]`— no puede pasar nunca un techo de 30.
@@ -279,7 +279,7 @@ export const ACCURACY_RED_MAX_M = 150
  * 🩸 SUBIDO DE 90 s A 150 s EL 12/08/2026 — el respaldo se estaba encendiendo por HIPOS, no por
  * apagones, y eso es lo que picaba el trazo.
  *
- * Medido sobre la jornada en curso: el **42 % de los puntos de Javier eran triangulados** (170 de
+ * Medido sobre la jornada en curso: el **42 % de los puntos de Carlos eran triangulados** (170 de
  * 408), repartidos en **46 tramos punteados sueltos** que alternan con la línea llena. Eso es
  * exactamente lo que el cliente ve como "muchos puntos y no trazos": no es un trazo malo, son 46
  * pedacitos de otra cosa intercalados.
@@ -308,7 +308,7 @@ export const REPEDIDO_MIN_MS = 60000
  * 🩸 EL CHIP DE SATÉLITES SE PIDE DIRECTO, TODA LA JORNADA (APK 1.46.0, 13/11/2026 — plan 47).
  *
  * El proveedor fusionado de Google decide solo si enciende el chip o contesta con WiFi, y en la
- * mitad del parque no lo encendía nunca: Nelson Rojas y Alejandro Mercado tenían 0 % de puntos con
+ * mitad del parque no lo encendía nunca: Walter Luna y Marcelo Campos tenían 0 % de puntos con
  * precisión < 8 m en cinco días, contra 90-98 % de los equipos sanos. Con una app de satélites
  * abierta en paralelo, esos mismos teléfonos rastreaban perfecto. El servicio nativo ahora hace lo
  * mismo que esa app (ver K_GNSS_DIRECTO en UploaderGpsService.java).

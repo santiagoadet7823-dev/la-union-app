@@ -1,36 +1,36 @@
 -- 39_gps_perfil_por_usuario.sql — Perfil de GPS por usuario + modelo del teléfono (13/08/2026).
 --
 -- EL PEDIDO: "veo los contadores de actualización y va 5s-5s-5s-1m-7m como si fuera aleatorio y se
--- muere. A esos que se le muere ponle gps 5s y hagamos pruebas: Javier, Luis Mendoza, Gabriel Tevez,
--- Eduardo Ruiz. No sé si se puede poner en el plugin esta nueva opción de forzar gps cada 5 s y que
+-- muere. A esos que se le muere ponle gps 5s y hagamos pruebas: Carlos, Tomas Herrera, Daniel Ponce,
+-- Roberto Vega. No sé si se puede poner en el plugin esta nueva opción de forzar gps cada 5 s y que
 -- la habilite yo desde el panel superadmin a usuarios específicos."
 --
 -- ─────────────────────────────────────────────────────────────────────────────
 -- LO QUE SE MIDIÓ ANTES DE ESCRIBIR ESTO (base viva, jornadas del 12 y 13/08).
 -- ─────────────────────────────────────────────────────────────────────────────
--- Con Agustin y Orlando como CONTROL, que ese mismo día trabajaron bien:
+-- Con Martin y Ricardo como CONTROL, que ese mismo día trabajaron bien:
 --
 --                    gps_intervalo_ms   mediana entre pts   huecos >60s   acc p50   fixes <5m (6 días)
---   Gabriel tevez        30.000              32,6 s              89        15,9 m     3 de 4.973
---   Eduardo ruiz         30.000              27,8 s              29        17,6 m   155 de   368
---   Luis Mendoza          4.000              24,0 s              77         4,6 m  1.053 de 2.065
---   Javier                4.000               6,6 s              74        20,1 m   174 de 2.353
---   Agustin (control)     4.000               2,0 s               3         1,4 m  5.555 de 5.642
---   Orlando (control)     2.000               4,0 s               6         1,7 m  3.851 de 4.880
+--   Daniel ponce        30.000              32,6 s              89        15,9 m     3 de 4.973
+--   Roberto vega         30.000              27,8 s              29        17,6 m   155 de   368
+--   Tomas Herrera          4.000              24,0 s              77         4,6 m  1.053 de 2.065
+--   Carlos                4.000               6,6 s              74        20,1 m   174 de 2.353
+--   Martin (control)     4.000               2,0 s               3         1,4 m  5.555 de 5.642
+--   Ricardo (control)     2.000               4,0 s               6         1,7 m  3.851 de 4.880
 --
 -- Son DOS problemas distintos que el síntoma mezcla:
 --
---   1. GABRIEL Y EDUARDO ESTÁN CLAVADOS EN LA CADENCIA LENTA DE 30 s (NEAR_LIVE_QUIETO_MS).
+--   1. DANIEL Y ROBERTO ESTÁN CLAVADOS EN LA CADENCIA LENTA DE 30 s (NEAR_LIVE_QUIETO_MS).
 --      Activity Recognition los declara "quieto" y, caminando, nunca cruzan VEL_UMBRAL_MPS (3 m/s),
 --      así que jamás entran en la cadencia rápida — ya estaba medido y anotado en gpsConfig.js
---      ("los huecos de Gabriel pasan a 0,5-1,5 m/s, o sea CAMINANDO"). Y con cadencia de 30 s **un
+--      ("los huecos de Daniel pasan a 0,5-1,5 m/s, o sea CAMINANDO"). Y con cadencia de 30 s **un
 --      solo fix perdido ya son 60 s de hueco** (regla 49). De ahí sus 89 huecos contra los 3 de
---      Agustin. Acá el pedido del cliente da en el clavo: sacarlos de los 30 s cambia algo real.
+--      Martin. Acá el pedido del cliente da en el clavo: sacarlos de los 30 s cambia algo real.
 --
---   2. JAVIER Y LUIS YA CORREN A 4 s. Su limitante es la PRECISIÓN, no el temporizador. El filtro de
+--   2. CARLOS Y TOMAS YA CORREN A 4 s. Su limitante es la PRECISIÓN, no el temporizador. El filtro de
 --      confianza explica parte del contador que salta —el panel en vivo sale de `ultimas_posiciones`,
---      que filtra accuracy <= 30 (db/28)— pero solo un tercio: Javier pasa de 74 a 100 huecos >60 s
---      al aplicar el filtro, Luis de 77 a 112. El resto es silencio real del chip. Para ellos, forzar
+--      que filtra accuracy <= 30 (db/28)— pero solo un tercio: Carlos pasa de 74 a 100 huecos >60 s
+--      al aplicar el filtro, Tomas de 77 a 112. El resto es silencio real del chip. Para ellos, forzar
 --      el intervalo probablemente no mueva la aguja, y eso se dice ANTES de la prueba, no después.
 --
 -- ⚠️ NO usar `fix_desc_movimiento` como métrica de esta prueba: NO son descartes, son *diferidos* —
@@ -101,8 +101,8 @@ comment on column public.perfiles.gps_perfil is
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 🩸 El parque NO registraba esto en ninguna tabla, así que la hipótesis del cliente —"creo que ellos
 -- tienen samsung a07"— no se podía ni probar ni descartar. Y es una hipótesis que importa: la
--- diferencia entre los dos grupos es de HARDWARE hasta que se demuestre lo contrario (Gabriel tiene
--- 3 fixes sub-5 m en 4.973; Agustin tiene 5.555 en 5.642, el mismo día y la misma ciudad). Si los
+-- diferencia entre los dos grupos es de HARDWARE hasta que se demuestre lo contrario (Daniel tiene
+-- 3 fixes sub-5 m en 4.973; Martin tiene 5.555 en 5.642, el mismo día y la misma ciudad). Si los
 -- cuatro que fallan comparten modelo y los dos sanos son otro, la respuesta no es una constante.
 --
 -- Lo escribe el latido JS parseando `navigator.userAgent` del WebView, que trae el modelo
@@ -126,7 +126,7 @@ comment on column public.estado_dispositivo.fabricante is
 -- ─────────────────────────────────────────────────────────────────────────────
 --   select id, nombre, gps_perfil from public.perfiles where gps_perfil is not null;
 --
---   -- ¿El override ATERRIZÓ? `gps_intervalo_ms` lo reporta el propio servicio nativo: si Gabriel
+--   -- ¿El override ATERRIZÓ? `gps_intervalo_ms` lo reporta el propio servicio nativo: si Daniel
 --   -- sigue en 30000 después de una jornada, no llegó y no hay nada que medir.
 --   select p.nombre, p.gps_perfil, e.gps_intervalo_ms, e.app_version, e.modelo, e.telemetria_ts
 --   from public.perfiles p join public.estado_dispositivo e on e.id_usuario = p.id

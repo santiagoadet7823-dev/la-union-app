@@ -70,7 +70,7 @@ async function rpc(db: any, nombre: string, args: Record<string, unknown>) {
   return data
 }
 
-// ── Alias aprendidos (plan 44): "Gabi" → "Gabriel". Se compara el texto entero, sin acentos. ──
+// ── Alias aprendidos (plan 44): "Dani" → "Daniel". Se compara el texto entero, sin acentos. ──
 const sinAcentos = (t: string) => t.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 type TipoAlias = 'persona' | 'cliente' | 'producto' | 'zona'
 let cacheAlias: { empresa: string; hasta: number; lista: { tipo: string; dice: string; es: string }[] } | null = null
@@ -92,7 +92,7 @@ async function persona(db: any, empresa: string, perfil: string, v: unknown): Pr
   if (!texto || /^(todos|todo el equipo|equipo|el equipo|vendedores|los vendedores|cada uno|cada vendedor)$/i.test(texto)) return { id: null }
   const b = await rpc(db, 'wa_buscar_personas', { p_empresa: empresa, p_texto: texto, p_perfil: perfil })
   let lista = b?.personas ?? []
-  // Plan 48: «agustin Vazquez» no encontraba a «Agustin Vasquez». Un apellido mal escrito o mal
+  // Plan 48: «martin Jimenez» no encontraba a «Martin Gimenez». Un apellido mal escrito o mal
   // transcripto del audio no puede dejar sin respuesta: se reintenta con el nombre de pila solo.
   const pila = texto.trim().split(/\s+/)[0]
   if (!lista.length && pila && pila !== texto.trim() && pila.length >= 3) {
@@ -142,7 +142,7 @@ async function ejecutarUna(db: any, empresa: string, perfil: string, consulta: s
     case 'ventas_resumen':
       return R.ventasResumen(await rpc(db, 'wa_ventas', conRango), nombre)
     case 'ventas_por_vendedor': {
-      // Plan 49: «cuánto vendió Agustín en los últimos 7 días» devolvía el ranking de los 8.
+      // Plan 49: «cuánto vendió Martín en los últimos 7 días» devolvía el ranking de los 8.
       const quien = await persona(db, empresa, perfil, a.persona)
       if ('respuesta' in quien) return quien.respuesta
       const d = await rpc(db, 'wa_ventas', conRango)

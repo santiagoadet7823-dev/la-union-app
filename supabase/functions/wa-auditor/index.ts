@@ -3,7 +3,7 @@
 // POST /functions/v1/wa-auditor?paso=analizar[&dia=AAAA-MM-DD]   (pg_cron, 01:00–03:50 de Salta, cada 10 min)
 // POST /functions/v1/wa-auditor?paso=resumen[&dia=AAAA-MM-DD]    (pg_cron, 08:00 de Salta)
 //
-// Solo el número de consultas (Santiago, Darsh y Javier). No toca ventas ni el CRM.
+// Solo el número de consultas (Santiago, Renzo y Carlos). No toca ventas ni el CRM.
 //
 // · Pide el header `x-auditor-token` (Vault `wa_auditor_token`, lo pone `_cron_llamar_auditor`): la
 //   clave anon es pública y sola no alcanza.
@@ -55,7 +55,7 @@ const SISTEMA = [
   '- falta_dato: pidió un dato que el sistema no tiene y la respuesta no lo aclaró bien.',
   '- transcripcion: era un audio y el texto transcripto no tiene sentido o tiene palabras cambiadas. Una queja bien transcripta («no te pregunté eso») NO es transcripcion: es otro.',
   '- otro: quejas sobre una respuesta anterior, charla, o algo que no encaja en las demás.',
-  '- nombre_no_encontrado: usó un apodo o un nombre distinto del cargado (por ejemplo "Gabi" por "Gabriel").',
+  '- nombre_no_encontrado: usó un apodo o un nombre distinto del cargado (por ejemplo "Dani" por "Daniel").',
   'Arreglos:',
   '- atajo: solo si una frase corta del mensaje (2 a 5 palabras, en frase_clave, copiada tal cual del mensaje) siempre significa la misma consulta.',
   '- alias: solo si en la charla aparece el nombre real; alias_dice = cómo lo dijo, alias_es = el nombre real.',
@@ -85,7 +85,7 @@ async function clasificar(contexto: string) {
   return JSON.parse(d?.message?.content ?? '{}')
 }
 
-/** «y ayer?», «y Juan?», «el de Pérez»: solo un seguimiento necesita el mensaje anterior para entenderse. */
+/** «y ayer?», «y Pablo?», «el de Pérez»: solo un seguimiento necesita el mensaje anterior para entenderse. */
 export const esSeguimiento = (texto: unknown) => {
   const t = normalizar(String(texto ?? ''))
   return /^(y|e|pero) /.test(t) || t.split(' ').filter(Boolean).length <= 3
@@ -114,7 +114,7 @@ export function pareceRepetida(a: string, b: string) {
 
 async function contextoDe(cliente: any, m: any, motivos: string[]) {
   // Plan 49: con el mensaje anterior y el siguiente a la vista, la IA local (4B) copiaba la consulta del
-  // vecino (15/11: al «cuánto vendió Agustín» le asignó la del mensaje anterior). El siguiente ya no va
+  // vecino (15/11: al «cuánto vendió Martín» le asignó la del mensaje anterior). El siguiente ya no va
   // (la queja y la repregunta se detectan en SQL) y el anterior solo si este es un seguimiento.
   const { data: antes } = esSeguimiento(m.texto)
     ? await cliente.from('wa_mensajes').select('texto, consulta').eq('wa_id', m.wa_id).lt('recibido_ts', m.recibido_ts)
@@ -132,7 +132,7 @@ async function contextoDe(cliente: any, m: any, motivos: string[]) {
 
 /** Reglas fijas sobre lo que dice la IA local (auditoría 15/11: 6 de 7 propuestas mal diagnosticadas).
  * «Debería ser X» cuando ya eligió X no es elegir mal: la consulta existe pero no da lo pedido (otro orden,
- * otro filtro, otro dato) → falta una herramienta. Ejemplo real: «productos menos vendidos por Agustín». */
+ * otro filtro, otro dato) → falta una herramienta. Ejemplo real: «productos menos vendidos por Martín». */
 export function corregir(s: any, m: any) {
   const elegidas = String(m?.consulta ?? '').split(',').filter(Boolean)
   if (s?.causa === 'herramienta_equivocada' && s.debio_consulta && elegidas.includes(s.debio_consulta)) {

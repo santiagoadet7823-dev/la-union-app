@@ -6,11 +6,11 @@
 -- posiciones las sube el SERVICIO NATIVO, que sobrevive. Son dos caminos independientes, y
 -- `useDiagnosticoEquipo` leía solo el primero: con `e.ts` de ayer daba "Sin actividad hoy".
 --
--- Medido el 12/08 sobre el caso que lo destapó: **Nelson rojas figuraba con último latido el 11/08
+-- Medido el 12/08 sobre el caso que lo destapó: **Walter luna figuraba con último latido el 11/08
 -- 00:51 y tenía 1.619 posiciones de ese mismo día.** El panel lo mostraba apagado mientras trabajaba.
 --
 -- ⚠️ Y NO ALCANZA CON MIRAR "¿llegó un punto?", porque eso taparía el otro hallazgo de la auditoría:
--- hay teléfonos cuyo GNSS no engancha y que se ubican por antenas (Zura, Alejandro y Gabriel no
+-- hay teléfonos cuyo GNSS no engancha y que se ubican por antenas (Rivas, Marcelo y Daniel no
 -- produjeron UN SOLO fix de ≤ 5 m en 8 días). Un equipo que solo entrega basura **llegaría puntual y
 -- se vería sano** — es exactamente el modo de falla que advierte la regla 18-bis.
 --

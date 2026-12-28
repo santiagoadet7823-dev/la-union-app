@@ -197,7 +197,7 @@ describe('la ventana', () => {
 
   it('con una tarjeta abierta, al salir de Reparto la tarjeta se va y se avisa', async () => {
     const t = armar({ lugar: 'reparto', enReparto: true })
-    await t.motor.enviar('asigná los de Quebrachal a Gabriel')
+    await t.motor.enviar('asigná los de Quebrachal a Daniel')
     expect(t.ver()).toContain('>Cancelar<')
     t.tienda.sacarReparto()
     t.estar('clientes')
@@ -254,7 +254,7 @@ describe('la ventana', () => {
   it('consultando con la tarjeta abierta, la tarjeta queda trabada pero no dice que guarda', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const t = armar({ lugar: 'reparto', enReparto: true })
-    await t.motor.enviar('asigná los de Quebrachal a Gabriel')
+    await t.motor.enviar('asigná los de Quebrachal a Daniel')
     t.charla.enviar('ventas de hoy')
     const salida = t.ver()
     expect(salida).toContain('>Buscando…<')

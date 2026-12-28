@@ -42,7 +42,7 @@ create table public.wa_atajos_aprendidos (
 );
 create index wa_atajos_aprendidos_activos_idx on public.wa_atajos_aprendidos (id_empresa) where activo;
 
--- "Gabi" → "Gabriel". Se compara el texto entero, sin acentos ni mayúsculas.
+-- "Dani" → "Daniel". Se compara el texto entero, sin acentos ni mayúsculas.
 create table public.wa_alias (
   id             bigint generated always as identity primary key,
   id_empresa     uuid not null references public.empresas (id),

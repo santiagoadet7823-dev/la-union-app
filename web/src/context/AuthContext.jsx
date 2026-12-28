@@ -36,7 +36,7 @@ import { consultarEmpresaApagada } from '../lib/empresaApagada'
 const SESSION_KEY = 'lu-session-cache'
 // 🩸 ESTRICTA Y CON REINTENTOS (23/10/2026, plan 22). Con la lectura común, un SQLite lento en el
 // arranque en frío (>5 s) devolvía `null` como si no hubiera espejo, y la app mandaba al login SIN
-// RED: Gabriel quedó afuera de 12:00 a 14:04 hasta agarrar wifi. "No se pudo leer" no es "no hay".
+// RED: Daniel quedó afuera de 12:00 a 14:04 hasta agarrar wifi. "No se pudo leer" no es "no hay".
 const leerCacheSesion = async () => {
   for (let i = 0; i < 4; i++) {
     try { return await persistence.getEstricto(SESSION_KEY, null) } catch (_) {

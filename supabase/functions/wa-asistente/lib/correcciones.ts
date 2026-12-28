@@ -1,7 +1,7 @@
 // Plan 53 (26/11/2026): correcciones en código, DESPUÉS de que el modelo elige, para lo que qwen 4B
-// confunde y no depende del modelo. Sale de las consultas reales de Javier (wa_mensajes 321-337):
-//  - «Alejandro mercado cuántos pedidos a más de 150 mt» → el modelo eligió ventas: con Agustín andaba
-//    porque los ejemplos del prompt eran todos de Agustín. Ahora: «más de N m/mt/mts/metros» o «lejos
+// confunde y no depende del modelo. Sale de las consultas reales de Carlos (wa_mensajes 321-337):
+//  - «Marcelo campos cuántos pedidos a más de 150 mt» → el modelo eligió ventas: con Martín andaba
+//    porque los ejemplos del prompt eran todos de Martín. Ahora: «más de N m/mt/mts/metros» o «lejos
 //    del comercio» → control_visitas, siempre.
 //  - El modelo a veces deja `persona` vacía aunque el mensaje nombre a alguien del equipo: se completa
 //    con el nombre que aparece en el texto (solo si hay UNO).

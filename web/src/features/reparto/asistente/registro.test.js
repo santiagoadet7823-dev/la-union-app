@@ -13,8 +13,8 @@ const sin = (frase) => anonimizar(frase, listas)
 describe('la frase que se guarda', () => {
   it.each([
     ['sacá el de Almacén Don Pepe', 'sacá el de [comercio]'],
-    ['asigná a Gabriel Medina los de Quebrachal', 'asigná a [persona] los de Quebrachal'],
-    ['los de gabriell', 'los de [persona]'],
+    ['asigná a Daniel Medina los de Quebrachal', 'asigná a [persona] los de Quebrachal'],
+    ['los de daniell', 'los de [persona]'],
     ['pasale los de Marta a juan paz', 'pasale los de [persona] a [persona]'],
     ['los de gonzalez', 'los de [persona]'],
     ['llamá al 387 555-1234', 'llamá al [numero]'],
@@ -42,16 +42,16 @@ describe('lo entendido', () => {
   const contexto = { filas: FILAS, pueblos: PUEBLOS, repartidores: REPARTIDORES, hoy: '2027-03-15' }
 
   it('va en claves e ids, sin nombres de personas', () => {
-    const e = entender('asigná los de Quebrachal a Gabriel', contexto)
+    const e = entender('asigná los de Quebrachal a Daniel', contexto)
     expect(resumenEntendido(e, listas)).toEqual({ accion: 'asignar', filtro: { pueblos: ['El Quebrachal'] }, destino: 'r-gab' })
   })
 
   it('lo no entendido también se tapa', () => {
-    expect(resumenEntendido({ ...entender(''), noEntendido: ['Gabriel', 'kinta'] }, listas).noEntendido).toEqual(['[persona]', 'kinta'])
+    expect(resumenEntendido({ ...entender(''), noEntendido: ['Daniel', 'kinta'] }, listas).noEntendido).toEqual(['[persona]', 'kinta'])
   })
 
   it('respeta los topes de la base', () => {
-    const e = entender('asigná los de Quebrachal a Gabriel', contexto)
+    const e = entender('asigná los de Quebrachal a Daniel', contexto)
     e.filtro.sumados = Array.from({ length: 500 }, (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`)
     const renglon = filaRegistro({
       id: 'r', idEmpresa: 'e', idUsuario: 'u', origen: 'boton', frase: 'x', entendido: e, resultado: 'ok',

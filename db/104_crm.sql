@@ -9,7 +9,7 @@
 --      guarda acá: `token_ref` es el nombre del secreto en Vault (regla 25).
 --   2. `crm_contactos`, `crm_conversaciones`, `crm_mensajes`, `crm_tickets`, `crm_parametros`.
 --   3. Acceso por permiso explícito en `perfiles.permisos`: 'crm' (operar) o 'crm_ver' (solo mirar; es lo
---      que tiene Javier en la demostración). El superadmin opera siempre. El rol solo NO da acceso: así un
+--      que tiene Carlos en la demostración). El superadmin opera siempre. El rol solo NO da acceso: así un
 --      encargado puede quedar en solo lectura.
 --   4. Lectura por RLS (`id_empresa in (select crm_empresas())`, regla 10) + RESTRICTIVE sin marketing.
 --      NINGUNA escritura directa desde el navegador: solo RPC que validan empresa, permiso y quién tiene

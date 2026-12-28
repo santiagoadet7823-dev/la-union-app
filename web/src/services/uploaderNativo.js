@@ -119,7 +119,7 @@ export async function iniciarUploaderNativo(cfg = null, { intervaloMs = NEAR_LIV
       //
       // 🩸 Acá va el techo de CAPTURA (`ACCURACY_CAPTURA_MAX_M`, 120 m) y NO el de confianza
       // (`ACCURACY_MAX_M`, 30 m). Hasta 1.13.2 iba el de 30 y el servicio nativo tiraba el 66 % de
-      // los fixes de Alejandro mercado, con el resultado de que 39,6 km de ruta no existieran en la
+      // los fixes de Marcelo campos, con el resultado de que 39,6 km de ruta no existieran en la
       // base. Lo que se captura y lo que se dibuja lleno son dos preguntas distintas: el techo de
       // 30 sigue vivo, del lado del dibujo (`limpiarTrazo`), decidiendo qué es línea y qué es
       // punteado. Ver el 🩸 de `ACCURACY_CAPTURA_MAX_M` en gpsConfig.js.

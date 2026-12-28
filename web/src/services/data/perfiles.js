@@ -37,7 +37,7 @@ export async function fetchPerfil(userId, { intentos = 3, timeoutMs = 8000 } = {
       // 🩸 supabase-js NO lanza ante un fallo de red o un 401: devuelve `{ data: null, error }`
       // (23/10/2026, plan 22). Ignorar el `error` hacía que "no pude consultar" pareciera "no tenés
       // perfil": el Gate mostraba "Tu cuenta está esperando permiso", el vendedor tocaba "Volver al
-      // ingreso" y tenía que entrar de nuevo con Google (Orlando, 6 logins en un día).
+      // ingreso" y tenía que entrar de nuevo con Google (Ricardo, 6 logins en un día).
       if (error) throw error
       return { data }
     } catch (e) {

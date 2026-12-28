@@ -148,7 +148,7 @@ describe('en la calle', () => {
     expect(t.ultimo().opciones).toEqual([])
 
     const reparto = armar({ lugar: 'reparto', enReparto: true })
-    await reparto.motor.enviar('asigná los de Quebrachal a Gabriel')
+    await reparto.motor.enviar('asigná los de Quebrachal a Daniel')
     await reparto.decir('Ciro está en la calle')
     expect(reparto.ultimo().texto).toContain('Ciro Vera está en la calle')
     expect(reparto.ultimo().opciones).toEqual([])

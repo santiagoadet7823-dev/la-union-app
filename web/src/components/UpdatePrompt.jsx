@@ -18,7 +18,7 @@ import { useBarraAbajo } from '../features/asistente/barras'
  * En nativo se chequea el APK PRIMERO: si hay reinstalación pendiente manda esa (trae también el
  * web nuevo), y así nunca se muestran los dos avisos a la vez. Si no, cae a la OTA.
  *
- * 🩸 LA DESCARGA DEL APK SE VE, SE CANCELA Y SE MINIMIZA (16/09/2026). Reporte textual de Gabriel:
+ * 🩸 LA DESCARGA DEL APK SE VE, SE CANCELA Y SE MINIMIZA (16/09/2026). Reporte textual de Daniel:
  * "el actualizar carga y carga como en un bucle". Lo que veía era el botón en "…" deshabilitado,
  * sin barra, sin ✕ (su bundle es de agosto) y sin forma de saber si los 22 MB avanzaban o no —
  * y con una rayita de señal, no avanzan. Cada reapertura arrancaba OTRA descarga sobre el mismo

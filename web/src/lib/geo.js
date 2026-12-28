@@ -49,13 +49,13 @@ function distPerpM(p, a, b, origen, cosLat) {
  *
  * Hipótesis: el cliente reportó "zonas con puntos" (manchas donde el vendedor estuvo parado), y
  * medido sobre la jornada del 10/08 el **58 % de los puntos de la flota** cae dentro de una parada
- * (Zura 89 %, Nelson rojas 87 %, Orlando chavez 70 %… Luis Mendoza 27 %). Parecía que este
+ * (Rivas 89 %, Walter luna 87 %, Ricardo molina 70 %… Tomas Herrera 27 %). Parecía que este
  * pre-pase las dejaba pasar enteras: con `epsilonM` 7 el piso es de 3,5 m y el jitter de un
  * teléfono con 20-25 m de precisión separa los puntos 10-25 m.
  *
  * Se implementó `umbral = max(minM, pisoDeRuido(ref, p))` y **se midió A/B en la PWA con la flota
  * entera: 351 paths / 717 vértices SIN el cambio, 352 / 719 CON él.** Cero efecto. Sobre el día de
- * Zura daba 32 → 26 vértices, y ése era el único caso que se movía.
+ * Rivas daba 32 → 26 vértices, y ése era el único caso que se movía.
  *
  * El motivo es que RDP y el corte por huecos YA parten el día en tramos cortos, así que a la
  * decimación nunca le llega una nube densa: la cadencia estando quieto entrega un punto cada
@@ -63,7 +63,7 @@ function distPerpM(p, a, b, origen, cosLat) {
  * que serviría si la cadencia volviera a bajar — pero hoy no.
  *
  * **Y las "zonas con puntos" eran otra cosa**: los CONECTORES punteados que dejaba el corte de
- * 45 s (Agustin llegó a 267 en un día), ya resueltos con el piso de distancia de `HUECO_DUDOSO_MS`.
+ * 45 s (Martin llegó a 267 en un día), ya resueltos con el piso de distancia de `HUECO_DUDOSO_MS`.
  */
 function decimarPorDistancia(points, minM) {
   const n = points.length
@@ -167,7 +167,7 @@ export const HUECO_MS = 4 * 60000
  * 🩸 EL HUECO DUDOSO (10/08/2026) — "no sabemos" dibujado como si supiéramos.
  *
  * El cliente reportó que el trazo "salta calles" en tres vendedores. NO era el snap inventando: con
- * el `fraccionCiega` real, Gabriel ya iba **72 % crudo** y Javier **57 %**, o sea que la guarda del
+ * el `fraccionCiega` real, Daniel ya iba **72 % crudo** y Carlos **57 %**, o sea que la guarda del
  * snap ya los estaba rechazando. Lo que cruzaba manzanas eran las RECTAS DEL CRUDO.
  *
  * La causa es que la pregunta *"¿sabemos qué pasó en el medio?"* estaba contestada con dos números
@@ -175,7 +175,7 @@ export const HUECO_MS = 4 * 60000
  * rutearlo, pero el dibujo recién cortaba a los 4 minutos. Entre esos dos valores el mapa trazaba
  * una recta LLENA — el snap decía "no sé" y el dibujo decía "fue por acá", y ganaba el que miente.
  *
- * Medido: el **45 %** de los km dibujados de Gabriel (10/08) y de Javier (08/08) caía en esa franja,
+ * Medido: el **45 %** de los km dibujados de Daniel (10/08) y de Carlos (08/08) caía en esa franja,
  * y la recta más larga de esa clase medía **3.839 m**.
  *
  * Un hueco dudoso NO parte el recorrido (para eso está `HUECO_MS`): parte solo el DIBUJO. El tramo
@@ -187,16 +187,16 @@ export const HUECO_MS = 4 * 60000
  * desplazamiento ocurrió de verdad; lo único que deja de afirmarse es POR DÓNDE.
  *
  * Medido con el código real sobre dos días guardados, y discrimina:
- *   Gabriel tevez 10/08 → 45 % del dibujo pasa a punteado (3,415 km, 40 conectores). km: 7,812 sin cambio.
- *   Agustin Vasquez 10/08 (día sano, control) → 2 % (0,115 km). km: 7,084 sin cambio.
+ *   Daniel ponce 10/08 → 45 % del dibujo pasa a punteado (3,415 km, 40 conectores). km: 7,812 sin cambio.
+ *   Martin Gimenez 10/08 (día sano, control) → 2 % (0,115 km). km: 7,084 sin cambio.
  *
  * ⚠️ Vale 45.000 porque es `HUECO_CIEGO_MS` de `segmentar.ts:109`. Son dos constantes en dos runtimes
  * (Deno vs. el bundle) que no pueden compartir módulo: si se cambia una, cambiar la otra.
  *
  * 🩸 Y EL CORTE NECESITA DOS CONDICIONES, NO UNA (10/08/2026, esa misma tarde). Con solo el tiempo,
  * el corte disparaba sobre saltos que no habían recorrido NADA. Medido sobre la jornada del 10/08,
- * cortes de menos de 9 m sobre el total de cortes dudosos: Alejandro mercado 27 de 27, Orlando
- * chavez 42 de 43, **Agustin Vasquez 181 de 189** — y Agustin es el equipo más sano del parque, con
+ * cortes de menos de 9 m sobre el total de cortes dudosos: Marcelo campos 27 de 27, Ricardo
+ * molina 42 de 43, **Martin Gimenez 181 de 189** — y Martin es el equipo más sano del parque, con
  * CERO metros dudosos de 50 m o más. O sea: el trazo del vendedor que mejor funciona quedaba picado
  * en 189 pedazos por saltos de 3 metros.
  *
@@ -206,11 +206,11 @@ export const HUECO_MS = 4 * 60000
  * Una recta de 3 metros no cruza una manzana: no hay ninguna mentira que prevenir, solo confeti.
  * Se le agrega el piso de `MIN_MOVE_M` (9 m) — la MISMA constante del piso de `kmDePuntos` y del
  * filtro de captura del servicio nativo: por debajo de eso el teléfono considera que no se movió,
- * así que no hay camino que afirmar. Lo que sí tiene distancia real sigue punteado entero (Gabriel
- * tevez conserva sus 6,8 km, Javier 2,3 km, Luis Mendoza 1,2 km).
+ * así que no hay camino que afirmar. Lo que sí tiene distancia real sigue punteado entero (Daniel
+ * ponce conserva sus 6,8 km, Carlos 2,3 km, Tomas Herrera 1,2 km).
  *
- * Efecto medido sobre el 10/08: Agustin 189 → 8 cortes, Orlando 43 → 1, Zura 74 → 4, Alejandro
- * 27 → 0, Nelson rojas 86 → 6, Javier 119 → 22, Luis 69 → 14, Gabriel tevez 123 → 63.
+ * Efecto medido sobre el 10/08: Martin 189 → 8 cortes, Ricardo 43 → 1, Rivas 74 → 4, Marcelo
+ * 27 → 0, Walter luna 86 → 6, Carlos 119 → 22, Tomas 69 → 14, Daniel ponce 123 → 63.
  *
  * ⚠️ Esto NO toca los 45.000: el umbral de TIEMPO sigue espejando a `segmentar.ts` y la Edge
  * Function no se toca. Del lado del snap la guarda ya era inmune por construcción — un hop ciego de
@@ -222,13 +222,13 @@ export const HUECO_MS = 4 * 60000
  * mapa para volver a prenderlo. El corte por hueco dudoso está comentado en `limpiarTrazo`; para
  * restaurarlo alcanza con descomentar esa rama.
  *
- * QUÉ PASÓ. El cliente reportó que el recorrido de Gabriel Tevez "está todo en puntos" y pidió
+ * QUÉ PASÓ. El cliente reportó que el recorrido de Daniel Ponce "está todo en puntos" y pidió
  * sacarlo, diciendo que le borra trazos. Se midió antes de tocar nada, sobre su jornada del 13/08:
  *
  *   · NO borra recorrido: solo el 0,7 % de sus puntos cae en segmentos de 1 punto (los únicos que
  *     no se dibujan). Los km tampoco cambian — salen de `puntos`. En eso el diagnóstico era erróneo.
  *   · PERO la percepción era correcta: su día quedaba partido en **31 segmentos** de ~10 puntos
- *     contra 4 de Orlando y 3 de Agustin el mismo día, y el **80 % de sus km** caía en los conectores
+ *     contra 4 de Ricardo y 3 de Martin el mismo día, y el **80 % de sus km** caía en los conectores
  *     punteados. Visualmente es un trazo de puntos, porque los pedazos sólidos son cortos y el
  *     movimiento ocurre justo en los saltos.
  *   · La causa de fondo NO es esta guarda: sus puntos están a 32,5 s de mediana y 58,5 s en el p90
@@ -237,11 +237,11 @@ export const HUECO_MS = 4 * 60000
  *
  * EFECTO MEDIDO ANTES DE PUBLICARLO, sobre la jornada real del 13/08 (no sintética):
  *
- *   Gabriel tevez   32 → 3 segmentos · 3,39 km pasan a línea llena · recta más larga nueva:  237 m
- *   Javier          16 → 7           · 1,29 km                     ·                         304 m
- *   Luis Mendoza     9 → 3           · 0,62 km                     ·                         178 m
- *   Agustin (control) 3 → 1          · 0,11 km                     ·                          55 m
- *   Orlando (control) 4 → 4          · sin cambios                 ·                           —
+ *   Daniel ponce   32 → 3 segmentos · 3,39 km pasan a línea llena · recta más larga nueva:  237 m
+ *   Carlos          16 → 7           · 1,29 km                     ·                         304 m
+ *   Tomas Herrera     9 → 3           · 0,62 km                     ·                         178 m
+ *   Martin (control) 3 → 1          · 0,11 km                     ·                          55 m
+ *   Ricardo (control) 4 → 4          · sin cambios                 ·                           —
  *
  * 🩸 LO QUE HAY QUE ESPERAR, y quedó advertido antes de hacerlo: esta guarda entró el 10/08 porque
  * el mismo cliente reportó que **"el trazo salta calles"**. Sacarla vuelve a dibujar rectas llenas
@@ -256,7 +256,7 @@ export const HUECO_MS = 4 * 60000
  * Si el "salta calles" vuelve igual, **la respuesta correcta NO es volver a picar el trazo**: es
  * acercar los puntos en el TIEMPO —bajarle el latido de cortesía a quien camina, por perfil de
  * usuario (`db/39`)— para que no haya huecos que tapar. Está identificado y medido: los puntos de
- * Gabriel están a 32,5 s porque los dispara el keepalive de 30 s, no el movimiento.
+ * Daniel están a 32,5 s porque los dispara el keepalive de 30 s, no el movimiento.
  * ═══════════════════════════════════════════════════════════════════════════════════════════════
  */
 export const HUECO_DUDOSO_MS = 45000
@@ -272,22 +272,22 @@ export const HUECO_DUDOSO_MS = 45000
  * 10/08 CON EL ANCLA (que es lo que hace el código; ver `kmDePuntos`), σ combinada = √(σ₁²+σ₂²),
  * k = 0,75:
  *
- *   Agustin Vasquez  σ̄ 2,7 m  · 51,88 → 51,85 km →  −0,1 %   ← no lo toca
- *   Javier           σ̄ 16,5 m · 66,62 → 65,81 km →  −1,2 %   ← no lo toca
- *   Orlando chavez   σ̄ 12,4 m ·  6,93 →  6,56 km →  −5,4 %
- *   Gabriel tevez    σ̄ 16,9 m · 17,12 → 16,00 km →  −6,6 %
- *   Luis Mendoza     σ̄ 21,4 m · 14,45 → 12,68 km → −12,3 %
- *   Alejandro merc.  σ̄ 23,4 m · 14,55 → 12,45 km → −14,4 %
- *   Nelson rojas     σ̄ 20,7 m ·  8,51 →  6,96 km → −18,1 %
- *   Zura             σ̄ 21,7 m ·  1,32 →  0,94 km → −28,9 %   ← no se movió en todo el día
+ *   Martin Gimenez  σ̄ 2,7 m  · 51,88 → 51,85 km →  −0,1 %   ← no lo toca
+ *   Carlos           σ̄ 16,5 m · 66,62 → 65,81 km →  −1,2 %   ← no lo toca
+ *   Ricardo molina   σ̄ 12,4 m ·  6,93 →  6,56 km →  −5,4 %
+ *   Daniel ponce    σ̄ 16,9 m · 17,12 → 16,00 km →  −6,6 %
+ *   Tomas Herrera     σ̄ 21,4 m · 14,45 → 12,68 km → −12,3 %
+ *   Marcelo camp.  σ̄ 23,4 m · 14,55 → 12,45 km → −14,4 %
+ *   Walter luna     σ̄ 20,7 m ·  8,51 →  6,96 km → −18,1 %
+ *   Rivas             σ̄ 21,7 m ·  1,32 →  0,94 km → −28,9 %   ← no se movió en todo el día
  *
  * **Que discrimine es la prueba de que está bien**: un filtro que recorta parejo estaría comiendo
  * datos buenos. Éste deja intactos a los dos que de verdad viajaron y recorta a los que estuvieron
  * parados. En la ventana de monitoreo de 33 min (19:04-19:37) la separación es aún más cruda:
- * Orlando 231 m de jitter contra 21 m de movimiento real; Gabriel 119 contra 13.
+ * Ricardo 231 m de jitter contra 21 m de movimiento real; Daniel 119 contra 13.
  *
- * ⚠️ **Sin el ancla los recortes se DUPLICAN y son falsos** (Orlando daría −21,8 % en vez de
- * −5,4 %; Zura −40,7 % en vez de −28,9 %). Medir hop por hop cuenta como ruido cada pedacito de un
+ * ⚠️ **Sin el ancla los recortes se DUPLICAN y son falsos** (Ricardo daría −21,8 % en vez de
+ * −5,4 %; Rivas −40,7 % en vez de −28,9 %). Medir hop por hop cuenta como ruido cada pedacito de un
  * desplazamiento real que se hizo de a poco. Es la cota superior, no el efecto.
  *
  * `k = 0,75` y no 1: a 1σ empieza a comerse caminatas lentas en teléfonos malos, y el criterio del
@@ -326,8 +326,8 @@ export function pisoDeRuido(a, b) {
  * también en un punto de cortesía, así que persigue al ruido en vez de sujetarlo) y se corrige en
  * el próximo APK. Este piso corrige el NÚMERO mientras tanto, y además arregla el histórico.
  *
- * Medido con el piso de 9 m sobre 6 días: Zura 10/08 baja 26 % (0,45 de 1,75 km), Nelson rojas
- * 08/08 19 %, Emanuel Arias 06/08 16 %, Gabriel tevez 10/08 13 %.
+ * Medido con el piso de 9 m sobre 6 días: Rivas 10/08 baja 26 % (0,45 de 1,75 km), Walter luna
+ * 08/08 19 %, Ezequiel Soto 06/08 16 %, Daniel ponce 10/08 13 %.
  *
  * ⚠️ Se usa `MIN_MOVE_M` (9, el umbral a pie) y NO el del modo: es el piso más conservador de los
  * tres, así que nunca descarta un desplazamiento que el teléfono consideró movimiento real.
@@ -361,12 +361,12 @@ export const HUECO_M = 800
  * jornada del 12/08, separando los metros dibujados por carril:
  *
  *                    línea llena (GPS puro)      punteado (triangulado)
- *   Javier              8.486 m · 21 m/tramo      32.951 m (80 %) · 141 m/tramo · el mayor 4.174 m
- *   Luis Mendoza        5.051 m                    9.474 m (65 %) · 13 tramos > 150 m
- *   Gabriel tevez      11.931 m                    4.173 m (26 %) ·  8 tramos > 150 m
- *   Orlando · Agustin  32.323 · 50.054 m                    0
+ *   Carlos              8.486 m · 21 m/tramo      32.951 m (80 %) · 141 m/tramo · el mayor 4.174 m
+ *   Tomas Herrera        5.051 m                    9.474 m (65 %) · 13 tramos > 150 m
+ *   Daniel ponce      11.931 m                    4.173 m (26 %) ·  8 tramos > 150 m
+ *   Ricardo · Martin  32.323 · 50.054 m                    0
  *
- * O sea: **el 80 % de los metros que se dibujaban de Javier salían del carril triangulado**, y su
+ * O sea: **el 80 % de los metros que se dibujaban de Carlos salían del carril triangulado**, y su
  * línea de GPS puro promedia 21 m por tramo — ésa nunca estuvo mal. Lo que cruzaba las manzanas eran
  * las rectas del punteado.
  *
@@ -402,15 +402,15 @@ export const APROX_MAX_TRAMO_M = 150
    127 km (regla 22-bis), no para esto.
 
    Medido sobre la jornada del 10/08: **19 pinchos, 1.964 metros falsos**, 12 de ellos de un solo
-   teléfono (Luis Mendoza). Y de dónde salen, que es lo que decide el arreglo:
+   teléfono (Tomas Herrera). Y de dónde salen, que es lo que decide el arreglo:
 
      precisión 0-15 m  → 46,1 % de los puntos →  0 % de los pinchos
      precisión 15-20 m → 22,3 % de los puntos → 10,5 %
      precisión 20-30 m → 31,6 % de los puntos → 89,5 %   ← acá están
 
    ⚠️ **Y la salida NO es bajar `ACCURACY_MAX_M`**, aunque la tabla lo sugiera. Medido: con techo
-   20 m, Alejandro mercado pierde el **75,1 %** de sus puntos, Zura 62 %, Nelson rojas 61,9 % y
-   Luis Mendoza 60 % — les vacía el recorrido. La regla 18 tiene razón y esta medición la confirma
+   20 m, Marcelo campos pierde el **75,1 %** de sus puntos, Rivas 62 %, Walter luna 61,9 % y
+   Tomas Herrera 60 % — les vacía el recorrido. La regla 18 tiene razón y esta medición la confirma
    en vez de contradecirla. Por eso el filtro es GEOMÉTRICO: ataca la forma del glitch, no la banda
    de precisión donde vive, y así no le cuesta un punto legítimo a nadie.
 
@@ -527,7 +527,7 @@ export function limpiarTrazo(points) {
     if (Number(p.accuracy) > ACCURACY_MAX_M) {
       // 🩸 Se corta el tramo si el salto hasta este punto pasa de APROX_MAX_TRAMO_M: unir con una
       // recta dos fixes de ±100 m separados por kilómetros no es un trazo impreciso, es una
-      // invención — y era el 80 % de los metros que se dibujaban de Javier. Ver el 🩸 de la
+      // invención — y era el 80 % de los metros que se dibujaban de Carlos. Ver el 🩸 de la
       // constante. El punto NO se descarta: arranca un tramo nuevo, así se sigue viendo dónde
       // estuvo y solo se deja de afirmar el camino entre uno y otro.
       const anterior = aprox.length ? aprox[aprox.length - 1] : ult

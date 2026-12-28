@@ -9,8 +9,8 @@ const HOY = '2027-03-17' // miércoles
 const PERSONAS = [
   { id: 'v-paz', nombre: 'Juan Paz', rol: 'vendedor' },
   { id: 'v-per', nombre: 'Juan Pérez', rol: 'vendedor' },
-  { id: 'v-agu', nombre: 'Agustín Vera', rol: 'vendedor' },
-  { id: 'v-orl', nombre: 'Orlando Sosa', rol: 'vendedor' },
+  { id: 'v-agu', nombre: 'Martín Vera', rol: 'vendedor' },
+  { id: 'v-orl', nombre: 'Ricardo Sosa', rol: 'vendedor' },
   { id: 'v-mar', nombre: 'Marta Gonzales', rol: 'encargado' },
 ]
 const de = (frase, extra) => entenderConsulta(frase, { hoy: HOY, personas: PERSONAS, ...extra })
@@ -56,17 +56,17 @@ describe('las preguntas de todos los días', () => {
   })
 
   it.each([
-    ['cuánto vendió Agustín en los últimos 7 días', 'ventas', 'v-agu'],
-    ['cuanto lleva vendido agustin esta semana', 'ventas', 'v-agu'],
+    ['cuánto vendió Martín en los últimos 7 días', 'ventas', 'v-agu'],
+    ['cuanto lleva vendido martin esta semana', 'ventas', 'v-agu'],
     ['cuanto vendio marta gonzalez ayer', 'ventas', 'v-mar'],
-    ['cuanto vendio orlando sosa ayer', 'ventas', 'v-orl'],
-    ['cuántos pedidos tomó orlando hoy', 'ventas', 'v-orl'],
-    ['pedidos de orlando de hoy', 'ventas', 'v-orl'],
-    ['Cuáles son los productos menos vendidos por agustin vera', 'mas_vendido', 'v-agu'],
-    ['el producto mas vendido de orlando', 'mas_vendido', 'v-orl'],
-    ['que vende mas orlando', 'mas_vendido', 'v-orl'],
-    ['a que hora arranca orlando', 'primero', 'v-orl'],
-    ['a que hora arranco agustin ayer', 'primero', 'v-agu'],
+    ['cuanto vendio ricardo sosa ayer', 'ventas', 'v-orl'],
+    ['cuántos pedidos tomó ricardo hoy', 'ventas', 'v-orl'],
+    ['pedidos de ricardo de hoy', 'ventas', 'v-orl'],
+    ['Cuáles son los productos menos vendidos por martin vera', 'mas_vendido', 'v-agu'],
+    ['el producto mas vendido de ricardo', 'mas_vendido', 'v-orl'],
+    ['que vende mas ricardo', 'mas_vendido', 'v-orl'],
+    ['a que hora arranca ricardo', 'primero', 'v-orl'],
+    ['a que hora arranco martin ayer', 'primero', 'v-agu'],
     ['Cuántos clientes tocaba hoy Juan Paz sin visitar hoy', 'sin_visitar', 'v-paz'],
     ['juan perez sin visitar todavía hoy', 'sin_visitar', 'v-per'],
     ['a quién no visitó Marta', 'sin_visitar', 'v-mar'],
@@ -235,7 +235,7 @@ describe('las personas', () => {
   })
 
   it('dos personas distintas no se contestan juntas', () => {
-    expect(de('ventas de orlando y agustin')).toMatchObject({ varias: true })
+    expect(de('ventas de ricardo y martin')).toMatchObject({ varias: true })
   })
 
   it('alguien que no está en el equipo queda como no encontrado', () => {
@@ -249,7 +249,7 @@ describe('lo que sobra no se ignora', () => {
     ['ventas sin bebidas', 'rubros', 'sin bebidas'],
     ['sin comprar en Las Lajitas', 'sin_comprar', 'Lajitas'],
     ['lo más vendido de bebidas', 'mas_vendido', 'bebidas'],
-    ['ventas menos las de orlando', 'ventas', 'menos'],
+    ['ventas menos las de ricardo', 'ventas', 'menos'],
     ['pedido 677 de Ramiro', 'pedido', 'Ramiro'],
     ['ventas de hace 3 dias', 'rubros', 'hace 3 dias'],
   ])('«%s» → %s con «%s»', (frase, tipo, buscado) => {
@@ -317,7 +317,7 @@ describe('el día del mes', () => {
   })
 
   it('con una persona, y para el primer pedido', () => {
-    expect(de('que vendió Orlando el 5')).toMatchObject({ tipo: 'ventas', persona: { id: 'v-orl' }, periodo: { desde: '2027-03-05' } })
+    expect(de('que vendió Ricardo el 5')).toMatchObject({ tipo: 'ventas', persona: { id: 'v-orl' }, periodo: { desde: '2027-03-05' } })
     expect(de('el primer pedido del 5')).toMatchObject({ tipo: 'primero', periodo: { desde: '2027-03-05' } })
   })
 
@@ -347,7 +347,7 @@ describe('cómo vamos', () => {
   })
 
   it('de una persona, o por vendedor', () => {
-    expect(de('cuánto hizo Orlando hoy')).toMatchObject({ tipo: 'ventas', persona: { id: 'v-orl' }, buscado: '' })
+    expect(de('cuánto hizo Ricardo hoy')).toMatchObject({ tipo: 'ventas', persona: { id: 'v-orl' }, buscado: '' })
     expect(de('cuánto hizo cada uno hoy')).toMatchObject({ tipo: 'vendedores' })
     expect(de('como venimos por vendedor este mes')).toMatchObject({ tipo: 'vendedores' })
   })
@@ -379,8 +379,8 @@ describe('lo que la app no tiene', () => {
     ['cuenta corriente', 'cobranzas'],
     ['cuentas corrientes atrasadas', 'cobranzas'],
     ['cuanto cobramos hoy', 'cobranzas'],
-    ['cuanto cobra de sueldo agustin', 'sueldos'],
-    ['cuanto le toca de comision a agustin', 'sueldos'],
+    ['cuanto cobra de sueldo martin', 'sueldos'],
+    ['cuanto le toca de comision a martin', 'sueldos'],
     ['sueldos', 'sueldos'],
   ])('«%s» → %s', (frase, dato) => {
     expect(de(frase)).toMatchObject({ tipo: 'sin_dato', dato })
@@ -475,7 +475,7 @@ describe('en Reparto del día, sólo lo que no puede ser para Reparto', () => {
     'cuanto sale el camion',
     'hay oferta en yerba',
     'mostrame los de Gaona',
-    'asigná los de Quebrachal a Gabriel',
+    'asigná los de Quebrachal a Daniel',
     'sacá el 677, no entró',
     'sin repartidor',
     'los de prioridad',

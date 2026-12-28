@@ -3,7 +3,7 @@
  *
  * EL PROBLEMA QUE RESUELVE (18/08/2026): en inmersivo se toca a una persona y se ve su recorrido,
  * pero para saber DÓNDE paró hay que cazar los carteles sobre el trazo — que son chiquitos, se
- * pisan entre sí y en una jornada de 35 paradas (Gabriel, 17/08) es imposible recorrerlos uno por
+ * pisan entre sí y en una jornada de 35 paradas (Daniel, 17/08) es imposible recorrerlos uno por
  * uno. Esta tira es la lista de paradas reducida a lo que entra sobre un mapa, y sobre todo es la
  * forma de VIAJAR por ellas: tocás la 3 y la cámara va a la 3.
  *

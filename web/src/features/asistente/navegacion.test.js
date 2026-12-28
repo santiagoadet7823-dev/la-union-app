@@ -52,7 +52,7 @@ describe('las frases, con y sin tildes', () => {
     'mostrame los de Gaona',
     'clientes sin comprar hace 30 días',
     'abrí el 677',
-    'qué lleva Gabriel',
+    'qué lleva Daniel',
     'sacá el pedido 677',
     'ventas de hoy',
     '',
@@ -71,8 +71,8 @@ describe('las frases, con y sin tildes', () => {
 
 describe('las frases de Reparto dichas en otra pantalla', () => {
   it.each([
-    'asigná los de Quebrachal a Gabriel',
-    'asigna los de quebrachal a gabriel',
+    'asigná los de Quebrachal a Daniel',
+    'asigna los de quebrachal a daniel',
     'sacá el 677',
     'saca el 11677, no entró',
     'sin repartidor',

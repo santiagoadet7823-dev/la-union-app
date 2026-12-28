@@ -10,15 +10,15 @@ import {
  * POR QUÉ EXISTE
  * ─────────────────────────────────────────────────────────────────────────────
  * El pedido fue "forzar GPS cada 5 s a usuarios específicos desde el panel". Medido antes de
- * escribirlo (jornadas del 12 y 13/08, con Agustin y Orlando como control), el parque tiene DOS
+ * escribirlo (jornadas del 12 y 13/08, con Martin y Ricardo como control), el parque tiene DOS
  * problemas que el síntoma mezcla:
  *
- *   · Gabriel y Eduardo están CLAVADOS EN LA CADENCIA LENTA de 30 s: Activity Recognition los
+ *   · Daniel y Roberto están CLAVADOS EN LA CADENCIA LENTA de 30 s: Activity Recognition los
  *     declara "quieto" y caminando nunca cruzan VEL_UMBRAL_MPS, así que jamás entran en la rápida.
  *     Y a 30 s **un solo fix perdido ya son 60 s de hueco** (regla 49) — de ahí sus 89 y 29 huecos
- *     de más de un minuto contra los 3 de Agustin. Acá forzar la cadencia cambia algo real.
- *   · Javier y Luis YA corren a 4 s. Su limitante es la precisión (Javier: 174 fixes sub-5 m en
- *     2.353; Agustin: 5.555 en 5.642, mismo día y misma ciudad). Para ellos esto no debería mover
+ *     de más de un minuto contra los 3 de Martin. Acá forzar la cadencia cambia algo real.
+ *   · Carlos y Tomas YA corren a 4 s. Su limitante es la precisión (Carlos: 174 fixes sub-5 m en
+ *     2.353; Martin: 5.555 en 5.642, mismo día y misma ciudad). Para ellos esto no debería mover
  *     la aguja, y está dicho de antemano a propósito: es lo que hace falsificable la prueba.
  *
  * ─────────────────────────────────────────────────────────────────────────────
@@ -36,7 +36,7 @@ import {
 // ─────────────────────────────────────────────────────────────────────────────
 // Clamps. Los dos números tienen motivo, no son redondeo.
 // ─────────────────────────────────────────────────────────────────────────────
-// Piso de 2 s: es el valor que ya corre Orlando (NEAR_LIVE_RAPIDO_MS) y el más agresivo que el parque
+// Piso de 2 s: es el valor que ya corre Ricardo (NEAR_LIVE_RAPIDO_MS) y el más agresivo que el parque
 // tiene probado. Techo de 60 s: más que eso ya no es "rastreo", y el keepalive de cortesía
 // (STATIONARY_KEEPALIVE_MS, 30 s) haría casi todo el trabajo igual.
 const INTERVALO_S_MIN = 2
@@ -46,7 +46,7 @@ const INTERVALO_S_MAX = 60
 // simplificarTrazo con épsilon 7 m, y el detector de paradas por medianas) dejan de alcanzar. Está
 // argumentado en gpsConfig.js sobre MIN_MOVE_M.
 //
-// ⚠️ Y ojo con la intuición al usar esto: para Gabriel el ajuste útil es HACIA ARRIBA, no hacia
+// ⚠️ Y ojo con la intuición al usar esto: para Daniel el ajuste útil es HACIA ARRIBA, no hacia
 // abajo. Su accuracy p50 es 15,9 m, así que un umbral de 9 m está POR DEBAJO de su propio ruido:
 // cada fix "se movió" aunque esté parado. Por eso el rango llega hasta 100.
 const MIN_MOVE_MIN = 9
@@ -57,17 +57,17 @@ const MIN_MOVE_MAX = 100
  * con el GNSS degradado, y nació de un hallazgo incómodo: **el `modo: simple` les apagaba la única
  * red que podía taparlos** (ver `SIN_TRIANGULAR_MS`, abajo).
  *
- * El caso, medido sobre 5 días de Javier: **7 tramos de entre 21 y 27 km con CERO puntos**, de 26 a
+ * El caso, medido sobre 5 días de Carlos: **7 tramos de entre 21 y 27 km con CERO puntos**, de 26 a
  * 41 minutos cada uno, siempre el mismo corredor. No es el filtro de movimiento (a 50 km/h cualquier
  * fix supera los 50 m y se guarda: cero puntos ⇒ no llegó ni un fix) ni la falta de internet
- * (**Orlando graba el medio de ese mismo corredor con 3.621 puntos a 1,5 m**, y 1,5 m es GNSS puro,
- * que no usa internet). Es su chip: en ese corredor Javier promedia **46,9 m** contra los 1,5 de
- * Orlando. Su propio servicio registró un silencio de **38,8 min** — estuvo despierto y no le llegó
+ * (**Ricardo graba el medio de ese mismo corredor con 3.621 puntos a 1,5 m**, y 1,5 m es GNSS puro,
+ * que no usa internet). Es su chip: en ese corredor Carlos promedia **46,9 m** contra los 1,5 de
+ * Ricardo. Su propio servicio registró un silencio de **38,8 min** — estuvo despierto y no le llegó
  * nada.
  *
  * Piso = `SILENCIO_MS` (el default de producción): por debajo del valor global no tiene sentido, y
  * bajarlo es justo lo que se midió mal el 12/08 — con 150 s el respaldo se encendía por HIPOS y le
- * metió a Javier 170 puntos triangulados en **46 tramos punteados sueltos**, que es el "muchos
+ * metió a Carlos 170 puntos triangulados en **46 tramos punteados sueltos**, que es el "muchos
  * puntos y no trazos" que reportó el cliente.
  *
  * Techo de 900 s (15 min) porque más que eso ya no tapa nada: el respaldo llegaría cuando el tramo
@@ -94,10 +94,10 @@ export const MODOS = ['auto', 'intensivo', 'ahorro', 'simple']
  *     ⚠️ **Desde el 17/08/2026 esto se puede revertir por persona con `silencio_s`**, y para los
  *     teléfonos con el GNSS degradado hay que hacerlo: apagarles el respaldo es dejarlos sin nada
  *     durante los 25 km en que su chip no entrega. Ver el 🩸 de `SILENCIO_S_MIN`.
- *     Medido el 13/08: le metió a Javier 16 puntos de ~100 m de precisión, que valen para "por acá
+ *     Medido el 13/08: le metió a Carlos 16 puntos de ~100 m de precisión, que valen para "por acá
  *     anduvo" y para nada más, y son los que pican el trazo en tramos punteados sueltos.
  *
- * ⚠️ LO QUE **NO** ARREGLA, y quedó dicho antes de aplicarlo: el problema grande de Javier ese día
+ * ⚠️ LO QUE **NO** ARREGLA, y quedó dicho antes de aplicarlo: el problema grande de Carlos ese día
  * fueron **dos tramos de ruta de 25,7 y 21,1 km sin UN SOLO punto**. Eso no fue un filtro: su
  * `fix_desc_salto` del día es **0** y el latido de cortesía guarda cada 30 s aunque no te muevas, así
  * que si hubiera llegado un fix habría ~56 puntos en esos 28 minutos. Hay cero. **El chip no entregó

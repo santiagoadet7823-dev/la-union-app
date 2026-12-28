@@ -6,7 +6,7 @@
 -- ── 1. fix_desc_precision_racha ─────────────────────────────────────────────────────────────────
 -- `fix_desc_precision` dice cuántos fixes se tiraron EN TOTAL, y eso no distingue el goteo normal
 -- (un fix malo suelto entre buenos) de la falla que costó 39,6 km de ruta: una RACHA entera sin un
--- solo fix usable. Alejandro mercado el 11/08 tenía 66 % de descarte y `gps_silencio_max_ms` de
+-- solo fix usable. Marcelo campos el 11/08 tenía 66 % de descarte y `gps_silencio_max_ms` de
 -- 0,3 min — ninguno de los dos números decía que había estado media hora sin poder guardar nada.
 -- Un número alto acá con silencio bajo = los fixes llegan y ninguno sirve.
 alter table public.estado_dispositivo
@@ -21,7 +21,7 @@ comment on column public.estado_dispositivo.fix_desc_precision_racha is
 -- eran de las 07:37, 09:05, 09:47 y 11:17 mientras esos mismos cuatro teléfonos seguían subiendo
 -- puntos hasta las 14:45 por el carril nativo. O sea que **justo cuando un teléfono falla, el
 -- diagnóstico deja de llegar**, y una tabla que compara contadores entre personas está comparando
--- cortes de horas distintas sin decirlo (Orlando a las 07:37 daba 30 % de descarte; al cierre, 0 %).
+-- cortes de horas distintas sin decirlo (Ricardo a las 07:37 daba 30 % de descarte; al cierre, 0 %).
 --
 -- Desde 1.13.3 los escribe también `ingest-posiciones`, que corre con cada lote (cada 5-10 s con
 -- red), y sella este timestamp del lado del servidor.
