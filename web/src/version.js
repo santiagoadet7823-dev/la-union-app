@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.18'   // 28/12/2026: ventana flotante del asistente en toda la app (plan 59 §14, parte 1)
+export const APP_VERSION = '1.46.19'   // 28/12/2026: la ventana del asistente contesta ventas, pedidos, clientes y precios (plan 59 §14, parte 2)
