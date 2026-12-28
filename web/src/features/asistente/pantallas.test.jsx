@@ -100,7 +100,7 @@ describe('quién ve el botón flotante', () => {
 function armar({ lugar = 'clientes', enReparto = false } = {}) {
   const m = montar()
   const tienda = crearTienda()
-  const nombres = { clientes: 'Clientes', pedidos: 'Pedidos', reparto: 'Reparto del día', zonas: 'Zonas', dash: 'Dashboard', catalogo: 'Catálogo' }
+  const nombres = { clientes: 'Clientes', pedidos: 'Pedidos', reparto: 'Reparto del día', zonas: 'Zonas', dash: 'Dashboard', catalogo: 'Catálogo', informes: 'Informes', mapa: 'Mapa', usuarios: 'Equipo', equipo: 'Equipo', jornada: 'Mi jornada' }
   const id = {}
   const estar = (clave) => tienda.ponerLugar(id, { clave, nombre: nombres[clave], ir: () => {} })
   const datos = { rol: 'superadmin', permisos: [], idEmpresa: 'emp', idUsuario: 'u1', esTodas: false, equipo: [], quien: 'Nora', comercios: [], movil: false }
@@ -128,14 +128,15 @@ describe('la ventana', () => {
   })
 
   it('en una pantalla sin consultas propias ofrece llevar', () => {
-    const salida = armar({ lugar: 'zonas' }).ver()
-    expect(salida).toContain('Contesto ventas, pedidos, clientes y precios, y te llevo a las pantallas de tu menú.')
+    const salida = armar({ lugar: 'informes' }).ver()
+    expect(salida).toContain('Contesto ventas, pedidos, clientes, precios, el equipo y las zonas, y te llevo a las pantallas de tu menú.')
     expect(salida).toContain('placeholder="Escribí tu consulta"')
     expect(salida).toContain('aria-label="Llevame a"')
     expect(salida).toContain('>Reparto del día<')
     expect(salida).toContain('>Clientes<')
     expect(salida).not.toContain('Los de prioridad')
     expect(salida).not.toContain('Ver la demostración')
+    expect(salida).toContain('>Lo que pregunté<')
   })
 
   it.each([
@@ -143,6 +144,11 @@ describe('la ventana', () => {
     ['clientes', ['Sin comprar hace 30 días', 'Sin visitar esta semana', 'Buscar un comercio']],
     ['dash', ['Ventas de hoy', 'Ventas de la semana', 'Por vendedor', 'Por rubro', 'Lo más vendido']],
     ['catalogo', ['Precio de un artículo']],
+    ['mapa', ['En la calle ahora', 'Avisos abiertos', 'Visitas de hoy', 'El día de…']],
+    ['usuarios', ['Cómo viene el equipo', 'Pedidos lejos del comercio', 'Avisos de la semana', 'El día de…']],
+    ['equipo', ['Cómo viene el equipo', 'El día de…']],
+    ['zonas', ['Análisis de zonas', 'Una zona…']],
+    ['jornada', ['Mi día', 'Sin visitar hoy']],
   ])('en %s van sus consultas en lugar de «Llevame a»', (lugar, botones) => {
     const salida = armar({ lugar }).ver()
     for (const boton of botones) expect(salida).toContain(`>${boton}<`)
@@ -155,6 +161,7 @@ describe('la ventana', () => {
     expect(salida).toContain('Antes de cambiar algo te pido confirmar.')
     expect(salida).toContain('Los de prioridad')
     expect(salida).toContain('Ver la demostración')
+    expect(salida).toContain('Lo que pregunté')
   })
 
   it('la charla sigue al cambiar de menú: cambian «Estás en» y los botones', () => {

@@ -16,26 +16,26 @@ export const TOPE_DORMIDOS = 500 // el techo de `clientes_dormidos_empresa`
 const TOPE_BOTONES = 6
 
 /** El Dashboard cuenta "Semana" como los últimos 7 días y "Mes" como los últimos 30, contando hoy. */
-const DIAS_DASHBOARD = { semana: 7, mes: 30 }
+export const DIAS_DASHBOARD = { semana: 7, mes: 30 }
 
-const plata = (n) => fmtPesos(Math.round(Number(n) || 0))
+export const plata = (n) => fmtPesos(Math.round(Number(n) || 0))
 // Las cantidades van con punto de miles, como en la pantalla. Los números de pedido y los códigos, no.
-const cuantos = (n, uno, varios = `${uno}s`) => `${fmtCant(n)} ${n === 1 ? uno : varios}`
-const mayuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1)
+export const cuantos = (n, uno, varios = `${uno}s`) => `${fmtCant(n)} ${n === 1 ? uno : varios}`
+export const mayuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
-const respuesta = (texto, lineas = [], seguir = [], resultado = 'ok') => ({ texto, lineas: lineas.filter(Boolean), seguir, resultado })
+export const respuesta = (texto, lineas = [], seguir = [], resultado = 'ok') => ({ texto, lineas: lineas.filter(Boolean), seguir, resultado })
 export const rechazo = (texto, lineas, seguir) => respuesta(texto, lineas, seguir, 'rechazado')
-const pregunta = (texto, seguir, lineas) => respuesta(texto, lineas, seguir, 'pregunto')
+export const pregunta = (texto, seguir, lineas) => respuesta(texto, lineas, seguir, 'pregunto')
 
 /** Hasta ocho renglones y después cuántos quedan. */
-function recortar(lineas, total = lineas.length, resto = (n) => `y ${fmtCant(n)} más.`) {
-  const vistas = lineas.slice(0, TOPE_LINEAS)
+export function recortar(lineas, total = lineas.length, resto = (n) => `y ${fmtCant(n)} más.`, tope = TOPE_LINEAS) {
+  const vistas = lineas.slice(0, tope)
   return total > vistas.length ? [...vistas, resto(total - vistas.length)] : vistas
 }
 
 /* ── Períodos ─────────────────────────────────────────────────────────────────────────────────── */
 
-const fechaCorta = (dia, hoy) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}${dia.slice(0, 4) === hoy.slice(0, 4) ? '' : `/${dia.slice(0, 4)}`}`
+export const fechaCorta = (dia, hoy) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}${dia.slice(0, 4) === hoy.slice(0, 4) ? '' : `/${dia.slice(0, 4)}`}`
 const diasEntre = (desde, hasta) => Math.round((aFecha(hasta) - aFecha(desde)) / 86400000)
 const MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
@@ -57,7 +57,7 @@ export function nombrePeriodo({ clave, desde, hasta }, hoy) {
   }
 }
 
-const enFrase = (periodo, hoy) => {
+export const enFrase = (periodo, hoy) => {
   const n = nombrePeriodo(periodo, hoy)
   const frase = n.charAt(0).toLowerCase() + n.slice(1)
   return periodo.clave === 'mes_dicho' ? `en ${frase}` : frase // "sin ventas en noviembre"
@@ -81,6 +81,14 @@ const PISTAS = {
   primero: 'El primer pedido lo busco por vendedor y día.',
   sin_comprar: 'Se pide en días: «sin comprar hace 30 días».',
   sin_visitar: 'Se pide por vendedor y período: «sin visitar esta semana».',
+  en_calle: 'Se pide así: «quién está en la calle» o «dónde está», y el nombre.',
+  avisos: 'Los avisos se piden por persona y período: «avisos de la semana».',
+  visitas: 'Las visitas se piden por persona y período: «visitas de ayer».',
+  rendimiento: 'Se pide de una persona o del equipo: «cómo viene el equipo».',
+  control: 'Se pide por persona y período: «quién toma pedidos lejos del comercio».',
+  entregas: 'Las entregas se piden por repartidor y período: «entregas de ayer».',
+  incidentes: 'Los incidentes se piden por repartidor y período: «incidentes de la semana».',
+  mi_dia: 'El día lo miro de a una persona: «el día de», y el nombre.',
 }
 
 export function noEntendido(c) {
@@ -89,7 +97,7 @@ export function noEntendido(c) {
   return pregunta(texto, [{ etiqueta: `Ver el pedido ${c.numero}`, consulta: { tipo: 'pedido', numero: c.numero } }])
 }
 
-const sinRepetir = (opciones) => opciones.map((o, i) => (
+export const sinRepetir = (opciones) => opciones.map((o, i) => (
   opciones.findIndex((x) => x.etiqueta === o.etiqueta) === i ? o : { ...o, etiqueta: `${o.etiqueta} (${i + 1})` }
 ))
 

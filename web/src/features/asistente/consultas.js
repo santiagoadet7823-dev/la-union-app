@@ -7,10 +7,12 @@
  */
 import { aFecha, sumarDias } from '../../lib/comparar'
 import { hoyStr } from '../../lib/format'
-import { DE_COMERCIO, DIAS_SEMANA, NUMEROS_DICHOS, palabrasDe, parecido, RELLENO, tokenizar } from '../reparto/asistente/vocabulario'
+import { DE_COMERCIO, DIAS_SEMANA, lista, NUMEROS_DICHOS, palabrasDe, parecido, RELLENO, tokenizar } from '../reparto/asistente/vocabulario'
+import {
+  corregirEquipo, detalleEquipo, faltaSujeto, inequivocaEquipo, leerMetros, PERIODO_EQUIPO, PERIODO_OPCIONAL,
+  PROPIAS_EQUIPO, TIPOS_EQUIPO, tipoDeEquipo,
+} from './consultasEquipo'
 import { esDeReparto, hayVerboDeReparto } from './navegacion'
-
-const lista = (s) => new Set(s.split(' '))
 
 // El relleno de Reparto trae palabras que acá cambian la pregunta ("sin", "no", "más", "cliente").
 const CON_SENTIDO = lista(
@@ -55,12 +57,13 @@ const PROPIAS = {
   cliente: new Set([...VENTA, ...lista('cliente comercio pedido pedidos ultimos ultimas ultimo ultima compro compra compraron pidio pidieron vez cuando busca buscar buscame buscalo codigo cuanto cuantos cual cuales historial fue hace no')]),
   precio: new Set([...PRECIO, ...lista('venta cuanto sale salen cuesta cuestan vale valen esta estan hay tiene tienen tenemos tenes actual hoy lista vendemos va queda articulo producto codigo')]),
   sin_dato: lista('stock existencias queda quedan mercaderia deposito hay deuda deudas deudor deudores debe deben cobranza cobranzas cobramos cobrado cobraron cobros moroso morosos cuenta cuentas corriente corrientes sueldo sueldos salario salarios comision comisiones aguinaldo cobra toca nos tiene tenemos quien'),
+  ...PROPIAS_EQUIPO,
 }
 for (const tipo of Object.keys(PROPIAS)) PROPIAS[tipo] = new Set(PROPIAS[tipo])
 
-const CON_PERSONA = lista('ventas vendedores rubros mas_vendido primero sin_comprar sin_visitar')
-const POR_NOMBRE = lista('cliente precio')
-const PERIODO_DE_FABRICA = { ventas: 'hoy', vendedores: 'hoy', primero: 'hoy', rubros: 'ultimos_30', mas_vendido: 'ultimos_30', sin_visitar: 'semana' }
+const CON_PERSONA = lista('ventas vendedores rubros mas_vendido primero sin_comprar sin_visitar en_calle avisos visitas rendimiento control entregas incidentes mi_dia')
+const POR_NOMBRE = lista('cliente precio zonas')
+const PERIODO_DE_FABRICA = { ventas: 'hoy', vendedores: 'hoy', primero: 'hoy', rubros: 'ultimos_30', mas_vendido: 'ultimos_30', sin_visitar: 'semana', ...PERIODO_EQUIPO }
 
 /* ── Errores de tipeo ─────────────────────────────────────────────────────────────────────────── */
 
@@ -286,7 +289,7 @@ const NO_ESTAN = [
 ]
 const CUANTO_QUEDA = / cuant[oa]s? (\w+ ){1,3}quedan? | cuant[oa]s? quedan? de /
 // "Cuántos comercios quedan" o "cuánto queda para la meta" no preguntan por mercadería.
-const NO_ES_STOCK = lista('pedido pedidos cliente clientes comercio comercios para plata visitar repartir entregar asignar')
+const NO_ES_STOCK = lista('pedido pedidos cliente clientes comercio comercios para plata visitar repartir entregar asignar visita visitas entrega entregas')
 
 function datoQueNoEsta(w) {
   const s = ` ${w.join(' ')} `
@@ -321,7 +324,7 @@ function numeroDePedido(w, numeros) {
   return i == null ? -1 : i
 }
 
-function tipoDe(w, numeros, periodos) {
+function tipoDe(w, numeros, periodos, equipo) {
   const s = ` ${w.join(' ')} `
   const hay = (conjunto) => w.some((x) => conjunto.has(x))
   const dice = (re) => re.test(s)
@@ -333,9 +336,12 @@ function tipoDe(w, numeros, periodos) {
   if (numeroDePedido(w, numeros) >= 0) return 'pedido'
   if (datoQueNoEsta(w)) return 'sin_dato'
   if (hay(PRECIO)) return 'precio'
-  if (dice(SIN_VISITAR)) return 'sin_visitar'
+  // "Sospecho que no visita" no pide la lista de sin visitar: pide el control.
+  if (dice(SIN_VISITAR) && !w.some((x) => x.startsWith('sospech'))) return 'sin_visitar'
   if (dice(SIN_COMPRAR) || (hay(PERDIDOS) && (hay(COMERCIO) || w.includes('clientes') || w.includes('comercios')))) return 'sin_comprar'
   if (dice(PRIMERO)) return 'primero'
+  const delEquipo = tipoDeEquipo(w, { ...equipo, periodos, venta })
+  if (delEquipo) return delEquipo
   if (dice(DE_UN_COMERCIO) || hay(COMERCIO)) return quien || w.includes('donde') ? null : 'cliente'
 
   const deQuien = quien || hay(VENDEDOR) || dice(/ cada uno /)
@@ -387,6 +393,14 @@ function leerPersona(resto, w, personas) {
   }
 }
 
+/** Quién se nombró: uno, o varios para preguntar cuál. */
+function anotarPersona(c, quienes, dichas) {
+  c.palabrasPersona = quienes.indices.map((i) => dichas[i])
+  c.varias = quienes.varias
+  if (quienes.personas.length === 1) [c.persona] = quienes.personas
+  else c.personas = quienes.personas
+}
+
 /* ── Pedidos de cambio ────────────────────────────────────────────────────────────────────────── */
 
 const DUROS = lista('anula anular anulalo anulalos anulame borra borrar borralo borralos borrame elimina eliminar eliminalo eliminalos cancela cancelar cancelalo cambia cambiar cambiale cambiales cambialo cambialos cambiame modifica modificar modificale modificalo edita editar editalo editale corregi corregir corregilo corregile actualiza actualizar actualizalo crea crear creame agrega agregar agregale agregame registra registrar archiva archivar archivalo')
@@ -428,7 +442,7 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
   const { tokens, fechas } = tokenizar(texto)
   if (!tokens.length) return null
   const dichas = tokens.map((t) => t.t)
-  const w = corregir(dichas)
+  let w = corregir(dichas)
   // "¿Por qué no compran?" pide un motivo, que no tenemos: la lista sería otra cosa.
   if (/ (por que|porque) /.test(` ${w.join(' ')} `)) return null
 
@@ -437,8 +451,15 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
   const periodos = leerPeriodos(w, fechas, hoy, dias.indices, nombres)
   const ocupados = new Set([...dias.indices, ...periodos.flatMap((p) => p.indices)])
   const numeros = w.map((x, i) => (/^\d{1,6}$/.test(x) && !ocupados.has(i) ? i : null)).filter((i) => i != null)
-  let tipo = tipoDe(w, numeros, periodos)
-  if (!tipo || (enReparto && !inequivoca(tipo, w))) return null
+  const libres = w.map((_, i) => i).filter((i) => !ocupados.has(i))
+  const equipo = { hayPersona: !!leerPersona(libres, w, personas), nombres, texto }
+  let tipo = tipoDe(w, numeros, periodos, equipo)
+  if (!tipo) {
+    const otra = corregir(corregirEquipo(dichas, CONOCIDAS))
+    const corregido = tipoDe(otra, numeros, periodos, equipo)
+    if (TIPOS_EQUIPO.has(corregido)) { w = otra; tipo = corregido }
+  }
+  if (!tipo || (enReparto && !(TIPOS_EQUIPO.has(tipo) ? inequivocaEquipo : inequivoca)(tipo, w))) return null
   // "Sacá el de Gaona, no hay stock" es un pedido para Reparto, no una pregunta por el stock.
   if (tipo === 'sin_dato' && hayVerboDeReparto(texto)) return null
 
@@ -452,8 +473,12 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
     // "Hace 3 días" que este tipo no usa sobra entero: sin el "hace" no se entendería qué se pidió.
     const deDias = (i) => dias.indices.includes(i) && w[i] !== 'de' && w[i] !== 'en'
     const hastaAca = (i) => w[i] === 'hasta' && (w[i + 1] === 'ahora' || w[i + 1] === 'hoy')
-    return dichas.map((_, i) => i).filter((i) => !consumidos.has(i) && !hastaAca(i) && (deDias(i) || (!PROPIAS[deTipo].has(base[i]) && !sobra.has(base[i])
-      && !(deTipo === 'precio' && w[i] !== dichas[i] && PRECIO.has(w[i])))))
+    // "Zonas este mes": el "este" es del período. "Zona Este" es un nombre.
+    const esteMes = (i) => deTipo === 'zonas' && w[i] === 'este' && consumidos.has(i + 1)
+    return dichas.map((_, i) => i).filter((i) => !consumidos.has(i) && !hastaAca(i) && !esteMes(i) && (deDias(i) || (!PROPIAS[deTipo].has(base[i]) && !sobra.has(base[i])
+      && !(deTipo === 'precio' && w[i] !== dichas[i] && PRECIO.has(w[i]))
+      // "Analicis de zonas": la palabra mal tipeada no es el nombre de una zona.
+      && !(deTipo === 'zonas' && PROPIAS.zonas.has(corregirEquipo([dichas[i]], CONOCIDAS)[0])))))
   }
 
   /* Los períodos y los días. */
@@ -467,7 +492,7 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
     c.dias = dias.n || (!dicho ? 30 : dicho.clave === 'semana' ? 7 : dicho.clave === 'mes' ? 30 : +dicho.clave.slice('ultimos_'.length))
   } else if (POR_NOMBRE.has(tipo)) {
     usados = periodos.filter(fueraDeUnNombre)
-    c.conFecha = usados.some((p) => tipo === 'cliente' || p.clave !== 'hoy')
+    c.conFecha = usados.some((p) => tipo !== 'precio' || p.clave !== 'hoy')
   } else if (tipo === 'pedido') {
     usados = periodos.filter((p) => !p.delMes)
   }
@@ -482,6 +507,7 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
   c.orden = w.includes('menos') || w.includes('peor') ? 'menos' : 'mas'
   c.por = w.includes('marca') || w.includes('marcas') ? 'marca' : 'categoria'
   c.oferta = w.some((x) => PRECIO.has(x) && !x.startsWith('precio'))
+  if (tipo === 'control') consumir(leerMetros(w).indices)
   if (tipo === 'sin_dato') c.dato = datoQueNoEsta(w)
 
   let resto = restantes(tipo)
@@ -491,12 +517,14 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
     const quienes = leerPersona(resto, w, personas)
     if (quienes) {
       resto = resto.filter((i) => !quienes.indices.includes(i))
-      c.palabrasPersona = quienes.indices.map((i) => dichas[i])
-      c.varias = quienes.varias
-      if (quienes.personas.length === 1) [c.persona] = quienes.personas
-      else c.personas = quienes.personas
+      anotarPersona(c, quienes, dichas)
       if (tipo === 'vendedores') tipo = 'ventas'
     }
+  }
+  // En "la zona de Juan" el nombre queda además en lo buscado: puede ser el de una zona.
+  if (tipo === 'zonas') {
+    const quienes = leerPersona(resto, w, personas)
+    if (quienes) anotarPersona(c, quienes, dichas)
   }
 
   // "Hace cuánto no compra Don Pepe" pregunta por uno, y "pedidos de Juan de hoy" por un vendedor.
@@ -514,10 +542,7 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
       tipo = 'ventas'
       usados = periodos
       c.conFecha = false
-      c.palabrasPersona = quienes.indices.map((i) => dichas[i])
-      c.varias = quienes.varias
-      if (quienes.personas.length === 1) [c.persona] = quienes.personas
-      else c.personas = quienes.personas
+      anotarPersona(c, quienes, dichas)
       resto = []
     }
   }
@@ -545,7 +570,7 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
     return m ? `${fechas[+m[1]].d}/${fechas[+m[1]].m}` : tokens[i].orig
   }
   const mala = resto.find((i) => /^_F\d+_$/.test(w[i]))
-  if (mala != null && tipo in PERIODO_DE_FABRICA) c.fechaMala = textoDe(mala)
+  if (mala != null && (tipo in PERIODO_DE_FABRICA || PERIODO_OPCIONAL.has(tipo))) c.fechaMala = textoDe(mala)
   c.buscado = resto.map(textoDe).join(' ')
   c.palabras = resto.map((i) => dichas[i])
   // Lo que sobra en "ventas" y no es de nadie se busca como rubro o marca.
@@ -558,17 +583,23 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
   if (tipo === 'cliente') c.tambien = leerPersona(resto, w, personas)?.personas || []
 
   c.tipo = tipo
+  if (TIPOS_EQUIPO.has(tipo)) {
+    detalleEquipo(c, w)
+    if (faltaSujeto(c, w)) return null
+    // "Cómo viene Las Pircas" en Reparto del día es del motor.
+    if (enReparto && c.buscado && tipo !== 'zonas') return null
+  }
   const deFabrica = PERIODO_DE_FABRICA[tipo]
-  if (!deFabrica) return c
+  if (!deFabrica && !PERIODO_OPCIONAL.has(tipo)) return c
   const frase = ` ${w.join(' ')} `
   const inexistente = usados.find((p) => p.clave === 'mala')
   if (inexistente) c.fechaMala = inexistente.texto
   const buenas = usados.filter((p) => p !== inexistente)
   c.varios = new Set(buenas.map((p) => `${p.desde}..${p.hasta}`)).size > 1
-  c.compara = / (mas|menos|mejor|peor) que /.test(frase)
+  c.compara = / (mas|menos|mejor|peor) que /.test(frase) && !(tipo === 'rendimiento' && / que antes /.test(frase))
   c.desglose = / por (dia|dias|semana|mes|hora) /.test(frase)
   const [dicho] = buenas
-  c.periodo = dicho ? { clave: dicho.clave, desde: dicho.desde, hasta: dicho.hasta } : periodoDeFabrica(deFabrica, hoy)
+  c.periodo = dicho ? { clave: dicho.clave, desde: dicho.desde, hasta: dicho.hasta } : deFabrica ? periodoDeFabrica(deFabrica, hoy) : null
   return c
 }
 

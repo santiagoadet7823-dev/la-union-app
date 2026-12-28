@@ -9,7 +9,7 @@ import { inicioEnSalta } from '../reparto/etapas'
 
 const PAGINA = 1000 // PostgREST corta ahí, también en las funciones que devuelven tabla
 
-async function leer(consulta) {
+export async function leer(consulta) {
   const { data, error } = await consulta
   if (error) throw error
   return data
@@ -25,7 +25,7 @@ export async function todas(armar) {
   }
 }
 
-const rango = (idEmpresa, desde, hasta) => ({ p_desde: desde, p_hasta: hasta, p_empresa: idEmpresa })
+export const rango = (idEmpresa, desde, hasta) => ({ p_desde: desde, p_hasta: hasta, p_empresa: idEmpresa })
 
 export const metricas = (idEmpresa, desde, hasta) => todas(() => supabase.rpc('metricas_venta_equipo', rango(idEmpresa, desde, hasta)))
 

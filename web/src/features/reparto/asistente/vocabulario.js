@@ -91,7 +91,7 @@ export function parecido(dicho, nombre) {
   return d <= tope ? d : null
 }
 
-const lista = (s) => new Set(s.split(' '))
+export const lista = (s) => new Set(s.split(' '))
 
 /** Palabras que no dicen nada solas: no se comparan con nombres ni se informan como no entendidas. */
 export const RELLENO = lista(

@@ -9,6 +9,7 @@ import { pedidoCompleto } from '../../pedidos/usePedidos'
 import { asignarRepartidorMasivo } from '../../repartidor/useEntregas'
 import { crearCharla } from '../../asistente/charla'
 import { useDeTienda, useTienda } from '../../asistente/contexto'
+import Historial from '../../asistente/Historial'
 import { CONSULTAS_DE, destinosDe, sugeridos } from '../../asistente/navegacion'
 import { ladoActual } from '../../asistente/tienda'
 import Ventana from '../../asistente/Ventana'
@@ -63,6 +64,7 @@ export default function Asistente({ movil, refBoton }) {
   const equipo = usePerfilesEquipo()
   const [consolidado, setConsolidado] = useState(null)
   const [demo, setDemo] = useState(null) // null = nunca abierta
+  const [historial, setHistorial] = useState(false) // "Lo que pregunté" en lugar de la charla
   const entrada = useRef(null)
   const fin = useRef(null)
   const caja = useRef(null)
@@ -105,6 +107,10 @@ export default function Asistente({ movil, refBoton }) {
 
   useEffect(() => {
     if (!abierta) return
+    if (historial) {
+      if (caja.current) caja.current.scrollTop = 0
+      return
+    }
     if (movil) fin.current?.scrollIntoView({ block: 'nearest' })
     else if (caja.current) caja.current.scrollTop = caja.current.scrollHeight
     // La respuesta a una consulta queda arriba de la tarjeta: que no quede fuera de la vista.
@@ -112,16 +118,17 @@ export default function Asistente({ movil, refBoton }) {
       const respuestas = fin.current?.parentNode.querySelectorAll('[data-consulta]')
       respuestas?.[respuestas.length - 1]?.scrollIntoView({ block: 'nearest' })
     }
-  }, [abierta, movil, mensajes.length, !!tarjeta, buscando])
+  }, [abierta, movil, mensajes.length, !!tarjeta, buscando, historial])
 
   // Al cerrarse la tarjeta o las opciones se va el botón tocado, y con él el foco: vuelve al campo.
   // En la hoja no, porque abriría el teclado del celular.
   useEffect(() => {
     if (abierta && !movil && !tapada && document.activeElement === document.body) entrada.current?.focus()
-  }, [abierta, mensajes, tarjeta, clave])
+  }, [abierta, mensajes, tarjeta, clave, historial])
 
   const enviar = () => {
     if (!borrador.trim() || trabajando) return
+    setHistorial(false)
     if (sesion.charla.enviar(borrador)) tienda.ponerBorrador('')
   }
 
@@ -135,6 +142,7 @@ export default function Asistente({ movil, refBoton }) {
     : consultas || sugeridos(destinosDe(rol, permisos, nombres), clave).map((d) => ({ rotulo: d.nombre, clave: d.clave }))
 
   const tocar = (b) => {
+    setHistorial(false)
     if (enReparto) motor.enviar(b.frase, 'boton', b.rotulo)
     else if (b.escribe) {
       tienda.ponerBorrador(b.escribe)
@@ -143,14 +151,26 @@ export default function Asistente({ movil, refBoton }) {
     else sesion.charla.irA(b.clave)
   }
 
-  const conversacion = (
+  // Lo elegido queda escrito para completarlo: no se manda.
+  const elegir = (frase) => {
+    setHistorial(false)
+    tienda.ponerBorrador(frase)
+    entrada.current?.focus()
+  }
+
+  const conversacion = historial && !esTodas ? (
+    <Historial idEmpresa={idEmpresaActiva} idUsuario={user?.id} onElegir={elegir} onVolver={() => setHistorial(false)} />
+  ) : (
     <>
-      {enReparto && <button type="button" className="lu-press" onClick={() => { despejar(); setDemo(true) }} style={enlace}>Ver la demostración</button>}
+      <div style={sx('display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--sp-2)')}>
+        {!esTodas && <button type="button" className="lu-press" onClick={() => setHistorial(true)} style={enlace}>Lo que pregunté</button>}
+        {enReparto && <button type="button" className="lu-press" onClick={() => { despejar(); setDemo(true) }} style={enlace}>Ver la demostración</button>}
+      </div>
       {!mensajes.length && !tarjeta && (
         <p style={sx('margin:0 0 var(--sp-2);font-size:var(--fs-sm);line-height:1.45;color:var(--muted)')}>
           {enReparto ? 'Escribí un pueblo, un repartidor o un número de pedido. Antes de cambiar algo te pido confirmar.'
             : clave === 'reparto' && esTodas ? 'Elegí una empresa para ver su reparto.'
-              : 'Contesto ventas, pedidos, clientes y precios, y te llevo a las pantallas de tu menú. Asignar y sacar pedidos se hace en Reparto del día.'}
+              : 'Contesto ventas, pedidos, clientes, precios, el equipo y las zonas, y te llevo a las pantallas de tu menú. Asignar y sacar pedidos se hace en Reparto del día.'}
         </p>
       )}
       <Conversacion mensajes={mensajes} conTarjeta={!!tarjeta} idDeshacer={enReparto ? motor.idDeshacer() : null} onDeshacer={motor.deshacer}>
@@ -224,4 +244,4 @@ export default function Asistente({ movil, refBoton }) {
   )
 }
 
-const enlace = sx('display:block;margin-left:auto;min-height:2.75rem;padding:0 var(--sp-1);border:0;background:transparent;color:var(--primary);font-family:inherit;font-size:var(--fs-sm);text-decoration:underline;cursor:pointer')
+const enlace = sx('min-height:2.75rem;padding:0 var(--sp-1);border:0;background:transparent;color:var(--primary);font-family:inherit;font-size:var(--fs-sm);text-decoration:underline;cursor:pointer')

@@ -247,8 +247,6 @@ describe('lo que sobra no se ignora', () => {
   it.each([
     ['cuanto vendimos de bebidas esta semana', 'rubros', 'bebidas'],
     ['ventas sin bebidas', 'rubros', 'sin bebidas'],
-    ['cuántos pedidos a más de 150 mt tomó Orlando', 'ventas', 'más 150 mt'],
-    ['quien bajo las ventas este mes', 'vendedores', 'bajo'],
     ['sin comprar en Las Lajitas', 'sin_comprar', 'Lajitas'],
     ['lo más vendido de bebidas', 'mas_vendido', 'bebidas'],
     ['ventas menos las de orlando', 'ventas', 'menos'],
@@ -396,22 +394,13 @@ describe('lo que la app no tiene', () => {
 
 describe('lo que no es una consulta', () => {
   it.each([
-    'quien esta en la calle',
-    'como viene agustin este mes',
-    'hubo avisos hoy',
-    'quien apago el celular esta semana',
     'cuanto ganamos este mes',
     'que margen deja la coca',
     'hay coca',
     'cuántos pedidos quedan',
     'cuánto queda para la meta',
-    'como viene Juan',
     'por que no compran los clientes',
-    'cuantas entregas hizo orlando ayer',
-    'cuantos pedidos entrego el repartidor hoy',
-    'como viene el reparto hoy',
     'que zona conviene pasar a whatsapp',
-    'analisis de la zona 26',
     'que productos estan cayendo',
     'Yo no te pregunté por la venta por qué me mandaste mensaje',
     'no es lo que te pedi',

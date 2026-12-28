@@ -62,6 +62,14 @@ const DE_VENTAS = [
   { rotulo: 'Lo más vendido', manda: 'lo más vendido' },
 ]
 
+const EL_DIA_DE = { rotulo: 'El día de…', escribe: 'el día de ' }
+const DEL_EQUIPO = [
+  { rotulo: 'Cómo viene el equipo', manda: 'cómo viene el equipo' },
+  { rotulo: 'Pedidos lejos del comercio', manda: 'quién toma pedidos lejos del comercio' },
+  { rotulo: 'Avisos de la semana', manda: 'avisos de la semana' },
+  EL_DIA_DE,
+]
+
 /** Los botones del pie en las pantallas que contestan consultas. En las demás va "Llevame a". */
 export const CONSULTAS_DE = {
   pedidos: [
@@ -77,6 +85,24 @@ export const CONSULTAS_DE = {
   dash: DE_VENTAS,
   reportes: DE_VENTAS,
   catalogo: [{ rotulo: 'Precio de un artículo', escribe: 'precio de ' }],
+  mapa: [
+    { rotulo: 'En la calle ahora', manda: 'quién está en la calle' },
+    { rotulo: 'Avisos abiertos', manda: 'avisos' },
+    { rotulo: 'Visitas de hoy', manda: 'visitas de hoy' },
+    EL_DIA_DE,
+  ],
+  usuarios: DEL_EQUIPO,
+  // En el panel del teléfono, "Equipo" es una pestaña propia.
+  equipo: DEL_EQUIPO,
+  zonas: [
+    { rotulo: 'Análisis de zonas', manda: 'análisis de zonas' },
+    { rotulo: 'Una zona…', escribe: 'zona ' },
+  ],
+  // "Mi jornada" del encargado.
+  jornada: [
+    { rotulo: 'Mi día', manda: 'mi día' },
+    { rotulo: 'Sin visitar hoy', manda: 'sin visitar hoy' },
+  ],
 }
 
 /** Un ejemplo para el "No entendí" de esas mismas pantallas. */
@@ -86,6 +112,11 @@ export const EJEMPLO_DE = {
   dash: 'ventas de hoy',
   reportes: 'ventas de hoy',
   catalogo: 'precio de la yerba',
+  mapa: 'quién está en la calle',
+  usuarios: 'cómo viene el equipo',
+  equipo: 'cómo viene el equipo',
+  zonas: 'análisis de zonas',
+  jornada: 'mi día',
 }
 
 function claveDicha(resto) {

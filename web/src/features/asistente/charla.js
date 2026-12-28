@@ -11,9 +11,10 @@
 import { anonimizar } from '../reparto/asistente/registro'
 import { pideCambio } from './consultas'
 import { crearConsultor } from './consultor'
+import { TIPOS_EQUIPO } from './consultasEquipo'
 import { destinosDe, EJEMPLO_DE, entenderPantalla, esDeReparto, hayNumero, siONo, sugeridos } from './navegacion'
 
-export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, hoy }) {
+export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, hoy, ahora }) {
   let oferta = null // { frase }: un "¿Vamos?" sin contestar
 
   const lugar = () => tienda.leer().lugar
@@ -41,7 +42,9 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
     })
   }
 
-  const consultor = crearConsultor({ motor, datos, anotar, lecturas, hoy })
+  // Con una tarjeta sin confirmar no se ofrece ir: salir de Reparto del día la descartaría.
+  const puedeIr = (clave) => lugar()?.clave !== clave && !motor.leer().tarjeta && destinos().some((d) => d.clave === clave)
+  const consultor = crearConsultor({ motor, datos, anotar, lecturas, hoy, ahora, irA, puedeIr })
   const hayReparto = () => destinos().some((d) => d.clave === 'reparto')
 
   /** En el teléfono la hoja tapa la pantalla a la que se llegó: se baja, salvo que quede algo escrito. */
@@ -168,8 +171,9 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
     const cambio = pideCambio(texto)
     const consulta = !cambio && consultor.entender(texto)
     if (cambio) soloConsulto(texto, cambio)
-    // "Cuentas corrientes atrasadas" habla de cobranzas, no de los atrasados del reparto.
-    else if (consulta?.tipo !== 'sin_dato' && esDeReparto(texto) && hayReparto()) ofrecerReparto(texto)
+    // "Cuentas corrientes atrasadas" habla de cobranzas, no de los atrasados del reparto. Las del equipo
+    // ya descartan lo de Reparto, salvo "qué quedó sin entregar ayer", que acá es una pregunta.
+    else if (consulta?.tipo !== 'sin_dato' && !TIPOS_EQUIPO.has(consulta?.tipo) && esDeReparto(texto) && hayReparto()) ofrecerReparto(texto)
     else if (consulta) consultor.correr(consulta, { frase: texto, origen })
     // Un número que no es de ninguna consulta es un pedido del que se quiere hacer algo.
     else if (hayNumero(texto) && hayReparto()) ofrecerReparto(texto)
