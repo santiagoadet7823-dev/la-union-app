@@ -4,7 +4,7 @@ import { useTenant } from '../../context/TenantContext'
 
 /**
  * MÓDULOS PAGOS DE LA EMPRESA (plan 56, db/118): `rpc('mis_modulos')` →
- * `{ informes: bool, analisis_vendedor: [id_perfil…] }`.
+ * `{ informes: bool, reparto: bool, analisis_vendedor: [id_perfil…] }` (`reparto` es de db/132).
  *
  * Copia local por empresa: sin ella, al abrir Informes sin señal (o mientras responde la RPC) se
  * vería el cartel de "no habilitado" medio segundo a alguien que SÍ lo paga, o la lista a alguien
@@ -17,7 +17,11 @@ import { useTenant } from '../../context/TenantContext'
 const CLAVE = (emp) => `lu-modulos:${emp}`
 
 function leerCopia(emp) {
-  try { return JSON.parse(localStorage.getItem(CLAVE(emp)) || 'null') } catch (_) { return null }
+  try {
+    const copia = JSON.parse(localStorage.getItem(CLAVE(emp)) || 'null')
+    // Una copia anterior a db/132 no trae `reparto`: vale como que no lo tiene.
+    return copia && { ...copia, reparto: !!copia.reparto }
+  } catch (_) { return null }
 }
 
 export function useModulos() {
@@ -37,7 +41,7 @@ export function useModulos() {
     supabase.rpc('mis_modulos', { p_empresa: idEmpresaActiva }).then(({ data, error }) => {
       if (!vivo) return
       if (error) { setEstado({ modulos: copia, cargando: false, error }); return }
-      const modulos = { informes: !!data?.informes, analisis_vendedor: Array.isArray(data?.analisis_vendedor) ? data.analisis_vendedor : [] }
+      const modulos = { informes: !!data?.informes, reparto: !!data?.reparto, analisis_vendedor: Array.isArray(data?.analisis_vendedor) ? data.analisis_vendedor : [] }
       try { localStorage.setItem(CLAVE(idEmpresaActiva), JSON.stringify(modulos)) } catch (_) { /* modo privado */ }
       setEstado({ modulos, cargando: false, error: null })
     })

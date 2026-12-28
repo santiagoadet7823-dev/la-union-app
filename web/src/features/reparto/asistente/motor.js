@@ -26,7 +26,7 @@ import { palabrasDe, parecido, RELLENO, VERBOS } from './vocabulario'
 
 const PIDEN_DIA = new Set(['mostrar', 'seleccionar', 'descargar', 'asignar', 'sacar', 'buscar', 'dudoso', 'termine', 'anular'])
 const ESPERA_PUEBLOS_MS = 1500
-const ESPERA_RELECTURA_MS = 3000 // con mala señal el cliente reintenta mucho: pasado esto, vale lo de la pantalla
+export const ESPERA_RELECTURA_MS = 3000 // con mala señal el cliente reintenta mucho: pasado esto, vale lo de la pantalla
 const TOPE_MENSAJES = 60
 
 const limpia = (s) => palabrasDe(String(s).replace(/\(\d+\)\s*$/, '')).filter((w) => !['el', 'la', 'los', 'las'].includes(w)).join(' ')

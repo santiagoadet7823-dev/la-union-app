@@ -27,6 +27,8 @@ import { pasaFiltro } from './asistente/lugares'
 import { PildoraFiltro } from './asistente/PanelAsistente'
 import useCabeAlLado from './asistente/useCabeAlLado'
 import useQuitados from './asistente/useQuitados'
+import TarjetaPropuesta from './propuesta/TarjetaPropuesta'
+import usePropuesta from './propuesta/usePropuesta'
 
 const DemoAsistente = lazy(() => import('./asistente/DemoAsistente'))
 
@@ -62,6 +64,7 @@ export default function RepartoDelDia({ onToast, onIrA }) {
   const { hoy, dia, rango, filas, error, leidoAt } = datos
   const { activo: clientesActivo } = useEnvioClientesErp(idEmpresa)
   const repartidores = useRepartidores()
+  const propuesta = usePropuesta({ vista, dia: hoy, leidoAt })
 
   const puedeAsignar = ['superadmin', 'admin', 'encargado'].includes(rol)
   const todas = filas || []
@@ -210,7 +213,7 @@ export default function RepartoDelDia({ onToast, onIrA }) {
               {!conAsistente && <span style={marca}>Próximamente</span>}
             </button>
           )}
-          <button type="button" className="lu-press" onClick={datos.recargar} style={botonBorde}>
+          <button type="button" className="lu-press" onClick={() => { datos.recargar(); propuesta.recargar() }} style={botonBorde}>
             <span aria-hidden="true" style={sx('display:grid')}><Refrescar size={16} /></span>
             {datos.actualizando ? 'Actualizando…' : 'Actualizar'}
           </button>
@@ -220,6 +223,21 @@ export default function RepartoDelDia({ onToast, onIrA }) {
           <div style={sx('font-size:var(--fs-sm);color:var(--muted)')}>
             {rango.desde === rango.hasta ? `Sin entregar, del ${diaCorto(rango.desde)}.` : `Sin entregar, del ${diaCorto(rango.desde)} al ${diaCorto(rango.hasta)}.`}
           </div>
+        )}
+
+        {propuesta.datos && (
+          <TarjetaPropuesta
+            key={propuesta.clave}
+            propuesta={propuesta.datos}
+            clave={propuesta.clave}
+            idUsuario={user?.id || null}
+            filas={filas}
+            repartidores={repartidores}
+            nombres={nombres}
+            aplicar={datos.aplicar}
+            leerAlDia={datos.leerAlDia}
+            onToast={onToast}
+          />
         )}
 
         {!filas && !error && (
