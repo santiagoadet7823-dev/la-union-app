@@ -19,4 +19,4 @@
  *
  * Quien SÍ la lee es `services/updateNotify.js`, para no avisar de un APK que ya se tiene.
  */
-export const APP_VERSION = '1.46.20'   // 28/12/2026: la ventana del asistente contesta sobre el equipo y se abre a vendedores y repartidores
+export const APP_VERSION = '1.46.21'   // 28/12/2026: el asistente recibe audios (en el navegador; en la app instalada falta el permiso del APK)
