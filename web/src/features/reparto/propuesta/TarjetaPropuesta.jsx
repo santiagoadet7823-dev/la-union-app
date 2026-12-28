@@ -17,7 +17,7 @@ import Silueta from './Silueta'
 export default function TarjetaPropuesta({ propuesta, clave, idUsuario, filas, repartidores, nombres, aplicar, leerAlDia, onToast }) {
   const [plegada, setPlegada] = useState(() => leerPlegada(idUsuario))
   const idCuerpo = useId()
-  const { modulo, silueta, detalle, armado_ts: armado } = propuesta
+  const { modulo, contratado, silueta, detalle, armado_ts: armado } = propuesta
   const conModulo = modulo === true && !!detalle
   const oferta = !conModulo && !plegada
   const cantidades = `${cuantos(silueta.recorridos, 'recorrido', 'recorridos')}, ${cuantos(silueta.comercios, 'comercio', 'comercios')}.`
@@ -55,6 +55,12 @@ export default function TarjetaPropuesta({ propuesta, clave, idUsuario, filas, r
           </h3>
           {!plegada && (
             <div id={idCuerpo}>
+              {/* Sólo le llega así al superadmin (db/135). */}
+              {conModulo && contratado === false && (
+                <div style={{ ...tenue, padding: '0 var(--sp-3) var(--sp-3)' }}>
+                  La ves completa por ser superadmin. La empresa no tiene el módulo: su gente la ve borrosa.
+                </div>
+              )}
               {!conModulo && (
                 <div style={sx('display:flex;flex-direction:column;align-items:flex-start;gap:var(--sp-2);padding:0 var(--sp-3) var(--sp-3)')}>
                   <div style={sx('font-size:var(--fs-md);line-height:1.45')}>

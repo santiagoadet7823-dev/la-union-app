@@ -127,6 +127,15 @@ describe('con el módulo', () => {
     expect(salida).toMatch(/<button[^>]*disabled=""[^>]*>Usar esta organización</)
   })
 
+  it('al superadmin le avisa que el cliente no tiene el módulo, y a nadie más', () => {
+    const aviso = 'La empresa no tiene el módulo: su gente la ve borrosa.'
+    const sinContratar = tarjeta({ propuesta: { ...PROPUESTA, contratado: false } })
+    expect(texto(sinContratar)).toContain(aviso)
+    expect(sinContratar).toContain('Usar esta organización')
+    expect(texto(tarjeta({ propuesta: { ...PROPUESTA, contratado: true } }))).not.toContain(aviso)
+    expect(texto(tarjeta())).not.toContain(aviso) // lo que devolvía la base antes de db/135
+  })
+
   it('pedidos que entraron después', () => {
     const express = { id: 'express', estado: 'Pendiente', id_repartidor: null }
     const salida = texto(tarjeta({ filas: [...filasDePrueba(), express] }))
