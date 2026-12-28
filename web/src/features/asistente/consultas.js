@@ -78,7 +78,7 @@ const TIPEOS = [
   ['visitar'],
   ['comprar'],
 ]
-const CONOCIDAS = new Set([...DE_SOBRA, ...CON_SENTIDO, ...Object.values(PROPIAS).flatMap((s) => [...s]), ...TIPEOS.flat()])
+export const CONOCIDAS = new Set([...DE_SOBRA, ...CON_SENTIDO, ...Object.values(PROPIAS).flatMap((s) => [...s]), ...TIPEOS.flat()])
 
 function corregir(dichas) {
   const w = [...dichas]
@@ -435,9 +435,10 @@ const fueraDeUnNombre = (p) => !p.suelto && !p.delMes
 
 /**
  * `{ tipo, periodo, persona, personas, buscado, dias, orden, limite, … }` o null si la frase no es
- * una consulta. `periodo`: `{ clave, desde, hasta }`. `enReparto`: sólo las inequívocas.
+ * una consulta. `periodo`: `{ clave, desde, hasta }`. `enReparto`: sólo las inequívocas. `deFabrica`:
+ * por tipo, el período cuando no se dijo ninguno, si no es el de siempre.
  */
-export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enReparto = false } = {}) {
+export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enReparto = false, deFabrica = {} } = {}) {
   if (pideCambio(texto)) return null
   const { tokens, fechas } = tokenizar(texto)
   if (!tokens.length) return null
@@ -589,8 +590,8 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
     // "Cómo viene Las Pircas" en Reparto del día es del motor.
     if (enReparto && c.buscado && tipo !== 'zonas') return null
   }
-  const deFabrica = PERIODO_DE_FABRICA[tipo]
-  if (!deFabrica && !PERIODO_OPCIONAL.has(tipo)) return c
+  const porDefecto = deFabrica[tipo] || PERIODO_DE_FABRICA[tipo]
+  if (!porDefecto && !PERIODO_OPCIONAL.has(tipo)) return c
   const frase = ` ${w.join(' ')} `
   const inexistente = usados.find((p) => p.clave === 'mala')
   if (inexistente) c.fechaMala = inexistente.texto
@@ -599,7 +600,7 @@ export function entenderConsulta(texto, { hoy = hoyStr(), personas = [], enRepar
   c.compara = / (mas|menos|mejor|peor) que /.test(frase) && !(tipo === 'rendimiento' && / que antes /.test(frase))
   c.desglose = / por (dia|dias|semana|mes|hora) /.test(frase)
   const [dicho] = buenas
-  c.periodo = dicho ? { clave: dicho.clave, desde: dicho.desde, hasta: dicho.hasta } : deFabrica ? periodoDeFabrica(deFabrica, hoy) : null
+  c.periodo = dicho ? { clave: dicho.clave, desde: dicho.desde, hasta: dicho.hasta } : porDefecto ? periodoDeFabrica(porDefecto, hoy) : null
   return c
 }
 

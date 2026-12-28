@@ -3,25 +3,30 @@
  * respuesta y la escribe en la conversación. No cambia nada.
  *
  * `datos()`: idEmpresa, esTodas, esOverride, personas, comercios, productos, cargandoCatalogo, rol,
- * idUsuario
+ * idUsuario, quien
  * `anotar`: el registro de la charla. `irA(pantalla)` y `puedeIr(pantalla)`: para los botones que llevan.
- * Las consultas del equipo (parte 3) usan lo de `*Equipo.js`.
+ * Las consultas del equipo (parte 3) usan lo de `*Equipo.js`, y las de vendedor y repartidor, lo de
+ * `*Propio*.js`.
  */
 import { aFecha } from '../../lib/comparar'
 import { conTimeout } from '../../lib/conTimeout'
 import { esFalloDeRed } from '../../lib/erroresAuth'
 import { hoyStr } from '../../lib/format'
 import { entenderConsulta } from './consultas'
+import { entenderPropia } from './consultasPropias'
+import { resolverPropio } from './consultorPropio'
 import * as lecturasDeVentas from './datosConsultas'
 import * as lecturasDelEquipo from './datosEquipo'
+import * as lecturasPropias from './datosPropios'
 import * as R from './respuestas'
 import * as E from './respuestasEquipo'
+import { esPropio } from './roles'
 
 export const ESPERA_CONSULTA_MS = 15000
 const TOPE_RANKING = 50 // el de `asistente_mas_vendido` (db/133)
 const DIAS_SIN_VISITAR = 31 // el de `asistente_sin_visitar`
 const DIAS_EQUIPO = 62 // el de las funciones de db/134
-const lecturasReales = { ...lecturasDeVentas, ...lecturasDelEquipo }
+const lecturasReales = { ...lecturasDeVentas, ...lecturasDelEquipo, ...lecturasPropias }
 
 const ADMITEN_BUSCADO = new Set(['rubros', 'cliente', 'precio', 'zonas'])
 const CON_PERSONA = new Set([
@@ -198,6 +203,8 @@ export function crearConsultor({ motor, datos, anotar, lecturas = lecturasReales
   }
 
   function resolver(c, d) {
+    // Vendedor y repartidor van por su lado: nada de lo de abajo se les lee (roles.js).
+    if (esPropio(d.rol)) return resolverPropio(c, d, { lecturas, comercios, productos, sinSenal })
     if (c.fechaMala) return R.rechazo(`No existe la fecha ${c.fechaMala}.`)
     if (c.desglose) return R.rechazo('No separo por día, semana, mes ni hora. Pedime un período.')
     if (c.varios) return R.rechazo('De a un período por vez.')
@@ -267,7 +274,11 @@ export function crearConsultor({ motor, datos, anotar, lecturas = lecturasReales
   }
 
   return {
-    entender: (texto, opciones) => entenderConsulta(texto, { ...opciones, hoy: hoy(), personas: datos().personas || [] }),
+    entender: (texto, opciones) => {
+      const d = datos()
+      if (esPropio(d.rol)) return entenderPropia(texto, { rol: d.rol, hoy: hoy() })
+      return entenderConsulta(texto, { ...opciones, hoy: hoy(), personas: d.personas || [] })
+    },
     correr,
     /** Los comercios de otra empresa, si ya se leyeron: sirven para no guardar sus nombres. */
     comerciosLeidos: (idEmpresa) => leidos.get(`comercios|${idEmpresa}`)?.filas || [],

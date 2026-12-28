@@ -17,6 +17,8 @@ import { comprobanteObligatorio, guardarComprobante, guardarNovedad, novedadVaci
 import ComprobanteEntrega, { COMPROBANTE_VACIO, comprobanteListo } from './ComprobanteEntrega'
 import { distanciaMetros } from '../../services/geolocation/geofence'
 import { Route } from '../../components/icons'
+import { useLugarAsistente, useTapaAsistente } from '../asistente/contexto'
+import BotonEnPantalla from '../asistente/BotonEnPantalla'
 
 /**
  * 🎨 REDISEÑO C10 (01/10/2026, hoja "Hoja de Entregas" 2c + 2d y "Mapa del Repartidor" 3c).
@@ -114,6 +116,15 @@ export default function RepartidorView() {
   // Plan 53: el mapa ya no es un panel que se abre y se cierra dentro de la lista (estorbaba): es un
   // botón flotante abajo a la derecha que lo abre a pantalla completa.
   const [mapaAbierto, setMapaAbierto] = useState(false)
+  // Dónde está, para el asistente. Su botón va en el encabezado y no flotando: acá se desplaza la página
+  // entera y en cualquier rincón terminaba sobre «No pude entregar» o sobre el del mapa.
+  useLugarAsistente({
+    clave: mapaAbierto ? 'mapa' : 'entregas',
+    nombre: mapaAbierto ? 'Mapa' : 'Mis entregas',
+    ir: (k) => setMapaAbierto(k === 'mapa'),
+    sinBoton: true,
+  })
+  useTapaAsistente(mapaAbierto)
 
   // El repartidor emite su ubicación en vivo (GPS del contexto) para que el Admin lo siga.
   const { pos: livePos, error: gpsError, request: pedirGps } = useGps()
@@ -328,13 +339,16 @@ export default function RepartidorView() {
       {/* HEADER — sin logo ni nombre repetidos (06 §2.1) y sin barra de progreso: "Parada N de M"
           dice lo mismo en el idioma del repartidor. */}
       <div style={sx('flex:none;padding:14px 16px 12px;background:var(--surface);border-bottom:1px solid var(--line)')}>
-        <div style={sx('display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap')}>
-          <div style={sx('font-family:var(--font-display);font-weight:600;font-size:18px')}>Hoja de entregas</div>
-          <div style={sx('font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)')}>
-            {paradaN
-              ? <>Parada <b style={sx('color:var(--text);font-size:14px')}>{paradaN}</b> de {deliveries.length}</>
-              : deliveries.length ? 'Todo cerrado' : null}
+        <div style={sx('display:flex;align-items:center;gap:10px')}>
+          <div style={sx('flex:1;min-width:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap')}>
+            <div style={sx('font-family:var(--font-display);font-weight:600;font-size:18px')}>Hoja de entregas</div>
+            <div style={sx('font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)')}>
+              {paradaN
+                ? <>Parada <b style={sx('color:var(--text);font-size:14px')}>{paradaN}</b> de {deliveries.length}</>
+                : deliveries.length ? 'Todo cerrado' : null}
+            </div>
           </div>
+          <BotonEnPantalla />
         </div>
 
         {/* GPS en vivo — el repartidor envía su ubicación al panel aunque no vea el mapa.

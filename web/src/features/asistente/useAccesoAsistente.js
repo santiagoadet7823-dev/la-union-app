@@ -1,11 +1,11 @@
 /**
  * QUIÉN TIENE EL ASISTENTE, leído una sola vez. `empresas.asistente` (db/131) se pide una vez por
- * empresa para admin y encargado, y lo usan el botón flotante, Reparto del día y Mi cuenta.
+ * empresa para los que dependen de eso (acceso.js), y lo usan el botón flotante, Reparto del día y Mi cuenta.
  */
 import { useEffect, useSyncExternalStore } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../services/supabase'
-import { accesoAsistente } from '../reparto/asistente/acceso'
+import { accesoAsistente, CON_ENCENDIDO } from '../reparto/asistente/acceso'
 
 const leido = new Map() // empresa → boolean
 const sinLeer = new Set() // falló: cuenta como cerrado hasta que se pueda leer
@@ -44,7 +44,7 @@ function leerEncendido(idEmpresa) {
 /** 'real', 'demo', o null mientras todavía no se sabe. */
 export function useAccesoAsistente() {
   const { rol, idEmpresa } = useAuth()
-  const depende = rol === 'admin' || rol === 'encargado'
+  const depende = CON_ENCENDIDO.has(rol)
   const leer = () => (leido.has(idEmpresa) ? leido.get(idEmpresa) : sinLeer.has(idEmpresa) ? false : null)
   const encendido = useSyncExternalStore(suscribir, leer, leer)
   useEffect(() => {

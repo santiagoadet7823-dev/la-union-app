@@ -10,9 +10,11 @@
  */
 import { anonimizar } from '../reparto/asistente/registro'
 import { pideCambio } from './consultas'
+import { desconocidas } from './consultasPropias'
 import { crearConsultor } from './consultor'
 import { TIPOS_EQUIPO } from './consultasEquipo'
-import { destinosDe, EJEMPLO_DE, entenderPantalla, esDeReparto, hayNumero, siONo, sugeridos } from './navegacion'
+import { destinosDe, EJEMPLO_DE, entenderPantalla, esDeReparto, hayNumero, pideMoverPedidos, siONo, sugeridos } from './navegacion'
+import { EJEMPLO_DE_ROL, esPropio } from './roles'
 
 export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, hoy, ahora }) {
   let oferta = null // { frase }: un "¿Vamos?" sin contestar
@@ -25,6 +27,7 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
     if (!d.idEmpresa) return
     // Mirando otra empresa, los comercios del catálogo en memoria son los de la propia.
     const comercios = d.esOverride ? consultor.comerciosLeidos(d.idEmpresa) : d.comercios || []
+    const tapar = esPropio(d.rol) && resultado !== 'ok' ? desconocidas(frase).filter((w) => !usados?.comercio?.includes(w)) : []
     registrar({
       id: uid(),
       id_empresa: d.idEmpresa,
@@ -33,7 +36,7 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
       frase: anonimizar(frase, {
         comercios: comercios.map((c) => c.name).filter(Boolean),
         personas: [...(d.equipo || []), d.quien].filter(Boolean),
-        usados,
+        usados: tapar.length ? { ...usados, persona: [...(usados?.persona || []), ...tapar] } : usados,
       }),
       entendio: { ...entendio, desde: lugar()?.clave || null },
       resultado,
@@ -100,17 +103,19 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
     anotar(frase, 'texto', { accion: 'ofrece_reparto', pantalla: 'reparto' }, 'pregunto')
   }
 
-  function soloConsulto(frase, { pantalla }) {
+  function soloConsulto(frase, { pantalla, mover }) {
     const destino = destinos().find((d) => d.clave === pantalla && d.clave !== lugar()?.clave)
     motor.decir('Desde acá solo consulto.', {
+      lineas: mover ? ['Asignar, sacar o cambiar pedidos lo hace quien supervisa.'] : [],
       opciones: destino ? [{ etiqueta: `Ir a ${destino.nombre}`, hacer: () => irA(destino.clave) }] : [],
     })
     anotar(frase, 'texto', { accion: 'solo_consulta' }, 'rechazado')
   }
 
   function noEntendi(frase, actual) {
+    const ejemplo = EJEMPLO_DE_ROL[datos().rol] || EJEMPLO_DE[actual]
     motor.decir('No entendí. Puedo llevarte a:', {
-      lineas: EJEMPLO_DE[actual] ? [`O preguntame, por ejemplo, «${EJEMPLO_DE[actual]}».`] : [],
+      lineas: ejemplo ? [`O preguntame, por ejemplo, «${ejemplo}».`] : [],
       opciones: sugeridos(destinos(), actual, 6).map((d) => ({ etiqueta: d.nombre, hacer: () => irA(d.clave) })),
     })
     anotar(frase, 'texto', { accion: 'no_entendio' }, 'no_entendio')
@@ -168,7 +173,8 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
     }
 
     motor.dicho(rotulo || texto)
-    const cambio = pideCambio(texto)
+    // Sin Reparto del día en su menú, pedir que se mueva un pedido no lleva a ningún lado: se dice.
+    const cambio = esPropio(datos().rol) && pideMoverPedidos(texto) ? { pantalla: null, mover: true } : pideCambio(texto)
     const consulta = !cambio && consultor.entender(texto)
     if (cambio) soloConsulto(texto, cambio)
     // "Cuentas corrientes atrasadas" habla de cobranzas, no de los atrasados del reparto. Las del equipo

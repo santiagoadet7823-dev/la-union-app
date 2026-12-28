@@ -13,7 +13,7 @@ import { AIRE, costado, DESDE_ABAJO, LADO_BOTON } from './boton'
 /**
  * props: abierta, movil, tapada (hay otra ventana encima: se va atrás), capa (cambia cuando la hoja
  * tiene que volver a ponerse arriba), lado, margenIzq, columnaDerecha, estasEn, onMinimizar(),
- * onCerrar(), onCambiarLado(), cuerpoRef, pie, children
+ * onCerrar(), onCambiarLado() (null si no hay botón flotante que cambiar de lado), cuerpoRef, pie, children
  */
 export default function Ventana({
   abierta, movil, tapada = false, capa = 0, lado = 'der', margenIzq = 0, columnaDerecha = 0, estasEn,
@@ -26,9 +26,11 @@ export default function Ventana({
 
   const controles = (
     <div style={sx('flex:none;display:flex')}>
-      <button type="button" className="lu-press" onClick={onCambiarLado} aria-label={aOtroLado} title={aOtroLado} style={control}>
-        <svg {...trazo} aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18" /></svg>
-      </button>
+      {onCambiarLado && (
+        <button type="button" className="lu-press" onClick={onCambiarLado} aria-label={aOtroLado} title={aOtroLado} style={control}>
+          <svg {...trazo} aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18" /></svg>
+        </button>
+      )}
       <button type="button" className="lu-press" onClick={onMinimizar} aria-label="Bajar la ventana y guardar la charla" title="Bajar y guardar la charla" style={control}>
         <svg {...trazo} aria-hidden="true"><path d="M5 18h14" /></svg>
       </button>

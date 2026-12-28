@@ -11,6 +11,7 @@ import { crearCharla } from '../../asistente/charla'
 import { useDeTienda, useTienda } from '../../asistente/contexto'
 import Historial from '../../asistente/Historial'
 import { CONSULTAS_DE, destinosDe, sugeridos } from '../../asistente/navegacion'
+import { BIENVENIDA_DE_ROL, esPropio, PIE_DE_ROL } from '../../asistente/roles'
 import { ladoActual } from '../../asistente/tienda'
 import Ventana from '../../asistente/Ventana'
 import { cargarPueblos, leerPedidosPorId, registrar } from './datos'
@@ -42,6 +43,7 @@ function crearSesion(tienda) {
 /**
  * EL ASISTENTE DE VERDAD (plan 59): lo que va adentro de la ventana flotante. En Reparto del día
  * contesta y cambia cosas; en las demás pantallas contesta consultas y lleva a donde se le pide (§14).
+ * Vendedor y repartidor no tienen Reparto del día: sólo consultan lo suyo (roles.js).
  *
  * props: movil, refBoton (para devolverle el foco al bajar o cerrar)
  */
@@ -57,6 +59,7 @@ export default function Asistente({ movil, refBoton }) {
   const margenIzq = useDeTienda(tienda, (e) => e.lugar?.margenIzq || 0)
   const columnaDerecha = useDeTienda(tienda, (e) => e.lugar?.columnaDerecha || 0)
   const nombres = useDeTienda(tienda, (e) => e.lugar?.nombres)
+  const sinBoton = useDeTienda(tienda, (e) => !!e.lugar?.sinBoton)
   const reparto = useDeTienda(tienda, (e) => e.reparto)
   const { perfil, user, rol, permisos } = useAuth()
   const { idEmpresaActiva, esTodas, esOverride } = useTenant()
@@ -135,11 +138,15 @@ export default function Asistente({ movil, refBoton }) {
   // Al bajar o cerrar, el foco vuelve al botón (en el teléfono lo devuelve la hoja).
   const devolverFoco = () => { if (!movil) refBoton?.current?.focus() }
 
-  // En las pantallas con consultas sus botones van en lugar de "Llevame a".
-  const consultas = enReparto ? null : CONSULTAS_DE[clave]
+  // En las pantallas con consultas sus botones van en lugar de "Llevame a". Vendedor y repartidor llevan
+  // los suyos en todas, y detrás sus otras pantallas.
+  const propio = esPropio(rol)
+  const consultas = enReparto || propio ? null : CONSULTAS_DE[clave]
   const respuesta = [...mensajes].reverse().find((m) => m.de === 'asistente')
+  const aDondeIr = () => sugeridos(destinosDe(rol, permisos, nombres), clave)
   const delPie = respuesta?.opciones?.length ? []
-    : consultas || sugeridos(destinosDe(rol, permisos, nombres), clave).map((d) => ({ rotulo: d.nombre, clave: d.clave }))
+    : propio ? [...PIE_DE_ROL[rol], ...aDondeIr().map((d) => ({ rotulo: `Ir a ${d.nombre}`, clave: d.clave }))]
+      : consultas || aDondeIr().map((d) => ({ rotulo: d.nombre, clave: d.clave }))
 
   const tocar = (b) => {
     setHistorial(false)
@@ -169,7 +176,7 @@ export default function Asistente({ movil, refBoton }) {
       {!mensajes.length && !tarjeta && (
         <p style={sx('margin:0 0 var(--sp-2);font-size:var(--fs-sm);line-height:1.45;color:var(--muted)')}>
           {enReparto ? 'Escribí un pueblo, un repartidor o un número de pedido. Antes de cambiar algo te pido confirmar.'
-            : clave === 'reparto' && esTodas ? 'Elegí una empresa para ver su reparto.'
+            : propio ? BIENVENIDA_DE_ROL[rol] : clave === 'reparto' && esTodas ? 'Elegí una empresa para ver su reparto.'
               : 'Contesto ventas, pedidos, clientes, precios, el equipo y las zonas, y te llevo a las pantallas de tu menú. Asignar y sacar pedidos se hace en Reparto del día.'}
         </p>
       )}
@@ -199,7 +206,7 @@ export default function Asistente({ movil, refBoton }) {
       inputRef={entrada}
       trabajando={trabajando}
       botones={enReparto ? (tarjeta ? [] : BOTONES) : delPie}
-      titulo={enReparto || consultas ? null : 'Llevame a'}
+      titulo={enReparto || consultas || propio ? null : 'Llevame a'}
       ejemplo={enReparto ? undefined : 'Escribí tu consulta'}
     />
   )
@@ -217,7 +224,7 @@ export default function Asistente({ movil, refBoton }) {
         estasEn={estasEn}
         onMinimizar={() => { tienda.minimizar(); devolverFoco() }}
         onCerrar={() => { tienda.cerrar(); devolverFoco() }}
-        onCambiarLado={() => tienda.ponerLado(lado === 'izq' ? 'der' : 'izq')}
+        onCambiarLado={sinBoton ? null : () => tienda.ponerLado(lado === 'izq' ? 'der' : 'izq')}
         cuerpoRef={caja}
         pie={pie}
       >

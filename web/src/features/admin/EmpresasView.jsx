@@ -187,14 +187,14 @@ export default function EmpresasView({ onToast }) {
     cargar()
   }
 
-  // Abre el asistente de Reparto del día a los admin y encargados (plan 59, db/131).
+  // Abre el asistente al equipo de la empresa (plan 59, db/131 y db/136).
   async function guardarAsistente(e, abierto) {
     setSavingAsistente(e.id)
     const { data, error } = await supabase.from('empresas').update({ asistente: abierto }).eq('id', e.id).select('id')
     setSavingAsistente(null)
     if (error) { onToast?.('Error: ' + (error.message === 'requiere-aal2' ? error.hint : error.message)); return }
     if (!data?.length) { onToast?.('No se guardó: la base no cambió ninguna empresa.'); return }
-    onToast?.(`Asistente de ${e.nombre} ${abierto ? 'abierto a admin y encargados' : 'cerrado a admin y encargados'}`)
+    onToast?.(`Asistente de ${e.nombre} ${abierto ? 'abierto a su equipo' : 'cerrado a su equipo'}`)
     cargar()
   }
 
@@ -465,8 +465,8 @@ export default function EmpresasView({ onToast }) {
                         onChange={(ev) => guardarAsistente(e, ev.target.checked)}
                         style={sx('width:20px;height:20px;margin:0;flex:none;accent-color:var(--primary)')} />
                       <span>
-                        Asistente abierto a admin y encargados
-                        <span style={sx('display:block;font-size:11px;color:var(--muted)')}>El superadmin lo tiene siempre. Sin marcar, los demás ven la demostración.</span>
+                        Asistente abierto a admin, encargados, vendedores y repartidores
+                        <span style={sx('display:block;font-size:11px;color:var(--muted)')}>Vendedores y repartidores consultan sólo lo suyo; marketing y depósito no lo tienen. El superadmin lo tiene siempre. Sin marcar, los demás ven la demostración.</span>
                       </span>
                     </label>
                   </div>

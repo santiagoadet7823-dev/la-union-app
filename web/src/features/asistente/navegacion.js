@@ -38,13 +38,26 @@ const DE_MAS = new Set(
 
 const sinDeMas = (frase) => palabrasDe(frase).filter((w) => !DE_MAS.has(w)).join(' ')
 
-/** Las pantallas de esta persona. `nombres`: cómo las llama la supervisión en la que está. */
-export function destinosDe(rol, permisos, nombres = {}) {
-  return [...itemsDeGestion(rol, permisos).map((i) => ({ clave: i.key, nombre: i.label })), ...FIJAS]
-    .map((d) => ({ ...d, nombre: nombres[d.clave] || d.nombre }))
+// Vendedor y repartidor no van por Gestión: sus destinos son sus pantallas, con las palabras de cada uno.
+const PROPIOS = {
+  vendedor: [
+    { clave: 'inicio', nombre: 'Inicio', dichos: ['inicio', 'clientes', 'mis clientes', 'comercios', 'la lista'] },
+    { clave: 'ruta', nombre: 'Ruta', dichos: ['ruta', 'mi ruta', 'mapa', 'mi mapa', 'recorrido'] },
+    { clave: 'catalogo', nombre: 'Catálogo', dichos: ['catalogo'] },
+  ],
+  repartidor: [
+    { clave: 'entregas', nombre: 'Mis entregas', dichos: ['mis entregas', 'entregas', 'la hoja', 'mi hoja', 'hoja de entregas', 'inicio'] },
+    { clave: 'mapa', nombre: 'Mapa', dichos: ['mapa', 'mi mapa', 'mapa de entregas', 'recorrido'] },
+  ],
 }
 
-const ORDEN = ['reparto', 'pedidos', 'clientes', 'mapa', 'reportes', 'usuarios', 'catalogo', 'dash']
+/** Las pantallas de esta persona. `nombres`: cómo las llama la supervisión en la que está. */
+export function destinosDe(rol, permisos, nombres = {}) {
+  const todas = PROPIOS[rol] || [...itemsDeGestion(rol, permisos).map((i) => ({ clave: i.key, nombre: i.label })), ...FIJAS]
+  return todas.map((d) => ({ ...d, nombre: nombres[d.clave] || d.nombre }))
+}
+
+const ORDEN = ['reparto', 'pedidos', 'clientes', 'inicio', 'entregas', 'ruta', 'mapa', 'reportes', 'usuarios', 'catalogo', 'dash']
 
 /** Las que se ofrecen como botón: las de todos los días, menos la que ya está a la vista. */
 export function sugeridos(destinos, actual, cuantos = 4) {
@@ -136,6 +149,8 @@ export function entenderPantalla(texto, destinos, actual) {
   const pideIr = palabras.some((w) => IR.has(w))
   const pideVer = palabras.some((w) => VER.has(w))
   const resto = palabras.filter((w) => !IR.has(w) && !VER.has(w) && !DE_MAS.has(w)).join(' ')
+  const propia = resto && destinos.find((d) => d.dichos?.some((x) => sinDeMas(x) === resto))
+  if (propia) return { clave: propia.clave, nombre: propia.nombre }
   const clave = resto && claveDicha(resto)
   if (!clave) return null
   // En Reparto del día, "mostrame los pedidos" habla de la lista que está a la vista.
@@ -162,6 +177,13 @@ export function esDeReparto(texto) {
   const seguidas = ` ${palabras.join(' ')} `
   const dice = (frases) => frases.some((f) => seguidas.includes(` ${f} `))
   return hayVerboDeReparto(texto) || dice(FRASES_DE_REPARTO) || (dice(NO_VA) && hayNumero(texto))
+}
+
+/** ¿Pide asignar, sacar o mover un pedido? Para quien no tiene Reparto del día: a él no se le ofrece ir. */
+export function pideMoverPedidos(texto) {
+  const seguidas = ` ${palabrasDe(texto).join(' ')} `
+  const dice = (frases) => frases.some((f) => seguidas.includes(` ${f} `))
+  return hayVerboDeReparto(texto) || dice(CAMBIAR_REPARTIDOR) || dice(SACAR_REPARTIDOR) || (dice(NO_VA) && hayNumero(texto))
 }
 
 const SI = new Set([...CONFIRMA, 'vamos', 'si vamos', 'dale vamos', 'llevame'])

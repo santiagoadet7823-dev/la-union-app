@@ -428,9 +428,9 @@ export function zonas(datos, { buscado, persona, periodo, orden, foco, zonaId })
 
 /* ── Entregas ─────────────────────────────────────────────────────────────────────────────────── */
 
-const NOTA_ENTREGAS = 'El día de cada pedido es el de la entrega; si no se entregó, la fecha de entrega pedida.'
+export const NOTA_ENTREGAS = 'El día de cada pedido es el de la entrega; si no se entregó, la fecha de entrega pedida.'
 
-function detalleEntregas(r) {
+export function detalleEntregas(r) {
   const n = (campo) => Number(r[campo]) || 0
   return [
     n('no_entregados') && cuantos(n('no_entregados'), 'no entregado', 'no entregados'),
@@ -520,7 +520,7 @@ export function miDia({ persona, propio, periodo, hoy, foco, metricas, sinVisita
     const lista = sinVisitar?.vendedores?.[0]?.lista || []
     return respuesta(texto, [
       ...recortar(lista.map((c) => [c.nombre, c.localidad].filter(Boolean).join(' · ')), faltan),
-      `Hizo ${cuantos(dia.visitas, 'visita')} y ${cuantos(dia.pedidos, 'pedido')} por ${plata(dia.monto)}.`,
+      `${propio ? 'Hiciste' : 'Hizo'} ${cuantos(dia.visitas, 'visita')} y ${cuantos(dia.pedidos, 'pedido')} por ${plata(dia.monto)}.`,
       ahora,
     ])
   }

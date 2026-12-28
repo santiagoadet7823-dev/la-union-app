@@ -43,9 +43,9 @@ export const dormidos = (idEmpresa, dias, limite) => leer(
   supabase.rpc('clientes_dormidos_empresa', { p_dias: dias, p_limite: limite, p_empresa: idEmpresa }),
 )
 
-const DEL_PEDIDO = 'numero, estado, monto_total, created_at, exportado_ts, export_lote, erp_estado'
-const SU_COMERCIO = 'cliente:clientes!pedidos_id_cliente_fkey'
-const SU_VENDEDOR = 'vendedor:perfiles!pedidos_id_vendedor_fkey ( nombre )'
+export const DEL_PEDIDO = 'numero, estado, monto_total, created_at, exportado_ts, export_lote, erp_estado'
+export const SU_COMERCIO = 'cliente:clientes!pedidos_id_cliente_fkey'
+export const SU_VENDEDOR = 'vendedor:perfiles!pedidos_id_vendedor_fkey ( nombre )'
 
 export const pedido = (idEmpresa, numero) => leer(
   supabase.from('pedidos')

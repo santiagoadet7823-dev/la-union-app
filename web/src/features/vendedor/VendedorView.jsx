@@ -25,12 +25,14 @@ import { supabase } from '../../services/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { useChrome } from '../../components/AppShell'
 import { apilarAtras } from '../../services/atras'
-import { useMapaAsistente, useTapaAsistente } from '../asistente/contexto'
+import { useLugarAsistente, useMapaAsistente, useTapaAsistente } from '../asistente/contexto'
 
 // Pantallas de catálogo: lazy, igual que en las supervisiones. Un vendedor sin el permiso nunca
 // las descarga — no tiene sentido meterle el bundle del catálogo en el arranque de la jornada.
 const CatalogoTab = lazy(() => import('../admin/tabs/CatalogoTab'))
 const NuevoProducto = lazy(() => import('../catalog/NuevoProducto'))
+
+const NOMBRE_DE_TAB = { inicio: 'Inicio', ruta: 'Ruta', catalogo: 'Catálogo' }
 
 /**
  * Vista del Vendedor (móvil): shell con las 4 pestañas + bottom nav. La lógica de la
@@ -95,7 +97,11 @@ export default function VendedorView() {
    * Además el check-in registra la PRESENCIA en el comercio: eso tiene que quedar guardado se
    * corrija un pedido o se abra uno nuevo.
    */
-  const { user, idEmpresa } = useAuth()
+  const { user, idEmpresa, rol } = useAuth()
+  // Dónde está, para el asistente. Al encargado en «Mi jornada» ya lo avisa App.jsx.
+  useLugarAsistente(rol === 'vendedor'
+    ? { clave: j.tab, nombre: NOMBRE_DE_TAB[j.tab], ir: j.setTab, rincon: j.tab === 'ruta' ? 'mapa' : 'general' }
+    : null)
   const [elegir, setElegir] = useState(null)      // el cliente sobre el que hay que decidir
   const [ubicar, setUbicar] = useState(null)      // el cliente SIN ubicación al que se le hace check-in
   const [editando, setEditando] = useState(null)  // { pedido, lineas } — el que se está corrigiendo

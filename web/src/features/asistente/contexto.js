@@ -15,8 +15,9 @@ export function useDeTienda(tienda, elegir) {
 }
 
 /**
- * La supervisión dice dónde está: `{ clave, nombre, ir(clave), rincon, margenIzq, columnaDerecha,
- * nombres, deTraspaso }`. Con null no avisa nada.
+ * La pantalla dice dónde está: `{ clave, nombre, ir(clave), rincon, margenIzq, columnaDerecha,
+ * nombres, deTraspaso, sinBoton }`. Con null no avisa nada. `sinBoton`: dibuja el suyo (BotonEnPantalla),
+ * así que no va el flotante.
  */
 export function useLugarAsistente(lugar) {
   const tienda = useTienda()

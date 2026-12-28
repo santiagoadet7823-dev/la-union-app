@@ -6,7 +6,7 @@
  */
 import { guardarLados, ladoDe, leerLados } from './boton'
 
-const VISIBLES_DEL_LUGAR = ['clave', 'nombre', 'rincon', 'margenIzq', 'columnaDerecha']
+const VISIBLES_DEL_LUGAR = ['clave', 'nombre', 'rincon', 'margenIzq', 'columnaDerecha', 'sinBoton']
 
 export const rinconDe = (e) => (e.enMapa > 0 || e.lugar?.rincon === 'mapa' ? 'mapa' : 'general')
 export const ladoActual = (e) => ladoDe(e.lados, rinconDe(e))

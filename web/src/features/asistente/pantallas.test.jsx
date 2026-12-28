@@ -8,6 +8,7 @@ import Asistente from '../reparto/asistente/Asistente'
 import { montar } from '../reparto/asistente/pantallaDePrueba'
 import { Conversacion } from '../reparto/asistente/PanelAsistente'
 import AsistenteFlotante from './AsistenteFlotante'
+import BotonEnPantalla from './BotonEnPantalla'
 import { crearCharla } from './charla'
 import { Contexto } from './contexto'
 import { crearTienda } from './tienda'
@@ -46,6 +47,8 @@ describe('quién ve el botón flotante', () => {
     ['superadmin', null],
     ['admin', true],
     ['encargado', true],
+    ['vendedor', true],
+    ['repartidor', true],
   ])('%s: lo ve', (rol, encendido) => {
     sesion.rol = rol
     if (encendido !== null) anotarEncendido('emp', encendido)
@@ -59,8 +62,9 @@ describe('quién ve el botón flotante', () => {
     ['admin', false],
     ['encargado', false],
     ['admin', null],
-    ['vendedor', true],
-    ['repartidor', true],
+    ['vendedor', false],
+    ['repartidor', false],
+    ['vendedor', null],
     ['marketing', true],
     ['deposito', true],
   ])('%s con la empresa %s: ningún botón nuevo', (rol, encendido) => {
@@ -278,5 +282,47 @@ describe('la ventana', () => {
     const t = armar()
     t.tienda.tapar()
     expect(t.ver()).toContain('z-index:var(--z-chrome)')
+  })
+})
+
+describe('vendedor y repartidor', () => {
+  const entrar = (rol, lugar) => {
+    sesion.rol = rol
+    anotarEncendido('emp', true)
+    return armar({ lugar })
+  }
+
+  it.each([
+    ['vendedor', 'inicio', 'Preguntame por lo tuyo', ['Mi día', 'Cuánto vendí hoy', 'Me falta visitar', 'Ir a Ruta', 'Ir a Catálogo']],
+    ['repartidor', 'entregas', 'Preguntame por tus entregas', ['Mi día', 'Cuántas me quedan', 'Buscar un pedido', 'Ir a Mapa']],
+  ])('%s: su bienvenida y sus botones, sin nada de Reparto', (rol, lugar, bienvenida, botones) => {
+    const salida = entrar(rol, lugar).ver()
+    expect(salida).toContain(bienvenida)
+    for (const boton of botones) expect(salida).toContain(`>${boton}<`)
+    for (const no of ['Llevame a', 'Reparto del día', 'Los de prioridad', 'Ver la demostración', 'Asignar']) expect(salida).not.toContain(no)
+    expect(salida).toContain('>Lo que pregunté<')
+  })
+
+  it('con `sinBoton` el flotante se esconde, va el de la pantalla y no se ofrece cambiarlo de lado', () => {
+    const t = entrar('repartidor', 'entregas')
+    const app = () => html(<AsistenteFlotante tienda={t.tienda}><BotonEnPantalla /></AsistenteFlotante>)
+    expect(app()).toContain('visibility:visible')
+    expect(t.ver()).toContain('Pasar el botón a la izquierda')
+    t.tienda.ponerLugar({}, { clave: 'entregas', nombre: 'Mis entregas', ir: () => {}, sinBoton: true })
+    const salida = app()
+    expect(salida).toContain('visibility:hidden')
+    // El de la pantalla y el flotante escondido.
+    expect(salida.match(/aria-haspopup="dialog"/g)).toHaveLength(2)
+    expect(t.ver()).not.toContain('Pasar el botón')
+  })
+
+  it.each([['repartidor', false], ['marketing', true], ['deposito', true]])('%s con la empresa %s: la pantalla no dibuja ningún botón', (rol, encendido) => {
+    sesion.rol = rol
+    anotarEncendido('emp', encendido)
+    expect(html(<Contexto.Provider value={crearTienda()}><BotonEnPantalla /></Contexto.Provider>)).toBe('')
+  })
+
+  it('sin el asistente alrededor tampoco', () => {
+    expect(html(<BotonEnPantalla />)).toBe('')
   })
 })
