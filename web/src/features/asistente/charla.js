@@ -89,7 +89,7 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
     anotar('', origen, { accion: 'ofrece_reparto', pantalla: 'reparto' }, 'cancelado', 'ahora_no')
   }
 
-  function ofrecerReparto(frase) {
+  function ofrecerReparto(frase, origen) {
     oferta = { frase }
     const boton = (etiqueta, hacer) => ({
       etiqueta,
@@ -100,42 +100,43 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
       },
     })
     motor.decir('Eso se hace en Reparto del día. ¿Vamos?', { opciones: [boton('Vamos', vamos), boton('Ahora no', ahoraNo)] })
-    anotar(frase, 'texto', { accion: 'ofrece_reparto', pantalla: 'reparto' }, 'pregunto')
+    anotar(frase, origen, { accion: 'ofrece_reparto', pantalla: 'reparto' }, 'pregunto')
   }
 
-  function soloConsulto(frase, { pantalla, mover }) {
+  function soloConsulto(frase, origen, { pantalla, mover }) {
     const destino = destinos().find((d) => d.clave === pantalla && d.clave !== lugar()?.clave)
     motor.decir('Desde acá solo consulto.', {
       lineas: mover ? ['Asignar, sacar o cambiar pedidos lo hace quien supervisa.'] : [],
       opciones: destino ? [{ etiqueta: `Ir a ${destino.nombre}`, hacer: () => irA(destino.clave) }] : [],
     })
-    anotar(frase, 'texto', { accion: 'solo_consulta' }, 'rechazado')
+    anotar(frase, origen, { accion: 'solo_consulta' }, 'rechazado')
   }
 
-  function noEntendi(frase, actual) {
+  function noEntendi(frase, origen, actual) {
     const ejemplo = EJEMPLO_DE_ROL[datos().rol] || EJEMPLO_DE[actual]
     motor.decir('No entendí. Puedo llevarte a:', {
       lineas: ejemplo ? [`O preguntame, por ejemplo, «${ejemplo}».`] : [],
       opciones: sugeridos(destinos(), actual, 6).map((d) => ({ etiqueta: d.nombre, hacer: () => irA(d.clave) })),
     })
-    anotar(frase, 'texto', { accion: 'no_entendio' }, 'no_entendio')
+    anotar(frase, origen, { accion: 'no_entendio' }, 'no_entendio')
   }
 
   /**
    * Devuelve false si la frase tiene que quedar escrita para volver a mandarla. `rotulo`: lo que se
-   * muestra cuando la frase la manda un botón.
+   * muestra cuando la frase la manda un botón. Con 'voz' es lo mismo que escrito, y así queda anotado.
    */
   function enviar(frase, origen = 'texto', rotulo = null) {
     const texto = String(frase || '').trim()
     if (!texto || motor.leer().trabajando) return false
+    const dicho = origen === 'voz' ? 'voz' : 'texto'
     const actual = lugar()?.clave
     const enReparto = !!tienda.leer().reparto
 
     const respuesta = oferta && !enReparto ? siONo(texto) : null
     if (respuesta) {
       motor.dicho(texto)
-      if (respuesta === 'si') vamos('texto')
-      else ahoraNo('texto')
+      if (respuesta === 'si') vamos(dicho)
+      else ahoraNo(dicho)
       return respuesta === 'no' // con "sí" el campo queda con la frase que se llevó
     }
     oferta = null
@@ -145,8 +146,8 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
       motor.dicho(texto)
       if (pantalla.sinAcceso) {
         motor.decir('Esa pantalla no está en tu menú.')
-        anotar(texto, 'texto', { accion: 'sin_acceso' }, 'rechazado')
-      } else llevar(pantalla, 'texto', texto)
+        anotar(texto, dicho, { accion: 'sin_acceso' }, 'rechazado')
+      } else llevar(pantalla, dicho, texto)
       return true
     }
 
@@ -155,7 +156,7 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
       // motor. Una tarjeta sin confirmar no lo impide: consultar no la toca.
       const consulta = !motor.ocupado() && !esDeReparto(texto) && consultor.entender(texto, { enReparto: true })
       if (!consulta) {
-        motor.enviar(texto)
+        motor.enviar(texto, dicho)
         return true
       }
       motor.dicho(rotulo || texto)
@@ -176,14 +177,14 @@ export function crearCharla({ motor, tienda, datos, registrar, uid, lecturas, ho
     // Sin Reparto del día en su menú, pedir que se mueva un pedido no lleva a ningún lado: se dice.
     const cambio = esPropio(datos().rol) && pideMoverPedidos(texto) ? { pantalla: null, mover: true } : pideCambio(texto)
     const consulta = !cambio && consultor.entender(texto)
-    if (cambio) soloConsulto(texto, cambio)
+    if (cambio) soloConsulto(texto, dicho, cambio)
     // "Cuentas corrientes atrasadas" habla de cobranzas, no de los atrasados del reparto. Las del equipo
     // ya descartan lo de Reparto, salvo "qué quedó sin entregar ayer", que acá es una pregunta.
-    else if (consulta?.tipo !== 'sin_dato' && !TIPOS_EQUIPO.has(consulta?.tipo) && esDeReparto(texto) && hayReparto()) ofrecerReparto(texto)
+    else if (consulta?.tipo !== 'sin_dato' && !TIPOS_EQUIPO.has(consulta?.tipo) && esDeReparto(texto) && hayReparto()) ofrecerReparto(texto, dicho)
     else if (consulta) consultor.correr(consulta, { frase: texto, origen })
     // Un número que no es de ninguna consulta es un pedido del que se quiere hacer algo.
-    else if (hayNumero(texto) && hayReparto()) ofrecerReparto(texto)
-    else noEntendi(texto, actual)
+    else if (hayNumero(texto) && hayReparto()) ofrecerReparto(texto, dicho)
+    else noEntendi(texto, dicho, actual)
     return true
   }
 

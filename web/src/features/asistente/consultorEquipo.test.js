@@ -295,7 +295,7 @@ describe('con Reparto del día', () => {
     expect(enviar).not.toHaveBeenCalled()
     for (const frase of ['zona 5', 'qué quedó sin entregar esta semana', 'cómo viene el reparto']) {
       t.charla.enviar(frase)
-      expect(enviar).toHaveBeenLastCalledWith(frase)
+      expect(enviar).toHaveBeenLastCalledWith(frase, 'texto')
       await t.listo()
     }
     expect(t.lecturas.entregas).not.toHaveBeenCalled()

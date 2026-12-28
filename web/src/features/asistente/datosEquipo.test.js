@@ -60,7 +60,8 @@ describe('las tablas', () => {
     const [p] = base.pedidas
     expect(p.tabla).toBe('asistente_registro')
     expect(paso(p, 'select')).toEqual([['frase, creado_ts']])
-    expect(paso(p, 'eq')).toEqual([['id_empresa', 'emp'], ['id_usuario', 'u1'], ['origen', 'texto']])
+    expect(paso(p, 'eq')).toEqual([['id_empresa', 'emp'], ['id_usuario', 'u1']])
+    expect(paso(p, 'in')).toEqual([['origen', ['texto', 'voz']]])
     expect(paso(p, 'not')).toEqual([['frase', 'is', null]])
     expect(paso(p, 'neq')).toEqual([['frase', '']])
     expect(paso(p, 'gte')).toEqual([['creado_ts', '2027-02-15T00:00:00.000Z']])

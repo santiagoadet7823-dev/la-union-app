@@ -257,6 +257,15 @@ describe('preguntas', () => {
     expect(t.motor.tarjetaVista().titulo).toBe('Asignar a Juan Paz')
   })
 
+  it('la pregunta también se contesta hablando', async () => {
+    const t = montar()
+    await t.motor.enviar('Mostrame los de Gaona.', 'voz')
+    await t.motor.enviar('Terminé.', 'voz')
+    await t.motor.enviar('Juan Paz.', 'voz')
+    expect(t.motor.tarjetaVista().titulo).toBe('Asignar a Juan Paz')
+    expect(t.escrituras).toEqual([])
+  })
+
   it('dos repartidores parecidos: pregunta cuál', async () => {
     const t = montar()
     await t.motor.enviar('asigná los de Gaona a Juan')

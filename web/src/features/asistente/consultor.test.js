@@ -377,7 +377,7 @@ describe('en Reparto del día', () => {
     const t = armarReparto()
     const enviar = vi.spyOn(t.motor, 'enviar')
     t.charla.enviar(frase)
-    expect(enviar).toHaveBeenCalledWith(frase)
+    expect(enviar).toHaveBeenCalledWith(frase, 'texto')
   })
 
   it.each(['ventas de hoy', 'precio de la yerba'])('con una tarjeta abierta «%s» se contesta, y la tarjeta queda para confirmar', async (frase) => {
@@ -431,7 +431,7 @@ describe('en Reparto del día', () => {
     const t = armarReparto()
     const enviar = vi.spyOn(t.motor, 'enviar')
     t.charla.enviar('no hay stock')
-    expect(enviar).toHaveBeenCalledWith('no hay stock')
+    expect(enviar).toHaveBeenCalledWith('no hay stock', 'texto')
   })
 
   it('con una pregunta pendiente tampoco', async () => {
@@ -440,7 +440,7 @@ describe('en Reparto del día', () => {
     expect(t.motor.ocupado()).toBe(true)
     const enviar = vi.spyOn(t.motor, 'enviar')
     t.charla.enviar('ventas de hoy')
-    expect(enviar).toHaveBeenCalledWith('ventas de hoy')
+    expect(enviar).toHaveBeenCalledWith('ventas de hoy', 'texto')
   })
 
   it('después de un «No entendí» del motor la consulta entra igual', async () => {

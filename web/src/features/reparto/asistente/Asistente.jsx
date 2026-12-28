@@ -14,6 +14,7 @@ import { CONSULTAS_DE, destinosDe, sugeridos } from '../../asistente/navegacion'
 import { BIENVENIDA_DE_ROL, esPropio, PIE_DE_ROL } from '../../asistente/roles'
 import { ladoActual } from '../../asistente/tienda'
 import Ventana from '../../asistente/Ventana'
+import BotonMicrofono from '../../asistente/voz/BotonMicrofono'
 import { cargarPueblos, leerPedidosPorId, registrar } from './datos'
 import { crearMotor } from './motor'
 import { BOTONES, Conversacion, Entrada } from './PanelAsistente'
@@ -135,6 +136,13 @@ export default function Asistente({ movil, refBoton }) {
     if (sesion.charla.enviar(borrador)) tienda.ponerBorrador('')
   }
 
+  // Lo dicho se manda solo. Si justo no se puede, queda escrito, salvo que el campo ya tenga la frase que
+  // se llevó a Reparto con un «sí».
+  const oir = (texto) => {
+    setHistorial(false)
+    if (!sesion.charla.enviar(texto, 'voz') && !tienda.leer().borrador) tienda.ponerBorrador(texto)
+  }
+
   // Al bajar o cerrar, el foco vuelve al botón (en el teléfono lo devuelve la hoja).
   const devolverFoco = () => { if (!movil) refBoton?.current?.focus() }
 
@@ -208,6 +216,15 @@ export default function Asistente({ movil, refBoton }) {
       botones={enReparto ? (tarjeta ? [] : BOTONES) : delPie}
       titulo={enReparto || consultas || propio ? null : 'Llevame a'}
       ejemplo={enReparto ? undefined : 'Escribí tu consulta'}
+      microfono={(
+        <BotonMicrofono
+          idEmpresa={esTodas ? null : idEmpresaActiva}
+          activo={abierta && !tapada}
+          deshabilitado={trabajando}
+          onTexto={oir}
+          onSinMicrofono={() => entrada.current?.focus()}
+        />
+      )}
     />
   )
 

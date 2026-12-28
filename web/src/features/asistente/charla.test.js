@@ -257,7 +257,7 @@ describe('salir de Reparto del día con algo sin confirmar', () => {
     const t = armar({ lugar: 'reparto', enReparto: true })
     const enviar = vi.spyOn(t.motor, 'enviar')
     expect(t.charla.enviar('mostrame los pedidos')).toBe(true)
-    expect(enviar).toHaveBeenCalledWith('mostrame los pedidos')
+    expect(enviar).toHaveBeenCalledWith('mostrame los pedidos', 'texto')
     expect(t.ir).not.toHaveBeenCalled()
   })
 })
@@ -301,5 +301,28 @@ describe('el registro de las otras pantallas', () => {
     Object.assign(t.datos, { idEmpresa: null, esTodas: true })
     t.charla.enviar('mapa')
     expect(t.registrar).not.toHaveBeenCalled()
+  })
+})
+
+describe('lo dicho por voz', () => {
+  const anotados = (t) => t.registrar.mock.calls.map(([fila]) => fila.origen)
+
+  it.each([
+    ['Contame un chiste.', 'no_entendio'],
+    ['Asigná los de Quebrachal a Daniel.', 'ofrece_reparto'],
+    ['Llevame a Pedidos.', 'ir'],
+    ['Creá la zona 99.', 'solo_consulta'],
+  ])('«%s» se trata como escrita y queda anotada como voz', (frase, accion) => {
+    const t = armar()
+    expect(t.charla.enviar(frase, 'voz')).toBe(true)
+    expect(t.registrar.mock.calls.at(-1)[0]).toMatchObject({ origen: 'voz', entendio: { accion } })
+  })
+
+  it('un «sí» dicho lleva la frase a Reparto', () => {
+    const t = armar()
+    t.charla.enviar('asigná los de Quebrachal a Daniel', 'voz')
+    expect(t.charla.enviar('Sí.', 'voz')).toBe(false)
+    expect(t.tienda.leer().borrador).toBe('asigná los de Quebrachal a Daniel')
+    expect(anotados(t)).toEqual(['voz', 'voz'])
   })
 })

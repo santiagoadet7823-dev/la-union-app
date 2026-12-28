@@ -661,7 +661,7 @@ export function crearMotor(puertos) {
       anotar(t.e, { frase: texto, origen, eligio: `motivo:${motivo}` }, { resultado: 'pregunto' })
       return
     }
-    if (previa && origen === 'texto') {
+    if (previa && origen !== 'boton') {
       const elegida = opcionDicha(texto, previa.opciones)
       if (elegida) return elegida.hacer({ escrito: true })
     }

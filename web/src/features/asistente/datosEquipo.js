@@ -33,10 +33,10 @@ export const incidentes = (idEmpresa, pedido) => leer(
   supabase.rpc('asistente_incidentes', { ...conPersona(idEmpresa, pedido), p_solo_graves: !!pedido.soloGraves }),
 )
 
-/** Lo que escribió esa persona en esa empresa. La RLS deja ver más (admin, superadmin): va el filtro. */
+/** Lo que escribió o dijo esa persona en esa empresa. La RLS deja ver más (admin, superadmin): va el filtro. */
 export const historial = (idEmpresa, idUsuario, desde) => leer(
   supabase.from('asistente_registro').select('frase, creado_ts')
-    .eq('id_empresa', idEmpresa).eq('id_usuario', idUsuario).eq('origen', 'texto')
+    .eq('id_empresa', idEmpresa).eq('id_usuario', idUsuario).in('origen', ['texto', 'voz'])
     .not('frase', 'is', null).neq('frase', '').gte('creado_ts', desde)
     .order('creado_ts', { ascending: false }).limit(300),
 )
